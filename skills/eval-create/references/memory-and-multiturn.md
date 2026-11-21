@@ -133,3 +133,4 @@ directory and what loads); https://code.claude.com/docs/en/agent-sdk/claude-code
 https://www.anthropic.com/research/building-strong-safety-evaluations ("Building strong safety
 evaluations", 2026-11-13, one bad turn fails the conversation; no Agent SDK mention).
 Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
+Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.

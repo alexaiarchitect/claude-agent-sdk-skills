@@ -60,6 +60,7 @@ LATER_REREAD_NOTES = (
     "re-read 2026-11-08 against claude-agent-sdk 0.2.179 / claude code 2.1.319 docs",
     "re-read 2026-11-14 against claude-agent-sdk 0.2.182 / claude code 2.1.325 docs",
     "re-read 2026-11-17 against claude-agent-sdk 0.2.183 / claude code 2.1.326 docs",
+    "re-read 2026-11-21 against claude-agent-sdk 0.2.187 / claude code 2.1.330 docs",
 )
 
 
@@ -102,8 +103,9 @@ def test_opt013_fires_when_permission_mode_is_never_passed():
         "the fix offers both explicit modes"
     # `types.py:2380` from 0.2.165 to 0.2.176; `:2393` from 0.2.178 (0.2.177 added
     # 13 lines above it, renumbered 2026-11-04); `:2395` from 0.2.182 (client_app, 2026-11-14);
-    # `:2446` from 0.2.183 (user_message_uuid fields, 2026-11-17).
-    assert "types.py:2446" in finding["source"], "cite the field it read"
+    # `:2446` from 0.2.183 (user_message_uuid fields, 2026-11-17); `:2484` from 0.2.184
+    # (PermissionUpdate wire fix, 2026-11-21).
+    assert "types.py:2484" in finding["source"], "cite the field it read"
     assert "permission-modes" in finding["source"], "and the page for the auto default"
 
 

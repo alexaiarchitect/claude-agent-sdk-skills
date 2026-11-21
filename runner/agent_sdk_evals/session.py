@@ -13,7 +13,7 @@ it (:func:`send_and_drain`):
 
 `receive_response()` stops after the *next* `ResultMessage`, which need not be
 the one for this prompt; `receive_messages()` never terminates, so it is not
-used here. claude-agent-sdk 0.2.183 (`types.py:1767-1786`, `ResultMessage`):
+used here. claude-agent-sdk 0.2.183+ (`types.py:1805-1824` on 0.2.187, `ResultMessage`):
 `user_message_uuid` is the "``uuid`` of the user message that started this turn
 (the last one, if several were merged to start it). On an injected turn, the
 last user message taken in while it was running", and it "Covers only messages
@@ -22,11 +22,15 @@ have none. Use a new uuid for every message, as the CLI can skip one whose uuid
 it has already seen." It is "Set on error results too"; `user_message_uuids`
 lists every uuid the turn took in (at most 64). `origin` describes only what
 *started* a turn, so a prompt answered inside an injected turn (a task
-notification, say) comes back under that turn's `origin`. Measured 2026-11-17:
-Claude Code 2.1.326 (bundled with 0.2.183) and 2.1.327 echo a dict prompt's
-`uuid` verbatim in `user_message_uuid` and `user_message_uuids` (also on the
-first `AssistantMessage`); a plain-string prompt gets `None` for both. On a CLI
-or SDK that does not echo the uuid the result is accepted when `origin` is
+notification, say) comes back under that turn's `origin`. Measured 2026-11-17 and
+2026-11-21: Claude Code 2.1.326 (bundled with 0.2.183), 2.1.327 and 2.1.330
+(bundled with 0.2.187) echo a dict prompt's `uuid` verbatim in `user_message_uuid`
+and `user_message_uuids` (also on the first `AssistantMessage`); a plain-string
+prompt gets `None` for both. Before 2.1.327, resuming a headless session could drop
+stored messages if, after a kill, a prompt was repeated with a uuid it had already
+used (fixed there); the runner mints a fresh uuid for every prompt and never
+re-sends one, so it neither relied on nor triggered that bug. On a CLI or SDK
+that does not echo the uuid the result is accepted when `origin` is
 `None` or `{"kind": "human"}` (the docs' best effort), which is what the runner
 did before, so behaviour there is unchanged.
 

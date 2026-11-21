@@ -171,7 +171,7 @@ def test_a_guard_without_on_failure_block_is_a_warning(lint):
                    "can_use_tool", "CLIConnectionError", "did not register your hooks"):
         assert needle in finding["fix"], needle
     assert "hooks#block-the-action-when-a-callback-fails" in finding["source"]
-    assert any(f"{v} types.py:866" in finding["source"] for v in ("0.2.178", "0.2.179", "0.2.182", "0.2.183"))
+    assert "0.2.187 types.py:904" in finding["source"]
 
 
 @pytest.mark.parametrize("keyword,fires", [
@@ -206,6 +206,19 @@ def test_a_pin_below_0_2_177_suppresses_the_warning(run_script, tmp_agent, pin, 
     assert bool(hok011(run_script(LINT, str(project), "--json"))) is fires
 
 
+def test_the_dateless_sonnet_4_5_alias_carries_its_retirement_date(run_script, tmp_path):
+    """The deprecations page (read 2026-11-21): `claude-sonnet-4-5` retires with
+    `claude-sonnet-4-5-20250929` on 2026-11-30, so AGT011 names the date for both."""
+    (tmp_path / "agent.py").write_text(
+        "from claude_agent_sdk import ClaudeAgentOptions\n\n\n"
+        "def build_options():\n"
+        "    return ClaudeAgentOptions(model=\"claude-sonnet-4-5\")\n"
+    )
+    findings = json.loads(run_script(LINT, str(tmp_path), "--json").stdout)["findings"]
+    agt011 = [f for f in findings if f["id"] == "AGT011"]
+    assert agt011 and "retires 2026-11-30" in agt011[0]["message"], findings
+
+
 def test_a_permission_request_guard_is_a_guard_too(run_script, tmp_path):
     (tmp_path / "agent.py").write_text(
         "from claude_agent_sdk import ClaudeAgentOptions, HookMatcher\n\n\n"
@@ -228,9 +241,9 @@ def test_hook_sources_cite_the_0_2_178_line_numbers(run_script, lint, tmp_agent)
     sources = " ".join(f["source"] for name in ("hooks_bad", "drift", "good")
                        for f in json.loads(lint(name).stdout)["findings"])
     assert "0.2.174 types.py" not in sources
-    # 0.2.179's types.py is byte-identical to 0.2.178's, so either prefix is right.
-    assert any(f"{v} types.py:830 (HookCallback)" in sources for v in ("0.2.178", "0.2.179", "0.2.182", "0.2.183"))
-    assert any(f"{v} types.py:2775" in sources for v in ("0.2.178", "0.2.179", "0.2.182", "0.2.183"))  # max_thinking_tokens (AGT031)
+    # The label follows the pin; 0.2.184 moved every line from 267 on by 38 (2026-11-21).
+    assert "0.2.187 types.py:868 (HookCallback)" in sources
+    assert "0.2.187 types.py:2813" in sources  # max_thinking_tokens (AGT031)
 
 
 def test_a_missing_stdio_command_can_be_skipped_for_another_machine(lint):

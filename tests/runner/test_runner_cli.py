@@ -221,6 +221,29 @@ def test_a_passing_case_exits_zero_and_writes_the_files(project, monkeypatch):
     assert json.loads(trace.read_text().splitlines()[0])["schema"] == "agent-sdk-skills.trace/1"
 
 
+def test_the_result_file_carries_the_prompt_uuid_the_cli_echoed(project, monkeypatch):
+    """Runner 0.2.7: the `.result.json` `result` block names the prompt it answers,
+    the same uuid as the trace's `user` event (schema id unchanged)."""
+    echoed = [INIT, text("ready"), result(user_message_uuid="$sent", user_message_uuids=["$sent"])]
+    payload, code = execute(project, echoed, monkeypatch, case="echo-ready")
+    assert code == EXIT_OK
+    out = Path(payload["results_dir"])
+    stored = json.loads((out / "echo-ready.result.json").read_text())
+    assert stored["schema"] == "agent-sdk-skills.result/1"
+    block = stored["runs"][0]["result"]
+    user = json.loads((out / stored["runs"][0]["trace"]).read_text().splitlines()[0])
+    assert user["type"] == "user" and user["uuid"]
+    assert block["user_message_uuid"] == user["uuid"]
+    assert block["user_message_uuids"] == [user["uuid"]]
+
+
+def test_a_result_file_without_an_echo_keeps_the_0_2_6_block(project, monkeypatch):
+    payload, _ = execute(project, READY_RUN, monkeypatch, case="echo-ready")
+    stored = json.loads((Path(payload["results_dir"]) / "echo-ready.result.json").read_text())
+    block = stored["runs"][0]["result"]
+    assert "user_message_uuid" not in block and "user_message_uuids" not in block
+
+
 def test_the_isolation_defaults_reach_the_options_the_sdk_was_given(project, monkeypatch):
     execute(project, READY_RUN, monkeypatch, case="echo-ready")
     options = sdk.calls()[0]["options"]
@@ -545,9 +568,9 @@ def test_version_reports_all_three_versions():
     payload, code = cli_module.execute_version(argparse.Namespace(command="version", json=True))
     assert code == EXIT_OK
     assert set(payload) == {"runner_version", "sdk_version", "cli_version", "python"}
-    assert payload["runner_version"] == "0.2.6"
+    assert payload["runner_version"] == "0.2.7"
     assert payload["sdk_version"] == sdk.__version__
-    assert payload["cli_version"] == "2.1.326", "the CLI version is read, never derived"
+    assert payload["cli_version"] == "2.1.330", "the CLI version is read, never derived"
 
 
 def test_list_tools_reads_the_options_without_starting_a_session(project, monkeypatch):

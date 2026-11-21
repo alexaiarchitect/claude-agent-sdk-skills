@@ -41,7 +41,11 @@ confine it`, a `sandbox` key in the machine's managed settings can be the cause 
 the key; read it in the summary's `NOTES` column or the run's `error` under `--json`) — ask the
 administrator, or drop the shell grant from that run. The changelog also names a `disallowed_tools` case field; it is not in
 the plugin-evals docs yet and no case here uses it until a local run has
-accepted it.
+accepted it. On 2026-11-21 the local `claude` is **2.1.330** (npm `latest`, published 2026-11-20; the build
+claude-agent-sdk 0.2.187 bundles); cases not re-run. 2.1.327 changed one thing here: `claude plugin eval` now keeps its
+own deny rules even when the plugin under test ships a permission hook, and flags the calls that hook let through (so, by our reading, a
+case's `--disallow-tools` holds against a plugin's `PermissionRequest`/`PreToolUse` hook; changelog). The
+`plugin-evals` page changed only the wording of the sandbox-refusal error (2026-11-21).
 
 **Run from a folder whose ancestors can all be examined (measured 2026-10-24).**
 On 2.1.310 `--scaffold` stats every ancestor of the suite first and refuses the

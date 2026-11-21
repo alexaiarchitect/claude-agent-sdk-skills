@@ -90,8 +90,9 @@ are at `${CLAUDE_SKILL_DIR}/../<skill>/scripts/`.
   The SDK calls `can_use_tool` when the flow resolves to a prompt; a call an allow
   rule or the mode approves skips it, while a `PreToolUse` hook runs for those calls
   too. A bare allow entry or `bypassPermissions` beside it raises `CanUseToolShadowedWarning`.
-- **`return {}` is the safe hook return.** It means allow, unchanged. Only
-  reach for `hookSpecificOutput` when the hook is meant to change something.
+- **`return {}` is the safe hook return.** It makes no decision, so the normal
+  permission flow applies (it never approves a call). Only reach for
+  `hookSpecificOutput` when the hook is meant to change something.
 - **Only `PreCompact` has no `hookSpecificOutput` type.** `Stop` and
   `SubagentStop` take `hookSpecificOutput.additionalContext` (typed from
   0.2.166), but blocking a stop is still the top-level `decision: "block"` +

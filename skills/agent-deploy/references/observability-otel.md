@@ -37,20 +37,15 @@ OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
 OTEL_EXPORTER_OTLP_ENDPOINT=http://collector.example.com:4318
 ```
 
-**Telemetry off is not free of consequences.** A session that does not fetch
-the interactive feature flags — which includes one with telemetry disabled, one
-on a third-party provider and one holding a gateway token — is exactly the
-session that could start in **`auto`** permission mode on Claude Code
-2.1.285–2.1.301 when `permission_mode` is left unset. The docs now say: "Before
-v2.1.302, these runs could start in auto mode if they didn't fetch feature
-flags, for example on a third-party provider or with `DISABLE_TELEMETRY`," and
-from v2.1.302 they "start in Manual mode" (`default`). So a deployment that turns telemetry off to avoid
-exporting prompts also has to pass `permission_mode` explicitly, or on those
-versions its allow rules quietly stop settling calls.
+**Telemetry off is not free of consequences.** A session that does not fetch the interactive feature flags —
+telemetry disabled, a third-party provider, a gateway token — is exactly the session that could start in
+**`auto`** on Claude Code 2.1.285–2.1.301 when `permission_mode` is left unset (from v2.1.302 such runs "start
+in Manual mode"). So a deployment that turns telemetry off also passes `permission_mode` explicitly; and from
+2.1.328 an Agent SDK session in that state ends the turn when it is closed with a question still open.
 
 Two cost fields worth exporting beside the token counters: every `model_usage`
 row carries `costBasis` (`list` | `managed` | `unknown`, Claude Code 2.1.246+)
-and `thinkingTokens`, neither of which is on the 0.2.182 `ModelUsage` TypedDict
+and `thinkingTokens`, neither of which is on the 0.2.187 `ModelUsage` TypedDict
 — read both with `.get()`. A dashboard that charts cost without the basis
 cannot tell a list-price estimate from a negotiated one, and `model_usage`
 routinely holds more than one model (measured 2026-10-11: the agent's Sonnet 5.5
@@ -64,11 +59,12 @@ the monitoring page now documents the `tool_decision` ones and those from 2.1.31
 |---|---|---|
 | `api_request` | `cache_creation_5m_tokens`, `cache_creation_1h_tokens` (cache writes split by lifetime) | 2.1.300 |
 | `tool_decision` | `classifier_verdict`, `permission_mode` (tell an auto-mode classifier decision from a permission rule) | 2.1.301 |
-| `tool_decision` | `classifier_category` (the built-in rule a classifier block matched; needs `OTEL_LOG_TOOL_DETAILS=1`) | 2.1.301, fixed 2.1.302 |
+| `tool_decision` | `classifier_category` (the built-in rule a classifier block matched, and from 2.1.323 the **policy** it matched; needs `OTEL_LOG_TOOL_DETAILS=1`) | 2.1.301, fixed 2.1.302 |
 | trace spans | GenAI semantic-convention attributes such as `gen_ai.provider.name`, `gen_ai.conversation.id`, `gen_ai.tool.name`, `error.type` | 2.1.300 |
 | `tool_decision` | `decision: "cancelled"` (Claude Code stopped waiting for a permission decision and did not run the call; `source` such as `user_abort`) | documented 2026-10-24 |
 | `tool_result`, `tool_decision` | `request_id` (the API request the call came from) | documented 2026-10-24 |
 | every event | `agent_id` (the subagent that raised it) and `parent_agent_id` (the agent that spawned or last resumed it; absent when that is the main session) | 2.1.310 |
+| subagent finished | `total_tool_uses`, which excludes `SubagentHandback` calls (as the SDK's `totalToolUseCount`) | documented 2026-11-21 |
 
 **Alert on `claude_code.tool_decision`.** Its `decision` (`accept`, `reject`,
 `cancelled`) and `source` say who settled each call; two `source` values matter
@@ -80,27 +76,18 @@ SDK and `-p` sessions "includes interrupting the turn while a `canUseTool` or
 `--permission-prompt-tool` permission request is pending" (treated as a
 reject). With `OTEL_LOG_TOOL_DETAILS=1` the event carries the command.
 
-**`claude_code.safety_event` is withdrawn: sent 2.1.307–2.1.311, never from 2.1.312.** The monitoring
-page now says so (2026-11-12: 2.1.312 and later don't send it and no setting turns it on; a 2.1.307–2.1.311
-session stops at its next feature-flag refresh) and points refused-call audits at `tool_decision`
-(`decision: "reject"`, `source: "hook"` for a hook refusal), which says a call was refused but not always
-which check refused it. Do not build a new alert on it; a collector fed by 2.1.307–2.1.311
-sessions may still hold it (it was "Logged when a check refuses a tool call or
-requires a permission prompt", with `category`, `decision` — `"sent_back"` when a
-hook blocked a result — `reason_code` and similar attributes, and no command text). The `claude -p --output-format json`
-result's `safety_stops` count is a separate field and still present (measured
-`0` on 2.1.310, 2.1.312 and, on 2026-11-04, 2.1.318). From **2.1.316** the `claude -p` text output says why
-auto mode stopped a turn even when a background agent was still running.
-Telemetry from Claude Desktop sessions behind a Claude apps gateway is no longer
-rejected when `OTEL_EXPORTER_OTLP_HEADERS` is set (2.1.307).
+**`claude_code.safety_event` is withdrawn: sent 2.1.307–2.1.311, never from 2.1.312.** The monitoring page now
+says so (2026-11-12) and points refused-call audits at `tool_decision` (`decision: "reject"`, `source: "hook"`
+for a hook refusal), which says a call was refused but not always which check refused it. A collector fed by
+2.1.307–2.1.311 sessions may still hold it (`decision` was `"sent_back"` when a hook blocked a result). The
+`claude -p --output-format json` result's `safety_stops` count is a separate field and still present (measured
+`0` on 2.1.310, 2.1.312 and 2.1.318); from 2.1.316 the `-p` text output says why auto mode stopped a turn, and
+from 2.1.307 Desktop telemetry behind an apps gateway is no longer rejected when `OTEL_EXPORTER_OTLP_HEADERS`
+is set.
 
-Three 2.1.312 details for dashboards: the `effort` attribute (on `api_request`
-and the cost counter) now names **the level in force**, not a newly picked level
-the model had not applied yet; `mcp_server.name` reports the real name of
-fixed-URL remote servers declared by plugins from the official Anthropic
-marketplace instead of `"custom"`; and the docs now state that when `prometheus`
-is the **only** metrics exporter, the `USD`, `tokens` and `s` units are omitted
-so the scrape stays valid (combined exporters keep them).
+2.1.312 details for dashboards: the `effort` attribute names **the level in force**; `mcp_server.name` reports
+the real name of fixed-URL plugin servers from the official marketplace; when `prometheus` is the **only**
+metrics exporter the `USD`, `tokens` and `s` units are omitted (combined exporters keep them).
 
 **2.1.317 additions (changelog; not on the monitoring page read 2026-11-04):** `anthropic.plan`,
 `anthropic.seat_type`, `anthropic.provider` and `anthropic.custom_base_url` on metrics, events and
@@ -109,21 +96,32 @@ resource attributes of its own; and exports behind a proxy that never answers no
 seconds (`OTEL_EXPORTER_OTLP_TIMEOUT`, up to 30 seconds) instead of hanging. The docs call the cost
 metrics approximations and send billing questions to `costs#manage-costs-for-your-organization`.
 
-**2.1.319 (changelog-only):** `claude_code.session.count` ("Count of sessions started") no longer counts
-Agent SDK `prewarm()` processes that were never claimed. `prewarm()` is a TypeScript SDK API — the Python
-SDK has none. **Docs read 2026-11-14:** the `OTEL_METRICS_INCLUDE_*` switches now govern metric **and
-event** attributes; `app.entrypoint` (`OTEL_METRICS_INCLUDE_ENTRYPOINT=true`) distinguishes `sdk-py`,
-`sdk-ts`, `sdk-cli`, `cli`, `claude-desktop`, `claude-desktop-3p` and `remote*`, and counting distinct
+**2.1.319 (changelog-only):** `claude_code.session.count` ("Count of sessions started") no longer counts Agent
+SDK `prewarm()` processes that were never claimed. `prewarm()` is a TypeScript SDK API — the Python SDK has
+none. **Docs read 2026-11-14:** the `OTEL_METRICS_INCLUDE_*` switches now govern metric **and event**
+attributes; `app.entrypoint` (`OTEL_METRICS_INCLUDE_ENTRYPOINT=true`) distinguishes `sdk-py`, `sdk-ts`,
+`sdk-cli`, `cli`, `claude-desktop`, `claude-desktop-3p` and `remote*`, and counting distinct
 `user.account_uuid` per entrypoint on `user_prompt` events is the documented active-user recipe;
 `query_source` adds `plugin_model_complete`/`plugin_model_classify` for a mod's own model calls, which
-`/cost`, `--max-budget-usd` and the cost metrics now count (2.1.321); `OTEL_EXPORTER_OTLP_PROTOCOL`
-defaults to `http/protobuf` for an `http(s)://` endpoint from 2.1.323 (set `grpc` for a 4317 endpoint);
-non-interactive sessions leave two built-in hooks out of `hook_execution_complete`'s `num_hooks` (2.1.321).
-**2.1.326 and the docs read 2026-11-17:** `OTEL_RESOURCE_INCLUDE_HOST` (changelog-only, off by default) adds `host.name` and
-`host.id` to resource attributes; a `PreToolUse` hook in **managed** settings that refuses a call now leaves a `tool_decision`
-event and a `permission_denials` entry (it left none before); `api_request` from a third-party mod's `$.model` call carries
-`marketplace.name`, redacted to `"third-party"` unless `OTEL_LOG_TOOL_DETAILS=1`; and a Cowork cloud session holds export
-until its first turn, so `claude_code.session.count` can fall.
+`/cost`, `--max-budget-usd` and the cost metrics now count (2.1.321); `OTEL_EXPORTER_OTLP_PROTOCOL` defaults
+to `http/protobuf` for an `http(s)://` endpoint from 2.1.323 (set `grpc` for a 4317 endpoint); non-interactive
+sessions leave two built-in hooks out of `hook_execution_complete`'s `num_hooks` (2.1.321). **2.1.326 and the
+docs read 2026-11-17:** a `PreToolUse` hook in **managed** settings that refuses a call now leaves a
+`tool_decision` event and a `permission_denials` entry; `api_request` from a third-party mod's `$.model` call
+carries `marketplace.name`, redacted to `"third-party"` unless `OTEL_LOG_TOOL_DETAILS=1`; a Cowork cloud
+session holds export until its first turn. **2.1.327–2.1.330** (changelog, paraphrased): `/status` and `claude
+doctor` say when an OTel exporter has no endpoint (2.1.328); one malformed `OTEL_RESOURCE_ATTRIBUTES` entry no
+longer drops the rest (2.1.328); Code Mode runs with OTel events or metrics on (2.1.329).
+
+**`OTEL_RESOURCE_INCLUDE_HOST=1`** (2.1.326+, documented 2026-11-21) adds `host.name` and `host.id` to the
+**resource block** of metrics, events and traces — not to metric datapoints (Prometheus shows them as labels
+on `target_info`). It is read once at start-up and only from the shell, user or managed settings: project and
+local settings are ignored (`/status` lists ignored variables), and a `0` in user or managed settings beats a
+`1` in the shell. `host.id` is the OS machine ID, **not hashed**, and absent where unreadable; in a container
+`host.name` is the container's, so declare the host in `OTEL_RESOURCE_ATTRIBUTES` (which also reaches
+datapoints). A per-signal endpoint must be a URL (`http://10.0.0.1:4317`, not `10.0.0.1:4317`). The docs'
+privacy note: a host name often holds a person's name and the ID is lasting; set from managed settings, users
+get no notice, so tell them.
 
 A low `OTEL_LOGRECORD_ATTRIBUTE_COUNT_LIMIT` pushed `tool_use_id`, `tool_source` and
 `tool_parameters` off `tool_decision` before 2.1.302. The auto-mode classifier runs on Claude Sonnet
@@ -211,8 +209,18 @@ CLI, is traced differently: the `anthropic` package emits its own spans and the 
 server-side spans under the same `traceparent`. The Claude Cookbooks' OpenTelemetry tracing notebook
 walks through that; none of it applies to the CLI's export described above.
 
-This plugin's own runner writes `*.trace.jsonl` from the message stream, which is a third thing
-again: a replayable artefact a grader can re-read offline with no collector involved.
+This plugin's own runner writes `*.trace.jsonl` from the message stream, which is a third thing again: a
+replayable artefact a grader can re-read offline with no collector involved.
+
+## Telemetry the agent reads
+
+Export is usually for people; the loop closes when the agent reads it too. The Claude Docs team's launch
+hardening ran a Claude Code session whose every iteration was to "pick a scenario, run the harness, read the
+telemetry, propose a fix", with the metrics backend reachable through an MCP server; the agent added whatever
+telemetry it found missing on each pass, and every database query reported its name and rows scanned against
+rows returned, so a bad query showed up in the numbers (Nair, 2026-11-17; Claude Code practice, not an SDK
+feature). For an SDK agent the same shape is an MCP tool over your metrics store, instrumentation the agent
+may extend in its own sandbox, and queries named and counted so its readings trace back to code.
 
 ---
 
@@ -224,20 +232,19 @@ reference, traces beta, `claude_code.safety_event` withdrawn, `app.entrypoint` v
 <https://code.claude.com/docs/en/env-vars>; <https://github.com/Arize-ai/openinference> (package
 `openinference-instrumentation-claude-agent-sdk`); `anthropics/claude-cookbooks` `observability/opentelemetry_tracing.ipynb` at
 `a162e01` (Claude API and Managed Agents tracing); <https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md>
-(2.1.300–2.1.302 event fields, `CLAUDE_CODE_AUTO_MODE_MODEL`, the 2.1.302 unset-mode default, 2.1.307 `safety_event` and
-gateway headers fix; 2.1.312 `safety_event` withdrawn, OTel `effort` value, `mcp_server.name`; 2.1.316 `-p` auto-mode stop
-reason; 2.1.317 `anthropic.*` attributes and export timeouts; 2.1.319 `session.count` and unclaimed `prewarm()`; 2.1.321
-hook-event counts and mod model calls; 2.1.323 OTLP protocol default);
-<https://code.claude.com/docs/en/permission-modes#which-mode-a-non-interactive-run-starts-in> (why telemetry-off sessions could
-start in `auto` before v2.1.302; "Default classifier model"), <https://code.claude.com/docs/en/agent-sdk/cost-tracking>;
+(2.1.300–2.1.326 as dated above); <https://code.claude.com/docs/en/permission-modes#which-mode-a-non-interactive-run-starts-in>
+(why telemetry-off sessions could start in `auto` before v2.1.302; "Default classifier model"),
+<https://code.claude.com/docs/en/agent-sdk/cost-tracking>;
 <https://claude.com/resources/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud> ("Manage costs
-and demonstrate ROI for Claude Code on Google Cloud", 2026-10-27, cost-centre tags in `OTEL_RESOURCE_ATTRIBUTES`, cost by
-skill, plugin, agent and MCP server); the 2.1.326 changelog (host attributes, managed-hook `tool_decision`, Cowork hold) and
-the monitoring page read 2026-11-17 (`marketplace.name` on mod calls); `claude-agent-sdk` 0.2.183
-`_internal/transport/subprocess_cli.py` (env merge and trace-context injection), `types.py:1702` (`ModelUsage`). The two-model
-`model_usage` and `costBasis: "list"` were measured by this plugin on 2026-10-11 against SDK
-0.2.165 with bundled CLI 2.1.294; `safety_stops` on 2026-10-24 on CLI 2.1.310.
-Re-read 2026-10-11 against claude-agent-sdk 0.2.165 / Claude Code 2.1.296 docs; re-read 2026-10-24 against claude-agent-sdk
-0.2.174 / Claude Code 2.1.310 docs.
-Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
-Re-read 2026-11-17 against claude-agent-sdk 0.2.183 / Claude Code 2.1.326 docs.
+and demonstrate ROI for Claude Code on Google Cloud", 2026-10-27, cost-centre tags in `OTEL_RESOURCE_ATTRIBUTES`, cost by skill,
+plugin, agent and MCP server); the 2.1.326 changelog (host attributes, managed-hook `tool_decision`, Cowork hold) and the
+monitoring page read 2026-11-17 (`marketplace.name` on mod calls); <https://code.claude.com/docs/en/monitoring-usage>
+("Monitoring", 2026-11-21, `OTEL_RESOURCE_INCLUDE_HOST` and its troubleshooting and privacy notes, `classifier_category`
+policies, `total_tool_uses`); the 2.1.327–2.1.330 changelog sections; <https://claude.dev/blog/chaos-loop-claude-docs-launch/>
+("Using a "chaos loop" to harden the Claude Docs launch: 60 server errors across billions of requests", 2026-11-17, telemetry
+the agent reads and extends, queries reporting rows scanned against returned); `claude-agent-sdk` 0.2.187
+`_internal/transport/subprocess_cli.py` (env merge and trace-context injection), `types.py:1740` (`ModelUsage`). The two-model
+`model_usage` and `costBasis: "list"` were measured by this plugin on 2026-10-11 against SDK 0.2.165 with bundled CLI 2.1.294;
+`safety_stops` on 2026-10-24 on CLI 2.1.310.
+Re-read 2026-10-11 and 2026-10-24 (0.2.165 / 2.1.296, 0.2.174 / 2.1.310).
+Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.

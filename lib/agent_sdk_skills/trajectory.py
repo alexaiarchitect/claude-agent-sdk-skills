@@ -603,8 +603,10 @@ def _terminal(events: Sequence[TraceEvent]) -> list[Signature]:
                    "(stop_reason=tool_deferred_unavailable); is_error is set on a "
                    f"{subtype or 'n/a'} subtype but this is not an API error",
             evidence=[str(result.get("deferred_tool_use") or "")[:120]], layer="eval",
-            fix="resume with the tools the deferring session had; the harness, not the agent, "
-                "lost the tool.",
+            fix="resume with the tools the deferring session had, or set "
+                "CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME=1 in the launch environment (Claude Code "
+                "2.1.328; ignored in a settings `env`) to skip the deferred call on resume; the "
+                "harness, not the agent, lost the tool.",
         ))
         return out
     if subtype == "error_max_turns" or reason == "max_turns":

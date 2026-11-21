@@ -100,3 +100,4 @@ if they didn't fetch feature flags"), with
 claude-agent-sdk 0.2.165 / Claude Code 2.1.296 docs; the `runs` precedence and
 the session arithmetic re-checked 2026-10-13 against `cli.py`; re-read
 2026-10-24 against claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs.
+Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.

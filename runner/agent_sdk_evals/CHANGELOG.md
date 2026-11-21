@@ -3,6 +3,87 @@
 The runner is versioned separately from the plugin that ships it; `VERSION` is
 what a project's copy carries and what the plugin's staleness check compares.
 
+## 0.2.7 — 2026-11-21
+
+Re-pinned to `claude-agent-sdk` 0.2.187 with its bundled CLI 2.1.330 (docs
+re-read at Claude Code 2.1.330 on 2026-11-21: 53 pages changed, none new);
+minimum supported SDK stays 0.2.140. **0.2.184 (2026-11-18, CLI 2.1.327)
+changes code**: it ships the `PermissionUpdate` wire fix (`8ed58af`) that 0.2.6
+recorded as unreleased. `to_dict()` now leaves `ruleContent` out when
+`rule_content` is `None` (so a whole-tool rule returned in `updated_permissions`
+is applied instead of being rejected with every other update in the response),
+sends `destination: "session"` when none is set, and raises `ValueError` when an
+update lacks the field its type needs (`rules` or `behavior` for the three rule
+types, `mode` for `setMode`, `directories` for the two directory types) or has
+an unknown `type`. A `can_use_tool` allow sends all of its updates or none: if
+one cannot be sent, the SDK logs a warning, sends no `updatedPermissions`, and
+still allows the call. `rule_content=""` is still sent as `"ruleContent": ""`;
+prefer `None` for a whole-tool rule. 0.2.185, 0.2.186 and 0.2.187 (2026-11-19
+and 2026-11-20) only bump the bundled CLI to 2.1.328, 2.1.329 and 2.1.330.
+There is no CHANGELOG entry upstream for 0.2.184-0.2.187 (see the release pages,
+e.g. https://github.com/anthropics/claude-agent-sdk-python/releases/tag/v0.2.184,
+and the v0.2.183...v0.2.187 compare). `types.py` grew from 2,986 to 3,024 lines
+(up to 142 unchanged, 143-161 +2, 162-163 +5, 165-166 +20, 167-168 +21, 186-187
++23, 191 +26, 197 +27, 198-266 +35, 267 on +38), so every `types.py:<line>`
+citation was renumbered: `PermissionUpdate` is now `types.py:148`,
+`PermissionResultAllow` `:296`, `ResultMessage` `:1766` (the uuid fields'
+docstrings `:1805-1824`), `ClaudeAgentOptions` `:2430`, `client_app` `:2902`.
+Options (50, same names and order), modes (6), Python hook events (10),
+`HookSpecificOutput` members (21), exports (159), `ResultMessage` fields (21) and
+`HookMatcher` fields (4) are unchanged. A project copy at 0.2.6 is reported as
+older (`DEP001`).
+
+- **The result file names the prompt it answers.** The `result` block of each
+  run in `<case>.result.json` gains `user_message_uuid` and `user_message_uuids`
+  (`results.result_projection`, also used by `replay --graders-only`), copied
+  from the trace's `result` event. Like the trace keys they are written only
+  when the CLI echoed them, so a result file from an SDK before 0.2.183, a CLI
+  that does not echo, or a plain-string prompt keeps its 0.2.6 shape byte for
+  byte. Schema ids (`agent-sdk-skills.result/1`, `.aggregate/1`) are unchanged:
+  the keys are additive and no reader needs them.
+- **`init` on 2.1.330 carries 22 `capabilities`**: 2.1.326's 20 plus
+  `get_usage_detached_v1` and `withdrawn_tools_v1`, and one more undeclared key,
+  `served_by_anthropic`. `Capture` records capabilities and copies no undeclared
+  key, so nothing else changed. `tests/fixtures/traces/init_2_1_330.{script,trace}.jsonl`
+  hold the measured run. The uuid echo holds on 2.1.330 (measured 2026-11-21), so
+  the drain's matching rule from 0.2.6 stands.
+- **What a 0.2.6 copy should know** (Claude Code 2.1.327-2.1.330 changelogs and
+  the docs read on 2026-11-21, paraphrased):
+  - A `PreToolUse` callback that returns `{}` makes no decision: the normal
+    permission flow (rules, mode, `can_use_tool`) still decides. The docs used
+    to say it lets the call proceed. The runner's capture hook returns an
+    explicit allow, so runs are unaffected; `HOK002`'s fix text says so.
+  - `mcp_tool` hooks in settings files accept `"onFailure": "block"` (2.1.328);
+    the Python `HookMatcher.on_failure` is unchanged.
+  - `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME=1` (2.1.328), set in the launch
+    environment (a settings `env` is ignored), makes `-p --resume`/`--continue`
+    skip a deferred tool call instead of running it. The runner never resumes
+    and does not set it; `RES013`'s fix text names it.
+  - With `CLAUDE_CODE_FORK_SUBAGENT=0`, subagents in `-p` and SDK sessions now
+    wait for the subagents they start by default (2.1.328).
+  - An Agent SDK session on a third-party provider, or with telemetry or
+    feature flags off, ends the turn when it is closed while a question is open
+    (2.1.328).
+  - A short `-p` or SDK run may exit up to about 30 s later than before while
+    plugins from managed settings are fetched in the background (2.1.328);
+    allow for it in CI timeouts.
+  - `claude -p` writing to a file on a full disk now reports an error and exits
+    1 instead of exiting 0 silently (2.1.330); environment variables a
+    `SessionStart` hook sets survive `claude -p --continue` (2.1.330).
+  - The zsh `=cmd` expansion problem is fixed in 2.1.328 (keep quoting anyway).
+  - 2.1.329 dropped the automatic retry when a reply hits `max_tokens`; 2.1.330
+    put it back.
+  - Auto mode's fallback to billed classifier requests is announced for
+    removal (2.1.327): each such action will then be asked or denied.
+  - `claude plugin eval` keeps its own deny rules even when a plugin's
+    permission hook would allow the call, and flags the calls such a hook let
+    through (2.1.327).
+  - Headless sessions no longer lose stored messages on resume after a message
+    was re-sent with the same uuid following a kill (2.1.327). The runner mints a
+    fresh uuid per prompt and never re-sends one.
+- `DOCS_READ_AT_CLI = "2.1.330"`; `claude-sonnet-4-5` (the dateless alias)
+  joins `DEPRECATED_MODELS` with `claude-sonnet-4-5-20250929`'s 2026-11-30 date.
+
 ## 0.2.6 — 2026-11-15
 
 Re-pinned to `claude-agent-sdk` 0.2.183 with its bundled CLI 2.1.326 (docs

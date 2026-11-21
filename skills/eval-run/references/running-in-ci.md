@@ -105,17 +105,27 @@ exits 1 (text and json output) when a full disk or quota lost its transcript or
 started inside a cloud or self-hosted runner session gets its own session id
 instead of writing into that session's transcript
 (`CLAUDE_CODE_DISABLE_NESTED_SESSION_ID=1` restores the old sharing). From
-**2.1.318**, with a stored claude.ai sign-in, `claude -p` warns on stderr 10 days
-before it ends and its JSON carries `credential_expires_at` — grep the step log
-for it. `CLAUDE_CODE_OAUTH_TOKEN` belongs in the job's environment: project and
-local settings files ignore it (docs read 2026-11-04).
+**2.1.318**, with a stored claude.ai sign-in, `claude -p` text output prints
+`Warning: this sign-in` on stderr once the login's later end date is under 10
+days away (the `authentication` page, 2026-11-21; `claude auth status --text`
+prints `Sign-in ends: between … and …`) and its JSON carries
+`credential_expires_at` — grep the step log for it. `CLAUDE_CODE_OAUTH_TOKEN`
+belongs in the job's environment: project and local settings files ignore it.
+
+Three more from 2.1.328–2.1.330 (changelog, paraphrased): a short `-p` or SDK
+run can exit **up to 30 seconds after its result** while it fetches
+managed-settings plugins in the background, so give a step's timeout that
+headroom rather than reading the delay as a hang; a `claude -p` whose output file sat on a full disk now exits 1 with an error (2.1.330; it exited 0
+with nothing); and `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME=1` in the launch
+environment stops a `-p --resume`/`--continue` from running a deferred call.
 
 Two docs points of 2026-11-17 for parallel jobs. Two `claude -p` runs (or SDK clients) that resume **the same
 session at once** write to one transcript and can lose messages: a matrix that resumes a shared session gives each
 leg `--fork-session` (`fork_session=True`). `--permission-prompts none` lasts one run, while
 `permissions.denyInsteadOfPrompting` in user or managed settings persists; the runner's `dontAsk` needs neither. From
 runner 0.2.6 every prompt goes out as a uuid-stamped user message and the drain keeps reading past results of injected
-turns (at most three), so a trace's result is the one that answers the case's prompt.
+turns (at most three), so a trace's result is the one that answers the case's prompt; from runner 0.2.7 the case's
+`.result.json` `result` block carries the `user_message_uuid`/`user_message_uuids` it matched (only when present).
 
 ## The other shape: `claude-code-action`
 
@@ -152,3 +162,7 @@ and measured by this plugin on 2026-11-02 (2.1.310 and 2.1.316); the 2.1.317 and
 (the runner's matching rule).
 Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
 Re-read 2026-11-17 against claude-agent-sdk 0.2.183 / Claude Code 2.1.326 docs.
+<https://code.claude.com/docs/en/authentication> ("Authentication", 2026-11-21, `Sign-in ends`, the `-p` warning),
+<https://code.claude.com/docs/en/env-vars> ("Environment variables", 2026-11-21,
+`CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME`), the 2.1.328 and 2.1.330 changelog sections.
+Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.

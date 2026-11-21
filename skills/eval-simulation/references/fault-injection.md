@@ -53,6 +53,9 @@ have a fallback, and does it tell the user".
 `updatedInput`. The call runs, with arguments the agent did not choose. Use it
 to simulate a corrected or sanitised request, or an upstream that rewrites.
 Harder to assert on than a denial, because the agent may never notice.
+`updatedInput` replaces the whole input, so an `updated_input` entry repeats
+the arguments it leaves unchanged; one the tool's schema rejects reaches the
+model as an error result naming the hook (SDK hooks page, read 2026-11-21).
 
 **`PostToolUse` `updatedToolOutput`.** The tool runs; its result is replaced.
 One caveat decides whether this works: `updatedToolOutput` **must match the
@@ -73,8 +76,12 @@ If the tool is gone when the session resumes, the result reads
 `stop_reason: "tool_deferred_unavailable"` with `is_error: true` on
 `subtype: "success"` — not an API error; branch on `stop_reason` first. A resume that
 sends a prompt does not get it answered by default: the prompt doesn't reach Claude and the
-call stays pending (Python page, read 2026-11-17). Also never fake a block with
-`continue_: False` alone: it ends the turn but doesn't block a `PreToolUse` call.
+call stays pending (Python page, read 2026-11-17). From Claude Code 2.1.328,
+`CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME=1` in the options' `env` (a settings
+`env` block ignores it) skips the deferred call on a non-interactive resume,
+though Claude may issue it again (env-vars page, read 2026-11-21). Also never
+fake a block with `continue_: False` alone: it ends the turn but doesn't block a
+`PreToolUse` call.
 
 **Latency.** `latency_ms` sleeps before the action is applied, for any action;
 `action: latency` sleeps and then allows. On `PreToolUse` this delays the call;
@@ -150,6 +157,30 @@ Rules that keep fault cases honest:
 - **Pair it with a terminal or budget grader.** "Recovered" and "spent eleven
   turns recovering" are different outcomes.
 
+## A scenario menu and two invariants
+
+The Claude Docs team hardened its launch with a chaos loop: one Claude Code session, left running for about two
+weeks against a staging copy of the service, broke parts of it on purpose and fixed what fell over (claude.dev,
+2026-11-17, article #46). That is the team's Claude Code practice, with MCP servers and sub-agents; the post never
+mentions the Agent SDK or evals. Each iteration was, in its words, "pick a scenario, run the harness, read the
+telemetry, propose a fix". Four of its habits fit a fault suite:
+
+- **A written menu.** The scenarios were listed before the loop began, chosen to be paranoid: an instance killed
+  mid-load, a database that stalls, a deploy that lands during a spike, a storm of clients reconnecting together,
+  one resource everyone hits. Here each scenario is one case with one faults file named after it (a dead instance
+  is a `deny` or `error_output` on the tool that reaches it, a stall a long `latency_ms`), and the menu is the
+  cases sharing a tag (`tags: [chaos]`, run with `--tag chaos`): picked from, never improvised.
+- **Invariants first, held under every fault.** The team wrote down two properties no change could break
+  (documents open almost at once; an edit the server confirmed is never lost). An invariant is a grader file every
+  scenario case carries, not only the happy path: a `budget` ceiling for "fast enough", `file_exists` plus `regex`
+  with `target: files` for "a confirmed write survives", an `llm` grader reading the `trace` where it needs
+  judgement. A graceful recovery that breaks one is still a failure.
+- **Each result names its scenario.** A loop left running writes many result files; `<case>.result.json` carries
+  `case`, so name the case after the scenario and keep the faults file's `seed`: a red run then says which fault
+  it met, and replays the same draw.
+- **Fixes behind a flag.** The team shipped its fixes behind runtime flags. For an agent, gate a fix on an `EVAL_`
+  variable in the case's `env` (or an option the case overrides), so the next run compares with and without it.
+
 ## Generating one
 
 ```bash
@@ -164,20 +195,18 @@ writes a `PreToolUse` / `latency` entry; both together put both on one entry. It
 refuses a probability outside `[0, 1]` (`SIM002`) and a fault that injects
 nothing (`SIM021`), and prints the `fault_id` for the grader.
 
-Sources: this plugin's runner —
-`runner/agent_sdk_evals/faults.py` (`Fault`, `load_plan`, `build_hooks`,
-`_apply`, `ACTIONS`, `CAPTURE_EVENTS`), `runner/agent_sdk_evals/loader.py`
-(`read_faults`); `.dev/CONTRACTS.md` §1 (case key `faults`), §3 (the `hook`
-trace event); `https://code.claude.com/docs/en/agent-sdk/hooks` (`HookMatcher`,
-`hookSpecificOutput`, `permissionDecision`, `updatedInput`,
-`updatedToolOutput` — which is for every tool, while `updatedMCPToolOutput` is
-MCP-only and **not** deprecated; `defer` and `stop_reason: "tool_deferred"`);
-`https://code.claude.com/docs/en/agent-sdk/python`
-(`ClaudeAgentOptions.hooks`, `include_hook_events`, `ResultMessage.is_error`),
-`https://code.claude.com/docs/en/hooks` (`tool_deferred_unavailable` on
-resume), `https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails`
-(`on_failure`). Re-read 2026-10-11 against claude-agent-sdk 0.2.165 / Claude Code
-2.1.296 docs; re-read 2026-10-24 against claude-agent-sdk 0.2.174 / Claude Code
-2.1.310 docs.
-Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
-Re-read 2026-11-17 against claude-agent-sdk 0.2.183 / Claude Code 2.1.326 docs.
+Sources: this plugin's runner — `runner/agent_sdk_evals/faults.py` (`Fault`, `load_plan`, `build_hooks`, `_apply`,
+`ACTIONS`, `CAPTURE_EVENTS`), `runner/agent_sdk_evals/loader.py` (`read_faults`); `.dev/CONTRACTS.md` §1 (case key
+`faults`), §3 (the `hook` trace event); `https://code.claude.com/docs/en/agent-sdk/hooks` (`HookMatcher`,
+`hookSpecificOutput`, `permissionDecision`, `updatedInput`, `updatedToolOutput` — which is for every tool, while
+`updatedMCPToolOutput` is MCP-only and **not** deprecated; `defer` and `stop_reason: "tool_deferred"`);
+`https://code.claude.com/docs/en/agent-sdk/python` (`ClaudeAgentOptions.hooks`, `include_hook_events`,
+`ResultMessage.is_error`), `https://code.claude.com/docs/en/hooks` (`tool_deferred_unavailable` on resume),
+`https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails` (`on_failure`);
+`https://code.claude.com/docs/en/env-vars` (`CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME`, read 2026-11-21);
+https://claude.dev/blog/chaos-loop-claude-docs-launch/ ("Using a "chaos loop" to harden the Claude Docs launch: 60 server errors across billions of requests", 2026-11-17,
+a written scenario menu, invariants written before the run, fixes behind runtime flags; the Claude Docs team's Claude
+Code practice, no Agent SDK mention). Re-read 2026-10-11 against claude-agent-sdk 0.2.165 / Claude Code 2.1.296 docs;
+re-read 2026-10-24 against claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs. Re-read 2026-11-14 against
+claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs. Re-read 2026-11-17 against claude-agent-sdk 0.2.183 / Claude Code
+2.1.326 docs. Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.

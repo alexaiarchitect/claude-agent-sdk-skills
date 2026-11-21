@@ -777,8 +777,10 @@ def result_outcome(result: TraceEvent | dict[str, Any] | None) -> str | None:
     `subtype="success"` in three cases — `stop_reason == "refusal"` (the model
     declined), `"tool_deferred_unavailable"` (a deferred tool was missing on
     resume; per the docs re-read 2026-11-17 the call stays pending and a prompt
-    sent with the resume does not reach Claude unless the call is dropped), and
-    anything else, which is an error reported in place of a model
+    sent with the resume does not reach Claude unless the call is dropped;
+    from Claude Code 2.1.328, `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME=1` in the
+    launch environment, not a settings `env`, skips the deferred call on resume),
+    and anything else, which is an error reported in place of a model
     response. The first two are not API errors even when `terminal_reason` reads
     `"api_error"`, so a report must not file them with the 429s and timeouts.
     """

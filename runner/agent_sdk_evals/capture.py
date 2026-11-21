@@ -267,11 +267,12 @@ class Capture:
             self.init_count += 1
             # Recorded when present, never required (CONTRACTS section 14.4):
             # `capabilities` (CLI 2.1.205+; 11 strings on 2.1.301, 13 on 2.1.310, 14 on
-            # 2.1.316 and 2.1.318, 15 on 2.1.319 and 2.1.321, 19 on 2.1.325, 20 on 2.1.326) is for feature detection instead of
+            # 2.1.316 and 2.1.318, 15 on 2.1.319 and 2.1.321, 19 on 2.1.325, 20 on 2.1.326 and 2.1.327, 22 on 2.1.330) is for feature detection instead of
             # version comparison, and the
             # fast-mode pair is declared on `SystemInitData` from SDK 0.2.166. Undeclared
             # keys the CLI also sends (`original_cwd`, `memory_paths`, `view_mode`,
             # `additional_directories`, `user_message_uuids` (2.1.326, when the first prompt carried a uuid),
+            # `served_by_anthropic` (2.1.330),
             # `ultrathink_available` from 2.1.316, `ultrathink_typed_raises` from 2.1.318, ...) are ignored, and `plugins[]` entries are copied as they come
             # (2.1.301 and 2.1.310 send `source`, not `version`).
             extras: dict[str, Any] = {}

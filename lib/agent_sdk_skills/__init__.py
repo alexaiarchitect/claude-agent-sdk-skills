@@ -11,17 +11,17 @@ Every constant below that describes the SDK was read from the installed wheel
 named in `.dev/VERIFIED-FACTS.md` and is re-pinned at each upstream sync.
 """
 
-__version__ = "0.2.6"
+__version__ = "0.2.7"
 
 #: The runner package version this plugin ships under `runner/agent_sdk_evals/`.
 #: A project's copy carries its own `VERSION`; `runner_version.py` compares them.
-RUNNER_VERSION = "0.2.6"
+RUNNER_VERSION = "0.2.7"
 
 #: The `claude-agent-sdk` release the rules were checked against, and the
 #: oldest release the runner is known to work with (`ResultError` and the
 #: mcp 2.x transport arrived in 0.2.140). The SDK bundles its own CLI, so the
 #: CLI version is reported separately (`cli_version`), never derived.
-#: 0.2.177 (2026-11-03) added `HookMatcher.on_failure` (`types.py:866`), the
+#: 0.2.177 (2026-11-03) added `HookMatcher.on_failure` (`types.py:904` on 0.2.187), the
 #: first SDK API change since 0.2.166; 0.2.178 (2026-11-04) changed only the
 #: version files and the bundled binary. `types.py` gained 13 lines against
 #: 0.2.176 (lines up to 854 unchanged, 855-2320 moved by 11, 2321 on by 13), so
@@ -30,7 +30,7 @@ RUNNER_VERSION = "0.2.6"
 #: the bundled binary (2.1.319), `types.py` is byte-identical to 0.2.178, so
 #: every citation holds (checked 2026-11-08). 0.2.180 (2026-11-09) is CLI-only
 #: again (bundled 2.1.321). 0.2.181 (2026-11-12, CLI 2.1.323) and 0.2.182
-#: (2026-11-13, CLI 2.1.325) add the `client_app` option (`types.py:2864` on 0.2.183, the
+#: (2026-11-13, CLI 2.1.325) add the `client_app` option (`types.py:2902` on 0.2.187, the
 #: 50th field), make settings that cannot be loaded or merged with `sandbox`
 #: raise `CLIConnectionError`, and read the CLI version from its `init` message.
 #: `types.py` gained 21 lines against 0.2.180 (lines up to 191 unchanged,
@@ -39,23 +39,36 @@ RUNNER_VERSION = "0.2.6"
 #: 0.2.179-0.2.182 has a CHANGELOG entry; cite the GitHub release pages.
 #: 0.2.183 (2026-11-16, CLI 2.1.326) adds `user_message_uuid` and
 #: `user_message_uuids` to `AssistantMessage`, `ResultMessage` (now 21 fields,
-#: `types.py:1728`) and `StreamEvent`, and rewrites the `MessageOrigin` docstring;
+#: `types.py:1766` on 0.2.187) and `StreamEvent`, and rewrites the `MessageOrigin` docstring;
 #: `types.py` grew 51 lines (2935 -> 2986: up to 1358 unchanged, 1364-1402 +10,
 #: 1403-1741 +20, 1746-1755 +41, 1756 on +51), so every citation was renumbered
-#: again (`ClaudeAgentOptions` 2392, `client_app` 2864; checked 2026-11-17). No
-#: CHANGELOG entry; cite the release page. Unreleased on `main` (`8ed58af`,
-#: 2026-11-17): `PermissionUpdate.to_dict()` stops sending `"ruleContent": null`,
-#: which Claude Code rejects together with every other update in that response.
-SDK_TARGET = "0.2.183"
+#: again (`ClaudeAgentOptions` 2392, `client_app` 2864 on 0.2.183;
+#: checked 2026-11-17). No CHANGELOG entry; cite the release page. 0.2.183 and
+#: earlier sent a whole-tool rule as `"ruleContent": null`, which Claude Code rejects
+#: together with every other update in that response; fixed in 0.2.184.
+#: 0.2.184 (2026-11-18, CLI 2.1.327) ships that `PermissionUpdate` wire fix
+#: (`8ed58af`): `to_dict()` leaves `ruleContent` out when it is `None`, sends
+#: `destination` as `"session"` when unset, raises `ValueError` on a missing
+#: `rules`/`behavior`/`mode`/`directories` or an unknown `type`, and an allow
+#: sends all of its `updated_permissions` or none (warning logged, call still
+#: allowed). 0.2.185-0.2.187 (2026-11-19/20) bump the bundled CLI to
+#: 2.1.328-2.1.330 and change nothing else. `types.py` grew 38 lines (2986 ->
+#: 3024: up to 142 unchanged, 143-161 +2, 162-163 +5, 165-166 +20, 167-168 +21,
+#: 186-187 +23, 191 +26, 197 +27, 198-266 +35, 267 on +38), so every citation was
+#: renumbered again (`PermissionUpdate` 148, `ResultMessage` 1766,
+#: `ClaudeAgentOptions` 2430, `client_app` 2902; checked 2026-11-21). No
+#: CHANGELOG entry for 0.2.184-0.2.187; cite the release pages.
+SDK_TARGET = "0.2.187"
 SDK_MIN_SUPPORTED = "0.2.140"
-CLI_BUNDLED_WITH_TARGET = "2.1.326"
+CLI_BUNDLED_WITH_TARGET = "2.1.330"
 #: The Claude Code version whose documentation the references were read against
 #: (docs and changelog re-read 2026-11-04).
 #: docs re-read 2026-11-05 (lastmod 2026-11-04), no CLI release.
 #: docs re-read 2026-11-08 (lastmod 2026-11-06/07), CLI 2.1.319.
 #: docs re-read 2026-11-14 (lastmod 2026-11-12/13/14), CLI 2.1.325.
 #: docs re-read 2026-11-17 (47 pages changed, 1 new), CLI 2.1.326.
-DOCS_READ_AT_CLI = "2.1.326"
+#: docs re-read 2026-11-21 (53 pages changed, 0 new), CLI 2.1.330.
+DOCS_READ_AT_CLI = "2.1.330"
 
 #: Model policy. Ids from platform.claude.com/docs/en/models/overview and
 #: .../about-claude/model-deprecations (read 2026-10-11, re-read 2026-11-14:
@@ -79,6 +92,7 @@ CURRENT_MODELS = (
 #: in every message about one, because that is what makes the warning actionable.
 DEPRECATED_MODELS = {
     "claude-sonnet-4-5-20250929": "2026-11-30",   # deprecated 2026-09-30
+    "claude-sonnet-4-5": "2026-11-30",            # the dateless alias retires with it (deprecations page, 2026-11-21)
 }
 RETIRING_MODELS = (
     "claude-haiku-4-5-20251001",    # retirement not sooner than 2026-10-15
@@ -93,8 +107,8 @@ RETIRED_MODELS = (
 #: Aliases the CLI resolves at run time; they never go stale but do move.
 ALIAS_MODELS = ("sonnet", "opus", "haiku", "fable", "best", "default", "opusplan")
 
-#: `ClaudeAgentOptions` field names in declaration order (`types.py:2392` of
-#: claude-agent-sdk 0.2.183, 50 fields). "Is this even an option?" (EVC003).
+#: `ClaudeAgentOptions` field names in declaration order (`types.py:2430` of
+#: claude-agent-sdk 0.2.187, 50 fields). "Is this even an option?" (EVC003).
 OPTION_NAMES = (
     "tools", "allowed_tools", "system_prompt", "mcp_servers", "strict_mcp_config",
     "permission_mode", "continue_conversation", "resume", "session_id", "max_turns",
@@ -171,14 +185,17 @@ TERMINAL_REASONS = ("completed", "max_turns", "aborted_streaming", "aborted_tool
 
 #: `stop_reason` values that set `is_error=True` on a `subtype="success"` result
 #: without any API error, mapped to the outcome label the reports use. The Python
-#: SDK docs (read at Claude Code 2.1.319, unchanged at 2.1.326): `is_error` "is `True` in three cases.
+#: SDK docs (read at Claude Code 2.1.319, unchanged at 2.1.330): `is_error` "is `True` in three cases.
 #: Check `stop_reason` to tell them apart" — `"refusal"` (the model declined),
 #: `"tool_deferred_unavailable"` (a deferred tool was not available on resume;
 #: docs re-read 2026-11-17: a resume with a prompt leaves the call pending and the
-#: prompt does not reach Claude, unless the call is dropped as the hooks page shows),
+#: prompt does not reach Claude, unless the call is dropped as the hooks page shows;
+#: docs re-read 2026-11-21: `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME=1` in the launch
+#: environment, from Claude Code 2.1.328 and ignored in a settings `env`, skips the
+#: deferred call on resume),
 #: and any other value, which is an error reported in place of a model response.
 #: Read `stop_reason` first, then `terminal_reason`, then `subtype`: a refusal's
 #: `terminal_reason` can still read `"api_error"`. The SDK passes the fields
-#: through from the CLI unchanged (0.2.183 `_internal/message_parser.py`; these fields unchanged since 0.2.178).
+#: through from the CLI unchanged (0.2.187 `_internal/message_parser.py`; these fields unchanged since 0.2.178).
 RESULT_STOP_REASON_OUTCOMES = {"refusal": "refusal", "tool_deferred_unavailable": "tool_deferred"}
 RATE_LIMIT_STATUSES = ("allowed", "allowed_warning", "rejected")

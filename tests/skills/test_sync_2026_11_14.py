@@ -66,12 +66,12 @@ def _load(relative: str, name: str):
 # -- 1. pins and version ----------------------------------------------------------
 
 def test_the_pins_moved_to_0_2_182_and_2_1_325():
-    # 0.2.182 / 2.1.325 at this sync; the pins only move forward (0.2.183 / 2.1.326 from 2026-11-17).
+    # 0.2.182 / 2.1.325 at this sync; the pins only move forward (0.2.183 / 2.1.326 from 2026-11-17, 0.2.187 / 2.1.330 from 2026-11-21).
     import agent_sdk_skills as plugin
-    assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.183", "2.1.326")
-    assert plugin.DOCS_READ_AT_CLI == "2.1.326"
+    assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.187", "2.1.330")
+    assert plugin.DOCS_READ_AT_CLI == "2.1.330"
     assert plugin.SDK_MIN_SUPPORTED == "0.2.140", "the minimum does not move with the pin"
-    assert 'DOCS_READ_AT_CLI = "2.1.326"' in read("runner/agent_sdk_evals/__init__.py")
+    assert 'DOCS_READ_AT_CLI = "2.1.330"' in read("runner/agent_sdk_evals/__init__.py")
 
 
 def test_the_docs_re_read_is_dated_next_to_the_constant():
@@ -83,8 +83,9 @@ def test_the_docs_re_read_is_dated_next_to_the_constant():
 def test_the_library_records_the_types_py_shift():
     text = flat(read("lib/agent_sdk_skills/__init__.py"))
     assert "0.2.180 (2026-11-09) is cli-only" in text
-    # `types.py:2813` at this sync; the citation follows the wheel (`:2864` on 0.2.183, 2026-11-17).
-    assert "`client_app` option (`types.py:2864` on 0.2.183" in text and "50th field" in text
+    # `types.py:2813` at this sync; the citation follows the wheel (`:2864` on 0.2.183, 2026-11-17;
+    # `:2902` on 0.2.187, 2026-11-21).
+    assert "`client_app` option (`types.py:2902` on 0.2.187" in text and "50th field" in text
     assert "2808 on by 21" in text and "checked 2026-11-14" in text
 
 
@@ -176,8 +177,9 @@ def test_no_tracked_file_cites_a_pre_shift_types_py_line():
 
 def test_the_option_table_cites_the_new_class_line_and_client_app():  # lane B
     text = read("skills/agent-review/references/options-reference.md")
-    # `types.py:2341`/`:2813` at this sync; `:2392`/`:2864` from 0.2.183 (2026-11-17).
-    assert "types.py:2392" in text and "types.py:2864" in text
+    # `types.py:2341`/`:2813` at this sync; `:2392`/`:2864` from 0.2.183 (2026-11-17);
+    # `:2430`/`:2902` from 0.2.184 (2026-11-21).
+    assert "types.py:2430" in text and "types.py:2902" in text
     assert "`client_app`" in text
 
 
@@ -262,7 +264,7 @@ def test_the_2_1_325_fixture_holds_the_revoked_key_result_shape():
 
 def test_the_fixture_is_registered_and_the_capture_comment_counts_it():
     readme = flat(read("tests/fixtures/README.md"))
-    assert "`traces/init_2_1_325.*`" in readme and "11, 13, 14, 15, 19 and 20 `capabilities`" in readme
+    assert "`traces/init_2_1_325.*`" in readme and "11, 13, 14, 15, 19, 20 and 22 `capabilities`" in readme
     assert "**`traces/init_2_1_325.script.jsonl`**" in readme
     assert "19 on 2.1.325" in flat(read("runner/agent_sdk_evals/capture.py"))
     assert "init_2_1_325" in read("tests/runner/test_runner_capture.py")

@@ -46,6 +46,7 @@ LATER_REREAD_NOTES = (
     "re-read 2026-11-08 against claude-agent-sdk 0.2.179 / claude code 2.1.319 docs",
     "re-read 2026-11-14 against claude-agent-sdk 0.2.182 / claude code 2.1.325 docs",
     "re-read 2026-11-17 against claude-agent-sdk 0.2.183 / claude code 2.1.326 docs",
+    "re-read 2026-11-21 against claude-agent-sdk 0.2.187 / claude code 2.1.330 docs",
 )
 
 
@@ -150,10 +151,11 @@ def test_the_sdk_venv_and_the_live_command_name_the_pin():
 
 # -- 2. types.py citations ----------------------------------------------------------
 
-#: Every `types.py` line (or range) the plugin may cite, as numbered in the 0.2.183
+#: Every `types.py` line (or range) the plugin may cite, as numbered in the 0.2.187
 #: wheel (shifted from the 0.2.178 numbers on 2026-11-14, `client_app` added; shifted
 #: again on 2026-11-17 by the 0.2.183 map, +51 from old 1756, `user_message_uuid(s)`,
-#: `MessageOrigin`, `PermissionRuleValue`/`PermissionUpdate` added): (what the first line of it starts with, stripped; names the citing
+#: `MessageOrigin`, `PermissionRuleValue`/`PermissionUpdate` added; shifted again on
+#: 2026-11-21 by the 0.2.184 map, +38 from old 267, `PermissionUpdate` wire lines added): (what the first line of it starts with, stripped; names the citing
 #: paragraph may use for it, lower-cased). From the Phase 1 table (0 symbol
 #: mismatches after the shift) plus the new `on_failure` lines. A new citation
 #: goes here after its line was read in the wheel.
@@ -162,78 +164,88 @@ CITED = {
     "30": ('SdkBeta = Literal[', ("sdkbeta", "betas")),
     "33": ("SettingSource = Literal[", ("settingsource", "setting_sources")),
     "37": ("EffortLevel: TypeAlias = Literal[", ("effortlevel", "effort")),
-    "261": ("class PermissionResultAllow:", ("permissionresultallow",)),
-    "270": ("class PermissionResultDeny:", ("permissionresultdeny",)),
-    "280": ("CanUseTool = Callable[", ("canusetool", "can_use_tool")),
-    "286": ("HookEvent = (", ("hookevent",)),
-    "286-299": ("HookEvent = (", ("hookevent",)),
-    "301": ("class HookEffort(TypedDict):", ("hookeffort",)),
-    "301-511": ("class HookEffort(TypedDict):", ("input", "hookeffort")),
-    "513-727": ("class PreToolUseHookSpecificOutput(TypedDict):", ("hookspecificoutput",)),
-    "616": ("class StopHookSpecificOutput(TypedDict):", ("stophookspecificoutput", "stop")),
-    "627": ("class SubagentStopHookSpecificOutput(TypedDict):", ("subagentstop", "hookmatcher")),
-    "730-817": ("HookSpecificOutput = (", ("hookjsonoutput", "hookspecificoutput")),
-    "820": ("class HookContext(TypedDict):", ("hookcontext",)),
-    "830": ("HookCallback = Callable[", ("hookcallback",)),
-    "842": ("class HookMatcher:", ("hookmatcher",)),
-    "857-866": ("# What happens when a callback in this matcher fails.", ("on_failure",)),
-    "866": ('on_failure: Literal["continue", "block"] | None = None', ("on_failure",)),
-    "2385-2386": ('if hasattr(matcher, "on_failure")', ("on_failure",)),
-    "1139": ("SandboxIgnoreViolations: TypeAlias = dict[str, list[str]]", ("ignoreviolations",)),
-    "1154": ("class SandboxSettings(TypedDict, total=False):", ("sandboxsettings", "sandbox")),
-    "1231": ("class ToolResultBlock:", ("toolresultblock",)),
-    "1476": ('FastModeState = Literal["off", "cooldown", "on"]', ("fastmodestate", "fast_mode")),
-    "1480": ("FastModeDisabledReason = Literal[", ("fastmodedisabledreason", "fast_mode")),
-    "1494": ("class SystemInitData(TypedDict):", ("systeminitdata",)),
-    "1702": ("class ModelUsage(TypedDict):", ("modelusage", "model_usage")),
+    "296": ("class PermissionResultAllow:", ("permissionresultallow",)),
+    "308": ("class PermissionResultDeny:", ("permissionresultdeny",)),
+    "318": ("CanUseTool = Callable[", ("canusetool", "can_use_tool")),
+    "324": ("HookEvent = (", ("hookevent",)),
+    "324-337": ("HookEvent = (", ("hookevent",)),
+    "339": ("class HookEffort(TypedDict):", ("hookeffort",)),
+    "339-549": ("class HookEffort(TypedDict):", ("input", "hookeffort")),
+    "551-765": ("class PreToolUseHookSpecificOutput(TypedDict):", ("hookspecificoutput",)),
+    "654": ("class StopHookSpecificOutput(TypedDict):", ("stophookspecificoutput", "stop")),
+    "665": ("class SubagentStopHookSpecificOutput(TypedDict):", ("subagentstop", "hookmatcher")),
+    "768-855": ("HookSpecificOutput = (", ("hookjsonoutput", "hookspecificoutput")),
+    "858": ("class HookContext(TypedDict):", ("hookcontext",)),
+    "868": ("HookCallback = Callable[", ("hookcallback",)),
+    "880": ("class HookMatcher:", ("hookmatcher",)),
+    "895-904": ("# What happens when a callback in this matcher fails.", ("on_failure",)),
+    "904": ('on_failure: Literal["continue", "block"] | None = None', ("on_failure",)),
+    "2423-2424": ('if hasattr(matcher, "on_failure")', ("on_failure",)),
+    "1177": ("SandboxIgnoreViolations: TypeAlias = dict[str, list[str]]", ("ignoreviolations",)),
+    "1192": ("class SandboxSettings(TypedDict, total=False):", ("sandboxsettings", "sandbox")),
+    "1269": ("class ToolResultBlock:", ("toolresultblock",)),
+    "1514": ('FastModeState = Literal["off", "cooldown", "on"]', ("fastmodestate", "fast_mode")),
+    "1518": ("FastModeDisabledReason = Literal[", ("fastmodedisabledreason", "fast_mode")),
+    "1532": ("class SystemInitData(TypedDict):", ("systeminitdata",)),
+    "1740": ("class ModelUsage(TypedDict):", ("modelusage", "model_usage")),
     "138": ("class PermissionRuleValue:", ("permissionrulevalue", "rule_content", "rulecontent")),
-    "146": ("class PermissionUpdate:", ("permissionupdate", "updated_permissions")),
-    "1318": ("MessageOrigin = TypedDict(", ("messageorigin", "origin")),
-    "1359-1373": ("sessions, ...). ``origin`` tells you what started a turn.", ("messageorigin", "origin")),
-    "1401": ("class AssistantMessage:", ("assistantmessage",)),
-    "1413-1422": ("user_message_uuid: str | None = None", ("user_message_uuid",)),
-    "1728": ("class ResultMessage:", ("resultmessage",)),
-    "1728-1788": ("class ResultMessage:", ("resultmessage",)),
-    "1728-1786": ("class ResultMessage:", ("resultmessage",)),
-    "1760": ("origin: MessageOrigin | None = None", ("origin",)),
-    "1760-1786": ("origin: MessageOrigin | None = None", ("origin", "user_message_uuid", "resultmessage")),
-    "1767": ("user_message_uuid: str | None = None", ("user_message_uuid",)),
-    "1767-1786": ("user_message_uuid: str | None = None", ("user_message_uuid",)),
-    "1779": ("user_message_uuids: list[str] | None = None", ("user_message_uuids",)),
-    "1790": ("class StreamEvent:", ("streamevent",)),
-    "1811": ("RateLimitType = Literal[", ("ratelimittype",)),
-    "1817": ("class RateLimitInfo:", ("ratelimitinfo",)),
-    "1885": ("class HookEventMessage(SystemMessage):", ("hookeventmessage",)),
-    "2236": ("class ThinkingConfigAdaptive(TypedDict):", ("thinkingconfig", "thinking")),
-    "2236-2249": ("class ThinkingConfigAdaptive(TypedDict):", ("thinkingconfig", "thinking")),
-    "2254-2343": ("class CanUseToolShadowedWarning(UserWarning):", ("canusetoolshadowedwarning",)),
-    "2392": ("class ClaudeAgentOptions:", ("claudeagentoptions",)),
-    "2392-2864": ("class ClaudeAgentOptions:", ("claudeagentoptions", "50 fields")),
-    "2392-2855": ("class ClaudeAgentOptions:", ("claudeagentoptions", "49 fields", "50 fields")),
-    "2395-2414": ("tools: list[str] | ToolsPreset | None = None", ("tools",)),
-    "2412": ('Passing ``"Skill"`` here is deprecated.', ("skill",)),
-    "2431": ("mcp_servers: dict[str, McpServerConfig] | str | Path = field", ("mcp_servers",)),
-    "2439": ("strict_mcp_config: bool = False", ("strict_mcp_config",)),
-    "2446": ("permission_mode: PermissionMode | None = None", ("permission_mode",)),
-    "2471": ("max_turns: int | None = None", ("max_turns",)),
-    "2477": ("max_budget_usd: float | None = None", ("max_budget_usd",)),
-    "2491": ("model: str | None = None", ("model",)),
-    "2497": ("fallback_model: str | None = None", ("fallback_model",)),
-    "2517": ("cwd: str | Path | None = None", ("cwd",)),
-    "2526": ("settings: str | None = None", ("settings",)),
-    "2572": ("debug_stderr: Any = sys.stderr", ("debug_stderr",)),
-    "2599-2610": ("hooks: dict[HookEvent, list[HookMatcher]] | None = None", ("hooks",)),
-    "2622": ("include_hook_events: bool = False", ("include_hook_events",)),
-    "2622-2628": ("include_hook_events: bool = False", ("include_hook_events",)),
-    "2631-2641": ("forward_subagent_text: bool = False", ("forward_subagent_text", "parent_tool_use_id")),
-    "2715": ("agents: dict[str, AgentDefinition] | None = None", ("agents",)),
-    "2721": ("setting_sources: list[SettingSource] | None = None", ("setting_sources",)),
-    "2734": ('skills: list[str] | Literal["all"] | None = None', ("skills",)),
-    "2775": ("max_thinking_tokens: int | None = None", ("max_thinking_tokens",)),
-    "2797": ("effort: EffortLevel | None = None", ("effort",)),
-    "2828": ("session_store: SessionStore | None = None", ("session_store",)),
-    "2855": ("task_budget: TaskBudget | None = None", ("task_budget",)),
-    "2864": ("client_app: str | None = None", ("client_app",)),
+    "148": ("class PermissionUpdate:", ("permissionupdate", "updated_permissions")),
+    # 0.2.184's `PermissionUpdate` wire fix (read in the 0.2.187 wheel, 2026-11-21).
+    "143-144": ('"""What the rule matches within the tool', ("rule_content", "rulecontent", "permissionrulevalue")),
+    "148-232": ("class PermissionUpdate:", ("permissionupdate", "updated_permissions", "rulecontent")),
+    "148-255": ("class PermissionUpdate:", ("permissionupdate", "updated_permissions", "rulecontent")),
+    "164-166": ('"""Where the update applies and is kept', ("destination",)),
+    "175-176": ("- leaves ``ruleContent`` out when", ("rulecontent", "rule_content")),
+    "187": ('"destination": self.destination or "session"', ("destination",)),
+    "236-255": ("@classmethod", ("from_dict", "suggestions")),
+    "296-304": ("class PermissionResultAllow:", ("permissionresultallow", "updated_permissions")),
+    "302-304": ('"""Permission updates to apply along with this allow', ("updated_permissions",)),
+    "1356": ("MessageOrigin = TypedDict(", ("messageorigin", "origin")),
+    "1397-1411": ("sessions, ...). ``origin`` tells you what started a turn.", ("messageorigin", "origin")),
+    "1439": ("class AssistantMessage:", ("assistantmessage",)),
+    "1451-1460": ("user_message_uuid: str | None = None", ("user_message_uuid",)),
+    "1766": ("class ResultMessage:", ("resultmessage",)),
+    "1766-1826": ("class ResultMessage:", ("resultmessage",)),
+    "1766-1824": ("class ResultMessage:", ("resultmessage",)),
+    "1798": ("origin: MessageOrigin | None = None", ("origin",)),
+    "1798-1824": ("origin: MessageOrigin | None = None", ("origin", "user_message_uuid", "resultmessage")),
+    "1805": ("user_message_uuid: str | None = None", ("user_message_uuid",)),
+    "1805-1824": ("user_message_uuid: str | None = None", ("user_message_uuid",)),
+    "1817": ("user_message_uuids: list[str] | None = None", ("user_message_uuids",)),
+    "1828": ("class StreamEvent:", ("streamevent",)),
+    "1849": ("RateLimitType = Literal[", ("ratelimittype",)),
+    "1855": ("class RateLimitInfo:", ("ratelimitinfo",)),
+    "1923": ("class HookEventMessage(SystemMessage):", ("hookeventmessage",)),
+    "2274": ("class ThinkingConfigAdaptive(TypedDict):", ("thinkingconfig", "thinking")),
+    "2274-2287": ("class ThinkingConfigAdaptive(TypedDict):", ("thinkingconfig", "thinking")),
+    "2292-2381": ("class CanUseToolShadowedWarning(UserWarning):", ("canusetoolshadowedwarning",)),
+    "2430": ("class ClaudeAgentOptions:", ("claudeagentoptions",)),
+    "2430-2902": ("class ClaudeAgentOptions:", ("claudeagentoptions", "50 fields")),
+    "2430-2893": ("class ClaudeAgentOptions:", ("claudeagentoptions", "49 fields", "50 fields")),
+    "2433-2452": ("tools: list[str] | ToolsPreset | None = None", ("tools",)),
+    "2450": ('Passing ``"Skill"`` here is deprecated.', ("skill",)),
+    "2469": ("mcp_servers: dict[str, McpServerConfig] | str | Path = field", ("mcp_servers",)),
+    "2477": ("strict_mcp_config: bool = False", ("strict_mcp_config",)),
+    "2484": ("permission_mode: PermissionMode | None = None", ("permission_mode",)),
+    "2509": ("max_turns: int | None = None", ("max_turns",)),
+    "2515": ("max_budget_usd: float | None = None", ("max_budget_usd",)),
+    "2529": ("model: str | None = None", ("model",)),
+    "2535": ("fallback_model: str | None = None", ("fallback_model",)),
+    "2555": ("cwd: str | Path | None = None", ("cwd",)),
+    "2564": ("settings: str | None = None", ("settings",)),
+    "2610": ("debug_stderr: Any = sys.stderr", ("debug_stderr",)),
+    "2637-2648": ("hooks: dict[HookEvent, list[HookMatcher]] | None = None", ("hooks",)),
+    "2660": ("include_hook_events: bool = False", ("include_hook_events",)),
+    "2660-2666": ("include_hook_events: bool = False", ("include_hook_events",)),
+    "2669-2679": ("forward_subagent_text: bool = False", ("forward_subagent_text", "parent_tool_use_id")),
+    "2753": ("agents: dict[str, AgentDefinition] | None = None", ("agents",)),
+    "2759": ("setting_sources: list[SettingSource] | None = None", ("setting_sources",)),
+    "2772": ('skills: list[str] | Literal["all"] | None = None', ("skills",)),
+    "2813": ("max_thinking_tokens: int | None = None", ("max_thinking_tokens",)),
+    "2835": ("effort: EffortLevel | None = None", ("effort",)),
+    "2866": ("session_store: SessionStore | None = None", ("session_store",)),
+    "2893": ("task_budget: TaskBudget | None = None", ("task_budget",)),
+    "2902": ("client_app: str | None = None", ("client_app",)),
 }
 
 #: `x.py:N` starts a run; a backticked `` `:N` `` continues the last file named in
@@ -272,12 +284,12 @@ def test_the_scanner_finds_what_the_phase_1_table_found():
     assert [n for n, _ in types_py_citations(sample)] == ["2341", "2393", "842", "864"]
 
 
-def test_every_types_py_citation_is_a_known_0_2_183_line():  # awaits lanes B/C
+def test_every_types_py_citation_is_a_known_0_2_187_line():  # awaits lanes B/C
     unknown = sorted({f"{p.relative_to(PLUGIN_ROOT)}: types.py:{n}"
                       for p in citing_files()
                       for n, _ in types_py_citations(p.read_text(encoding="utf-8"))
                       if n not in CITED})
-    assert unknown == [], ("a citation this file does not know for 0.2.183: renumber it from "
+    assert unknown == [], ("a citation this file does not know for 0.2.187: renumber it from "
                            ".dev/measured/2026-11-04/types-citation-table.md, or read the "
                            "wheel and add the line to CITED")
 
@@ -296,7 +308,8 @@ def test_every_types_py_citation_names_its_symbol_nearby():  # awaits lanes B/C
 #: (old `:2563-2573` ends where new `:2567-2573` ends; never guard a bare number).
 STALE_0_2_176 = (
     # `types.py:2380`/`:2380` left out since 2026-11-14: 0.2.182's `mcp_servers` sat at 2380 again;
-    # `` `:2431` `` left out since 2026-11-17: 0.2.183's `mcp_servers` sits at 2431.
+    # `` `:2431` `` left out since 2026-11-17: 0.2.183's `mcp_servers` sat at 2431;
+    # `` `:2759` `` left out since 2026-11-21: 0.2.187's `setting_sources` sits at 2759.
     "types.py:2326-2786", "`:2326-2786`", "types.py:2326",
     "types.py:1695", "`:1695`", "`:1695-1734`", "types.py:1126", "`:1126`",
     "types.py:1141", "`:1141`", "types.py:1218", "types.py:1461", "`:1669`",
@@ -305,7 +318,7 @@ STALE_0_2_176 = (
     "types.py:2451", "`:2451`", "`:2460`", "types.py:2504", "`:2504`",
     "`:2531-2542`", "types.py:2554", "`:2554-2560`", "`:2563-2573`", "types.py:2647",
     "types.py:2653", "`:2653`", "types.py:2665", "types.py:2706", "`:2706`", "`:2728`",
-    "`:2759`", "`:1443`", "`:1447`", "`:1747`", "`:1753`", "`:1821`", "`:2172`",
+    "`:1443`", "`:1447`", "`:1747`", "`:1753`", "`:1821`", "`:2172`",
 )
 
 
@@ -342,7 +355,8 @@ def test_the_wheel_is_the_pin(surface):
 def test_every_known_line_reads_as_expected_on_the_wheel(surface, number):
     lines = Path(surface["types_path"]).read_text(encoding="utf-8").splitlines()
     first, *last = (int(n) for n in number.split("-"))
-    assert len(lines) == 2986, "0.2.183's types.py has 2986 lines (0.2.182: 2935; 0.2.178-0.2.180: 2914)"
+    assert len(lines) == 3024, ("0.2.187's types.py has 3024 lines (0.2.183: 2986; 0.2.182: 2935; "
+                                "0.2.178-0.2.180: 2914)")
     assert lines[first - 1].strip().startswith(CITED[number][0]), (number, lines[first - 1])
     if last:
         assert first < last[0] <= len(lines)
@@ -370,7 +384,8 @@ def test_hok011_is_a_finding_the_checklist_documents():  # awaits lanes B/C
     assert "HOK011" in read("skills/agent-review/scripts/_checks.py")
     assert "HOK011" in read("skills/agent-review/references/review-checklist.md")
     checks = flat(read("skills/agent-review/scripts/_checks.py"))
-    assert "types.py:866" in checks and "block-the-action-when-a-callback-fails" in checks
+    # `types.py:866` through 0.2.183; `:904` from 0.2.184 (2026-11-21).
+    assert "types.py:904" in checks and "block-the-action-when-a-callback-fails" in checks
 
 
 def test_gen_hook_emits_on_failure_block_for_a_guard():  # awaits lane C
@@ -451,10 +466,10 @@ PRESENT = (  # awaits lanes B/C
     ("skills/eval-run/references/running-in-ci.md", ("2.1.317",)),
     ("skills/eval-simulation/references/fault-injection.md", ("on_failure",)),
     ("skills/agent-sdk/references/environment.md", ("0.2.178", "2.1.318")),
-    ("skills/agent-sdk/SKILL.md", ("0.2.183",)),  # follows the pin
+    ("skills/agent-sdk/SKILL.md", ("0.2.187",)),  # follows the pin
     # the article count and the cookbooks head move each sync: 25 and 785d7a0 here;
     # 29 and ce8b262 from 2026-11-05, checked in `test_sync_2026_11_05.py`
-    ("README.md", ("documentation read at claude code 2.1.326",)),
+    ("README.md", ("documentation read at claude code 2.1.330",)),
     ("THIRD_PARTY_NOTICES.md",
      ("3be907edb9c86269d30d1427a77937dd788d6419", "26382c08758260c9f5deb2019d8fe851f89fa9ae")),
 )
@@ -542,7 +557,7 @@ LANE_PRESENT = (
       "a hook changed this call's input after auto mode reviewed it",
       # "the hooks page read 2026-11-04 still says" until the 2026-11-05 re-read
       'still says "if more than 12 of them are prompt or agent hooks, 12 of those run at once"',
-      "the pinned 0.2.183 (bundled cli 2.1.326) has all of this")),
+      "the pinned 0.2.187 (bundled cli 2.1.330) has all of this")),  # follows the pin (2026-11-21)
     ("skills/agent-harness/references/permission-model.md",
      ("can stop the turn after ten responses in a row with no verdict",
       "on `permissionrequest` that block counts only if the failure lands before `can_use_tool` answers")),
@@ -563,7 +578,7 @@ LANE_PRESENT = (
       "an sdk `hookmatcher` can block on failure too")),
     ("skills/agent-review/references/options-reference.md",
      ("from 0.2.177 `on_failure`", "it is **not** a `resultmessage` field",
-      "no `permission_mode` key", "`ultrathink_typed_raises`", "types.py:2392-2864")),
+      "no `permission_mode` key", "`ultrathink_typed_raises`", "types.py:2430-2902")),  # 2392-2864 until 2026-11-17
     # model-policy's "as of 2026-11-04" moves each sync ("as of 2026-11-05" from 2026-11-05)
     ("skills/agent-review/references/load-check.md",
      ("the **0.2.178** wheel bundles **2.1.318**",)),
@@ -601,13 +616,13 @@ LANE_PRESENT = (
     # 2026-11-08, same line numbers; `test_sync_0_2_174.py` checks the label), so
     # the needles name the line and symbol only.
     ("skills/agent-review/scripts/_checks.py",
-     ('id="hok011"', " types.py:866 (hookmatcher.on_failure)",
+     ('id="hok011"', " types.py:904 (hookmatcher.on_failure)",
       "hooks#block-the-action-when-a-callback-fails", 'on_failure_since_sdk = "0.2.177"',
-      " types.py:2446 (permission_mode)", " types.py:2412")),
+      " types.py:2484 (permission_mode)", " types.py:2450")),
     ("skills/agent-review/scripts/lint_agent.py",
-     (" types.py:2775", " types.py:2572", "0.2.177+")),
+     (" types.py:2813", " types.py:2610", "0.2.177+")),
     ("skills/agent-harness/scripts/lint_harness.py",
-     (" types.py:2622 (include_hook_events)",)),
+     (" types.py:2660 (include_hook_events)",)),
     ("skills/agent-harness/scripts/gen_hook.py",
      ('on_failure="block"', "# a guard fails closed: a callback that crashes refuses the call",
       '"behavior": "deny"')),

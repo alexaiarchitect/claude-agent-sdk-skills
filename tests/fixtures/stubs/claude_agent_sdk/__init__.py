@@ -13,7 +13,8 @@ is byte-identical, and to 0.2.178 / 2.1.318 on 2026-11-04, whose `types.py` adds
 whose `types.py` is byte-identical to 0.2.178, and to 0.2.182 / 2.1.325 on 2026-11-14,
 whose `types.py` adds `client_app` as the 50th option and 21 lines, and to 0.2.183 / 2.1.326
 on 2026-11-17, whose `types.py` adds `user_message_uuid` and `user_message_uuids` to
-`AssistantMessage`, `ResultMessage` and `StreamEvent` and 51 lines; the stub mirrors a subset of the wheel's 159 exports); `ClaudeAgentOptions` carries all 50 fields in declaration
+`AssistantMessage`, `ResultMessage` and `StreamEvent` and 51 lines, and to 0.2.187 / 2.1.330
+on 2026-11-21, whose `types.py` (0.2.184's `PermissionUpdate` wire fix) adds 38 lines; the stub mirrors a subset of the wheel's 159 exports); `ClaudeAgentOptions` carries all 50 fields in declaration
 order, so a test can compare the runner's pinned option list against
 `__dataclass_fields__` exactly as the runner does at run time.
 
@@ -47,8 +48,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, AsyncIterator, Awaitable, Callable, Generic, Literal, TypedDict, TypeVar
 
-__version__ = "0.2.183"
-__cli_version__ = "2.1.326"
+__version__ = "0.2.187"
+__cli_version__ = "2.1.330"
 
 T = TypeVar("T")
 
@@ -567,11 +568,99 @@ class AgentDefinition:
     model: str | None = None
 
 
+# -- permission results and updates (`types.py:138-310` of 0.2.187) ----------
+# 0.2.184 (`8ed58af`) changed `PermissionUpdate.to_dict()`: `ruleContent` is left
+# out when `rule_content` is None (0.2.183 and earlier sent `null`, which Claude
+# Code rejects with every other update in the response), `destination` defaults
+# to "session", and a missing field the type needs, or an unknown type, raises
+# `ValueError` with the wheel's message. The stub mirrors that shape exactly.
+# `PermissionRuleValue` is not in the wheel's `__all__`: import it from `.types`.
+
+PermissionUpdateDestination = Literal["userSettings", "projectSettings", "localSettings", "session"]
+PermissionBehavior = Literal["allow", "deny", "ask"]
+
+
+@dataclass
+class PermissionRuleValue:
+    tool_name: str
+    rule_content: str | None = None
+
+
+@dataclass
+class PermissionUpdate:
+    type: Literal["addRules", "replaceRules", "removeRules", "setMode",
+                  "addDirectories", "removeDirectories"]
+    rules: list[PermissionRuleValue] | None = None
+    behavior: PermissionBehavior | None = None
+    mode: PermissionMode | None = None
+    directories: list[str] | None = None
+    destination: PermissionUpdateDestination | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        result: dict[str, Any] = {"type": self.type, "destination": self.destination or "session"}
+        if self.type in ("addRules", "replaceRules", "removeRules"):
+            if self.rules is None:
+                raise ValueError(f"PermissionUpdate(type={self.type!r}) has no rules. "
+                                 "Set rules to a list of PermissionRuleValue.")
+            if self.behavior is None:
+                raise ValueError(f"PermissionUpdate(type={self.type!r}) has no behavior. "
+                                 "Set behavior to 'allow', 'deny' or 'ask'.")
+            rules: list[dict[str, Any]] = []
+            for rule in self.rules:
+                wire_rule: dict[str, Any] = {"toolName": rule.tool_name}
+                if rule.rule_content is not None:
+                    wire_rule["ruleContent"] = rule.rule_content
+                rules.append(wire_rule)
+            result["rules"] = rules
+            result["behavior"] = self.behavior
+        elif self.type == "setMode":
+            if self.mode is None:
+                raise ValueError("PermissionUpdate(type='setMode') has no mode. "
+                                 "Set mode to a permission mode such as 'acceptEdits'.")
+            result["mode"] = self.mode
+        elif self.type in ("addDirectories", "removeDirectories"):
+            if self.directories is None:
+                raise ValueError(f"PermissionUpdate(type={self.type!r}) has no directories. "
+                                 "Set directories to a list of paths.")
+            result["directories"] = self.directories
+        else:
+            raise ValueError(
+                f"PermissionUpdate has type {self.type!r}, which this version "
+                "of the SDK cannot send. Use one of addRules, replaceRules, "
+                "removeRules, setMode, addDirectories or removeDirectories, or "
+                "upgrade the SDK if this update came from Claude Code.")
+        return result
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "PermissionUpdate":
+        rules = None
+        if data.get("rules") is not None:
+            rules = [PermissionRuleValue(tool_name=r["toolName"], rule_content=r.get("ruleContent"))
+                     for r in data["rules"]]
+        return cls(type=data["type"], rules=rules, behavior=data.get("behavior"),
+                   mode=data.get("mode"), directories=data.get("directories"),
+                   destination=data.get("destination"))
+
+
+@dataclass
+class PermissionResultAllow:
+    behavior: Literal["allow"] = "allow"
+    updated_input: dict[str, Any] | None = None
+    updated_permissions: list[PermissionUpdate] | None = None
+
+
+@dataclass
+class PermissionResultDeny:
+    behavior: Literal["deny"] = "deny"
+    message: str = ""
+    interrupt: bool = False
+
+
 @dataclass
 class HookMatcher:
     """No `probability` field: per-tool probability lives inside the callback.
 
-    `on_failure` arrived in 0.2.177 (`types.py:866` of 0.2.178); the stub stores it
+    `on_failure` arrived in 0.2.177 (`types.py:904` of 0.2.187); the stub stores it
     and ignores it, since it replays scripted messages instead of running hooks."""
 
     matcher: str | None = None
@@ -900,6 +989,7 @@ __all__ = [
     "TaskUpdatedMessage", "MirrorErrorMessage", "TERMINAL_TASK_STATUSES",
     "ClaudeSDKError", "CLIConnectionError", "CLINotFoundError", "ProcessError", "ResultError",
     "CLIJSONDecodeError", "CanUseToolShadowedWarning",
+    "PermissionUpdate", "PermissionResultAllow", "PermissionResultDeny",
     "PermissionMode", "SettingSource", "EffortLevel", "SdkBeta", "SessionStoreFlushMode",
     "RateLimitStatus", "RateLimitType", "ServerToolName", "HookEvent",
     "set_script", "push_script", "load_script_file", "build_message", "calls", "reset",

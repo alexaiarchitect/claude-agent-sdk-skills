@@ -139,3 +139,4 @@ user's view before recommending);
 <https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails>
 (`on_failure`). Re-read 2026-11-04 against claude-agent-sdk 0.2.178 / Claude Code
 2.1.318 docs.
+Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.

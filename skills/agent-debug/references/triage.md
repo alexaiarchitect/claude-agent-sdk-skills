@@ -50,6 +50,8 @@ measure of success is pass@1 going up, not one green run.
 | a call the guard hook should have refused ran, after a `hook_callback_failed` system event | harness (hook wiring) | `on_failure="block"` on the guard's `HookMatcher` (0.2.177+); see "guard failed open" in `failure-shapes.md` |
 | the result answers another message, or its `user_message_uuids` lacks the prompt's `uuid` | harness (how the client reads) | keep reading past injected turns' results; match by uuid (0.2.183+); see "result for another prompt" in `failure-shapes.md` |
 | `CLIJSONDecodeError … exceeded maximum buffer size`, `Prompt stream failed; closing stdin`, or an image the model says it could not process | harness (transport) | raise `max_buffer_size`, fix the prompt generator, give each image block a `source`; see "transport stops" in `failure-shapes.md` |
+| a message Claude Code printed: `returned updatedInput that…`, `Classifier unavailable`, `Warning: this sign-in`, `…not supported in restricted mode`, a timeout naming a variable | the layer the message names | see "messages Claude Code prints" in `failure-shapes.md` (errors page, 2026-11-21) |
+| a `-p` run that exits 1 on a full disk, or ends up to 30 s after its result | harness (CLI 2.1.330 / 2.1.328) | free the disk; treat the late exit as plugin fetching, not a hang |
 
 ## Step 4 — close the loop
 
@@ -67,5 +69,5 @@ per `https://code.claude.com/docs/en/agent-sdk/agent-loop`; the three hand-read
 shapes per `failure-shapes.md`. Re-read 2026-11-04 against claude-agent-sdk
 0.2.178 / Claude Code 2.1.318 docs. The two transport rows per
 `https://code.claude.com/docs/en/agent-sdk/troubleshooting` (read 2026-11-17).
-Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
-Re-read 2026-11-17 against claude-agent-sdk 0.2.183 / Claude Code 2.1.326 docs.
+<https://code.claude.com/docs/en/errors> ("Error reference", 2026-11-21, the message rows).
+Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.

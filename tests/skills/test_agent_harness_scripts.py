@@ -69,8 +69,8 @@ def test_hooks_without_include_hook_events_is_an_informational_finding(run_scrip
     (project / "agent.py").write_text(source.replace("        include_hook_events=True,\n", ""))
     result = json.loads(run_script(LINT, str(project), "--json").stdout)
     hok031 = [f for f in result["findings"] if f["id"] == "HOK031"]
-    # 0.2.179's types.py is byte-identical to 0.2.178's, so either prefix is right.
-    assert hok031 and any(f"{v} types.py:2622" in hok031[0]["source"] for v in ("0.2.178", "0.2.179", "0.2.182", "0.2.183"))
+    # The label follows the pin; 0.2.184 moved every line from 267 on by 38 (2026-11-21).
+    assert hok031 and "0.2.187 types.py:2660" in hok031[0]["source"]
 
 
 def test_the_found_block_lists_every_matcher_and_server(lint):

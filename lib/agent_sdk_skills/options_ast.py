@@ -80,14 +80,17 @@ BUILD_OPTIONS = "build_options"
 #: 0.2.166). Hooks docs re-read 2026-11-17 (Claude Code 2.1.326): `continue_:
 #: False` does not block a `PreToolUse` call (also return `permissionDecision:
 #: "deny"`), and `suppressOutput` has no effect. Both stay well formed here.
+#: Re-read 2026-11-21 (Claude Code 2.1.330): a `PreToolUse` callback that returns
+#: `{}` makes no decision, so the normal permission flow applies (allow/deny
+#: rules, the mode, `can_use_tool`); it never approves a call. HOK002 is unchanged.
 HOOK_COMMON_KEYS = (
     "continue_", "continue", "suppressOutput", "stopReason", "decision",
     "systemMessage", "reason", "async_", "async", "asyncTimeout",
     "hookSpecificOutput",
 )
 
-#: `SandboxSettings` keys the SDK declares (`types.py:1154` of claude-agent-sdk
-#: 0.2.183), and the keys it forwards to the CLI without declaring them
+#: `SandboxSettings` keys the SDK declares (`types.py:1192` of claude-agent-sdk
+#: 0.2.187), and the keys it forwards to the CLI without declaring them
 #: (`failIfUnavailable`, `filesystem` with `denyWrite` and friends; Python SDK
 #: docs and `settings-reference`, read 2026-10-17). Both sets are accepted.
 SANDBOX_DECLARED_KEYS = (
@@ -101,7 +104,7 @@ def sandbox_problems(sandbox: Any) -> list[str]:
     """What is wrong with a literal `sandbox` dict, as plain sentences.
 
     `ignoreViolations` is `dict[str, list[str]]` from SDK 0.2.166
-    (`SandboxIgnoreViolations`, `types.py:1139` of 0.2.183): a command-pattern
+    (`SandboxIgnoreViolations`, `types.py:1177` of 0.2.187): a command-pattern
     substring (`"*"` for every command) mapped to substrings of the violation
     text. It changes which violations are *reported*, not what the sandbox
     blocks. The earlier `{file, network}` TypedDict shape is gone. Keys the SDK
@@ -399,7 +402,7 @@ class HookRegistration:
     `None` when the call leaves it unset or passes `None`; `on_failure_dynamic`
     is true when the value is not a literal (a name, a call, a `**kwargs` splat),
     so a check cannot tell. The field arrived in claude-agent-sdk 0.2.177
-    (`types.py:866` of 0.2.183; Claude Code 2.1.317+ honours it): with `"block"`
+    (`types.py:904` of 0.2.187; Claude Code 2.1.317+ honours it): with `"block"`
     a callback that raises, returns `None` or returns a value the CLI rejects
     blocks the action; unset or `"continue"`, the failure counts as no decision.
     """

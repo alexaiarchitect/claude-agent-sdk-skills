@@ -46,7 +46,7 @@ branch on them and a test may assert them.
 | `OPT001` | warn | `allowed_tools` set, `disallowed_tools` empty, `tools` not `[]` | **`allowed_tools` only pre-approves.** An unlisted tool stays in Claude's context and its call falls through to `permission_mode`. Removing a tool takes a bare name in `disallowed_tools`, or `tools=[]`. And no allow rule ever approves a read from a **network path** (a Windows UNC `\\server\share` path, or a macOS/Linux `/net` automount): that read gets its own check, which an allow rule, a `PreToolUse` `"allow"` return and the auto-mode classifier all fail to bypass (2.1.292+). `dontAsk` denies it outright; only `bypassPermissions` and the plan-mode bypass skip the check |
 | `OPT002` | warn (**error** under `--strict`) | `permission_mode="bypassPermissions"` | approves everything that reaches the permission-mode step. Deny rules still apply; nothing else does. It is also one of the two modes that skip the network-path check |
 | `OPT003` | info | allow/deny lists set but `tools` never set | the built-ins are still in context. `tools=[]` is what removes them; MCP tools are unaffected either way |
-| `OPT004` | warn | `"Skill"` in `allowed_tools` | deprecated. The `skills` option configures everything including allowing the Skill tool |
+| `OPT004` | warn | `"Skill"` in `allowed_tools` | deprecated. The `skills` option limits the main agent's skills and adds the enabled ones to `allowed_tools` (docs 2026-11-21); with an explicit `tools` list, keep `"Skill"` there |
 | `OPT013` | warn | `permission_mode` is not passed at all | the mode becomes whatever the CLI picks. A session that fetches feature flags starts in `default` (measured on 2.1.292 and 2.1.301); on Claude Code **2.1.285–2.1.301** one that fetches none — a third-party provider or gateway, telemetry off — could start in **`auto`**, where a classifier reviews each shell command and network request and a bare allow rule such as `Bash` no longer settles the call. The docs now state the rule: "In Claude Code v2.1.302 or later, `claude -p` and Agent SDK runs with no permission mode set start in Manual mode" (`default`; measured again on 2.1.310), and "Before v2.1.302, these runs could start in auto mode if they didn't fetch feature flags". A warn, because the behaviour depends on CLI version and environment. Pass `"default"` or `"dontAsk"` explicitly. This plugin's runner forces `"dontAsk"` when the agent leaves it unset and records `permission_mode_source: "runner-default"`, but the agent also runs outside the runner, so the finding stands |
 | `OPT040` | warn | `agents` defined but neither `Agent` nor `Task` is available | Claude cannot delegate. The CLI reports the tool as `Task`, the docs and SDK call it `Agent`; a check has to accept both |
 | `OPT060` | **error** | `permission_mode` is not one of the six literals | `default`, `acceptEdits`, `plan`, `bypassPermissions`, `dontAsk`, `auto` |
@@ -79,7 +79,7 @@ branch on them and a test may assert them.
 | Id | Severity | Trigger | Why |
 |---|---|---|---|
 | `HOK001` | **error** | a callback is not `async def`, or does not take three parameters | the SDK awaits `cb(input_data, tool_use_id, context)` |
-| `HOK002` | **error** | a callback returns a dict the SDK does not read — no `hookSpecificOutput` **and** a key outside the common fields — or a `hookSpecificOutput` whose `hookEventName` is not the event it is registered on | nothing in that dict reaches the decision. Not flagged: `return {}` (allow, unchanged), and a return made only of common top-level fields (`continue_`, `stopReason`, `decision`, `reason`, `systemMessage`, `suppressOutput`, `async_`), which every event accepts — that is how a hook halts a turn (and how a `Stop`/`SubagentStop` hook blocks a stop). `continue_: False` alone does **not** block a `PreToolUse` call (the hooks docs, 2026-11-17): a reviewer checks that a guard also returns `permissionDecision: "deny"`. Only `PreCompact` has no `hookSpecificOutput` type and is skipped; `Stop` and `SubagentStop` take `additionalContext` (typed from 0.2.166) |
+| `HOK002` | **error** | a callback returns a dict the SDK does not read — no `hookSpecificOutput` **and** a key outside the common fields — or a `hookSpecificOutput` whose `hookEventName` is not the event it is registered on | nothing in that dict reaches the decision. Not flagged: `return {}` — no decision, so the normal permission flow applies (SDK hooks page, 2026-11-21); a callback that returns `{}` on purpose relies on the rules, the mode and `can_use_tool` to decide — and a return made only of common top-level fields (`continue_`, `stopReason`, `decision`, `reason`, `systemMessage`, `suppressOutput`, `async_`), which every event accepts — that is how a hook halts a turn (and how a `Stop`/`SubagentStop` hook blocks a stop). `continue_: False` alone does **not** block a `PreToolUse` call (the hooks docs, 2026-11-17): a reviewer checks that a guard also returns `permissionDecision: "deny"`. Only `PreCompact` has no `hookSpecificOutput` type and is skipped; `Stop` and `SubagentStop` take `additionalContext` (typed from 0.2.166) |
 | `HOK003` | **error** | the matcher is not a valid regular expression | it can never match |
 | `HOK010` | warn | a `PreToolUse` deny with no `permissionDecisionReason` | the reason is the only thing the model reads; without it the agent is told no and cannot correct |
 | `HOK011` | warn | a `PreToolUse` or `PermissionRequest` guard (a callback that denies, asks or blocks) whose `HookMatcher` has no `on_failure="block"`; not reported when the project pins claude-agent-sdk below 0.2.177 | the guard **fails open**: a callback that raises, returns `None` (a path with no `return`) or returns a value the CLI rejects counts as no decision, and the call goes ahead (measured on 2.1.318 and 2.1.319). `on_failure="block"` (0.2.177+, Claude Code 2.1.317+) refuses it instead. Return `{}` where the guard has no opinion and let errors propagate. `Stop`, `SubagentStop`, `TaskCompleted`, `TeammateIdle` ignore the option; on `PermissionRequest` a block counts only before `can_use_tool` answers; an old CLI makes connecting raise `CLIConnectionError` (`does not honor`) |
@@ -144,12 +144,12 @@ Sources: <https://code.claude.com/docs/en/agent-sdk/permissions>,
 `.../agent-sdk/claude-code-features`, `.../agent-sdk/modifying-system-prompts`,
 `.../agent-sdk/structured-outputs`, `.../agent-sdk/agent-loop`,
 `.../agent-sdk/migration-guide`, `.../agent-sdk/python`;
-`claude-agent-sdk` 0.2.183 `types.py:25` (`PermissionMode`), `:37`
-(`EffortLevel`), `:286` (`HookEvent`), `:730-817` (`HookJSONOutput`), `:830`
-(`HookCallback`), `:842` (`HookMatcher`), `:866` (`on_failure`, the field `HOK011`
-reads), `:2412` (the `Skill` deprecation), `:2446` (`permission_mode`, the field
-`OPT013` reads), `:2572` (`debug_stderr`), `:2775` (`max_thinking_tokens`),
-`:2392-2864` (the 50 fields); `__init__.py:267` (`SdkMcpTool`);
+`claude-agent-sdk` 0.2.187 `types.py:25` (`PermissionMode`), `:37`
+(`EffortLevel`), `:324` (`HookEvent`), `:768-855` (`HookJSONOutput`), `:868`
+(`HookCallback`), `:880` (`HookMatcher`), `:904` (`on_failure`, the field `HOK011`
+reads), `:2450` (the `Skill` deprecation), `:2484` (`permission_mode`, the field
+`OPT013` reads), `:2610` (`debug_stderr`), `:2813` (`max_thinking_tokens`),
+`:2430-2902` (the 50 fields); `__init__.py:267` (`SdkMcpTool`);
 <https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails>
 (`HOK011`);
 <https://platform.claude.com/docs/en/about-claude/model-deprecations>;
@@ -177,6 +177,7 @@ incident-derived eval and known-clean inputs). Line numbers above
 re-pinned to 0.2.178 on 2026-11-04 (`types.py` gained 13 lines for `on_failure`: +11 from line 855,
 +13 from 2321); 0.2.179's `types.py` is byte-identical, so they held; 0.2.182 added `client_app` and 21
 lines, so they were renumbered again on 2026-11-14; 0.2.183 added the `user_message_uuid` fields and 51 lines
-(renumbered 2026-11-17). <https://code.claude.com/docs/en/hooks#json-output> (`continue` and `PreToolUse`).
-Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
-Re-read 2026-11-17 against claude-agent-sdk 0.2.183 / Claude Code 2.1.326 docs.
+(renumbered 2026-11-17); 0.2.184's `PermissionUpdate` fix added 38 lines above them (renumbered 2026-11-21).
+<https://code.claude.com/docs/en/hooks#json-output> (`continue` and `PreToolUse`); <https://code.claude.com/docs/en/agent-sdk/hooks>
+("Intercept and control agent behavior with hooks", 2026-11-21, `{}` as no decision).
+Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.

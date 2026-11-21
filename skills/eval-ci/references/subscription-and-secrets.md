@@ -38,9 +38,16 @@ claude.ai sign-in announces its end: `claude -p` text output prints a one-line
 stderr warning starting 10 days before it, `claude -p` JSON carries
 `credential_expires_at`, `claude auth status` shows `loginExpiresAt`, and the
 failure at the limit says so and names `claude auth login` and `claude
-setup-token` (changelog; not in the docs). Whether a token passed as
-`CLAUDE_CODE_OAUTH_TOKEN` counts as stored the changelog does not say, so grep
-the step log for the warning but keep your own renewal date. Pass the token in
+setup-token`. The `authentication` page now documents it (2026-11-21): `claude
+auth status --text` (2.1.318+) prints `Sign-in ends: between <d1> and <d2>` —
+sign in again before the earlier date, since the login can end there, and using
+Claude Code doesn't extend it — and when the later date is under 10 days away a
+`claude -p` text run prints `Warning: this sign-in` on stderr (the errors page
+lists it too). Whether a token passed as `CLAUDE_CODE_OAUTH_TOKEN` counts as a
+stored login neither page says (an API key prints nothing, measured 2026-11-21),
+so grep the step log for the warning but keep your own renewal date.
+`CLAUDE_CODE_FULL_SIGN_IN_LINK=1` (2.1.330; shell or user settings) prints the
+full claude.ai login URL instead of the short one, for a script that reads it. Pass the token in
 the job's environment: from the docs read 2026-11-04 the OAuth variables are
 ignored in a project or local settings file's `env`.
 
@@ -53,6 +60,15 @@ usage now billed to …`) instead of failing — check a CI runner's saved crede
 lapsed login cannot move spend silently; with no other credential the run fails with
 `Login reached its time limit`. And from 2.1.326 `--bare` started with an API key that was
 never approved can't move to the background.
+
+From the docs read 2026-11-21: if `/login` saved an **API key** and `CI` isn't set, Claude Code
+uses that key ahead of a profile or federation source, so a self-hosted runner with a saved key
+and no `CI` variable bills that key (`/logout` removes it). Organizations managed in Anthropic's
+**Enterprise Admin Console** sign in with `claude auth login` (2.1.330), which applies the
+organization's settings and its cloud provider or gateway; the errors page has seven rows for
+that sign-in's failures, and managed `enforceAnthropicSignIn` (2.1.329) can require it. From
+2.1.327 a nested `claude` started with its own token is no longer refused by `forceLoginOrgUUID`,
+and child commands not handed the session's token stop inheriting `CLAUDE_CODE_OAUTH_SCOPES`.
 
 ## The one-person caveat
 
@@ -152,3 +168,10 @@ Claude Code 2.1.310 docs. The sign-in expiry signals per the Claude Code
 `https://code.claude.com/docs/en/errors`, read 2026-11-17; the 2.1.326 changelog (`--bare`).
 Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
 Re-read 2026-11-17 against claude-agent-sdk 0.2.183 / Claude Code 2.1.326 docs.
+<https://code.claude.com/docs/en/authentication> ("Authentication", 2026-11-21, "Check when a stored login ends",
+Enterprise Admin Console sign-in, a `/login`-saved API key and `CI`), <https://code.claude.com/docs/en/errors>
+("Error reference", 2026-11-21, `Warning: this sign-in` and the Admin Console rows),
+<https://code.claude.com/docs/en/env-vars> ("Environment variables", 2026-11-21, `CLAUDE_CODE_FULL_SIGN_IN_LINK`),
+<https://code.claude.com/docs/en/settings-reference> ("All settings", 2026-11-21, `enforceAnthropicSignIn`), the
+2.1.327 and 2.1.330 changelog sections.
+Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.

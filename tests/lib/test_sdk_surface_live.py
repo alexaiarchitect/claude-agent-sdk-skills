@@ -25,7 +25,7 @@ byte-identical to 0.2.174's, every answer unchanged. `main` (`e0da9b9`) adds
 `hook_on_failure_supported`, so it was asserted absent on the pin. Re-run
 2026-11-04 against 0.2.178 (bundled CLI 2.1.318) in
 `../tmp/venvs/casdk-venv-0.2.178`: 0.2.177 shipped `HookMatcher.on_failure`
-(`types.py:866`), so `types.py` gained 13 lines (up to 854 unchanged, 855-2320
+(`types.py:904`), so `types.py` gained 13 lines (up to 854 unchanged, 855-2320
 +11, 2321 on +13) and :data:`TYPES_PY_LINES` moved with it; 2.1.318 honours the
 field (measured live), and the field test below now expects it. Options 49,
 modes 6, events 10, union members 21, exports 159 and the 19 `ResultMessage`
@@ -34,7 +34,7 @@ fields are unchanged. Re-run 2026-11-08 against 0.2.179 (bundled CLI 2.1.319) in
 bundled binary), `types.py` byte-identical to 0.2.178's (2,914 lines), every
 answer unchanged; the 2.1.319 `init` carries 15 capabilities, a CLI fact the
 wheel does not state. Re-run 2026-11-14 against 0.2.182 (bundled CLI 2.1.325) in
-`../tmp/venvs/casdk-venv-0.2.182`: `client_app` is the 50th option (`types.py:2864`),
+`../tmp/venvs/casdk-venv-0.2.182`: `client_app` is the 50th option (`types.py:2902`),
 `types.py` is 2,935 lines and every cited line moved (map in `TYPES_PY_LINES`);
 modes, events, union members, exports and `ResultMessage` fields unchanged; the
 2.1.325 `init` carries 19 capabilities. Re-run 2026-11-17 against 0.2.183 (bundled CLI
@@ -42,7 +42,12 @@ modes, events, union members, exports and `ResultMessage` fields unchanged; the
 are the 20th and 21st `ResultMessage` fields (after `origin`), `types.py` is 2,986 lines and
 every cited line from 1,359 on moved (map in `TYPES_PY_LINES`); options (50, same names and
 order), modes, events, union members and exports unchanged; the 2.1.326 `init` carries 20
-capabilities. (History: the 2026-10-17 run against 0.2.168 / CLI
+capabilities. Re-run 2026-11-21 against 0.2.187 (bundled CLI 2.1.330) in
+`../tmp/venvs/casdk-venv-0.2.187`: 0.2.184 shipped the `PermissionUpdate` wire fix
+(`8ed58af`), so `types.py` is 3,024 lines and every cited line from 143 on moved (map in
+`TYPES_PY_LINES`); 0.2.185-0.2.187 bumped only the bundled CLI; options (50), modes,
+events, union members, exports and the 21 `ResultMessage` fields unchanged; the 2.1.330
+`init` carries 22 capabilities. (History: the 2026-10-17 run against 0.2.168 / CLI
 2.1.301 and the 2026-10-11 run against 0.2.165 / CLI 2.1.294 matched the checks
 that existed then.)
 """
@@ -68,11 +73,15 @@ from agent_sdk_skills import (
 
 #: The release and bundled CLI this sync measured. Literal on purpose: a pin
 #: moved without re-reading the wheel fails here, not just in the equality below.
-MEASURED_SDK = "0.2.183"
-MEASURED_CLI = "2.1.326"
+MEASURED_SDK = "0.2.187"
+MEASURED_CLI = "2.1.330"
 
-#: Where each symbol the plugin cites by line number sits in the 0.2.183 `types.py`
-#: (2986 lines; 0.2.183 added `user_message_uuid(s)` to three message classes and 51
+#: Where each symbol the plugin cites by line number sits in the 0.2.187 `types.py`
+#: (3024 lines; 0.2.184 rewrote `PermissionUpdate.to_dict()` and added docstrings,
+#: 38 lines against 0.2.183's 2986: up to 142 stay, 143-161 +2, 162-163 +5, 165-166
+#: +20, 167-168 +21, 186-187 +23, 191 +26, 197 +27, 198-266 +35, 267 on +38,
+#: re-measured 2026-11-21; 0.2.185-0.2.187 changed no line). Before that, the 0.2.183
+#: `types.py` (2986 lines; 0.2.183 added `user_message_uuid(s)` to three message classes and 51
 #: lines against 0.2.182's 2935: up to 1358 stay, 1364-1402 +10, 1403-1741 +20,
 #: 1746-1755 +41, 1756 on +51, re-measured 2026-11-17). Before that, the 0.2.182
 #: `types.py` (2935 lines; 0.2.182 added `client_app` and 21 lines against 0.2.178-0.2.180's
@@ -85,38 +94,41 @@ MEASURED_CLI = "2.1.326"
 #: text that line starts with, stripped). A future shift fails loudly here
 #: before a reference cites a wrong line.
 TYPES_PY_LINES = {
+    "PermissionRuleValue": (138, "class PermissionRuleValue:"),
+    "PermissionUpdate": (148, "class PermissionUpdate:"),
+    "PermissionResultAllow": (296, "class PermissionResultAllow:"),
     "PermissionMode": (25, "PermissionMode = Literal["),
-    "HookEvent": (286, "HookEvent = ("),
-    "HookSpecificOutput": (730, "HookSpecificOutput = ("),
-    "HookCallback": (830, "HookCallback = Callable["),
-    "HookMatcher": (842, "class HookMatcher:"),
-    "on_failure": (866, "on_failure: Literal[\"continue\", \"block\"] | None = None"),
-    "SandboxIgnoreViolations": (1139, "SandboxIgnoreViolations: TypeAlias = dict[str, list[str]]"),
-    "SandboxSettings": (1154, "class SandboxSettings("),
-    "SystemInitData": (1494, "class SystemInitData("),
-    "ModelUsage": (1702, "class ModelUsage("),
-    "AssistantMessage": (1401, "class AssistantMessage:"),
-    "ResultMessage": (1728, "class ResultMessage:"),
-    "result_user_message_uuid": (1767, "user_message_uuid: str | None = None"),
-    "result_user_message_uuids": (1779, "user_message_uuids: list[str] | None = None"),
-    "StreamEvent": (1790, "class StreamEvent:"),
-    "RateLimitType": (1811, "RateLimitType = Literal["),
-    "RateLimitInfo": (1817, "class RateLimitInfo:"),
-    "ClaudeAgentOptions": (2392, "class ClaudeAgentOptions:"),
-    "permission_mode": (2446, "permission_mode:"),
-    "include_hook_events": (2622, "include_hook_events:"),
-    "forward_subagent_text": (2631, "forward_subagent_text:"),
-    "agents": (2715, "agents:"),
-    "setting_sources": (2721, "setting_sources:"),
-    "skills": (2734, "skills:"),
-    "max_thinking_tokens": (2775, "max_thinking_tokens:"),
-    "effort": (2797, "effort:"),
-    "session_store": (2828, "session_store:"),
-    "task_budget": (2855, "task_budget:"),
-    "client_app": (2864, "client_app: str | None = None"),
+    "HookEvent": (324, "HookEvent = ("),
+    "HookSpecificOutput": (768, "HookSpecificOutput = ("),
+    "HookCallback": (868, "HookCallback = Callable["),
+    "HookMatcher": (880, "class HookMatcher:"),
+    "on_failure": (904, "on_failure: Literal[\"continue\", \"block\"] | None = None"),
+    "SandboxIgnoreViolations": (1177, "SandboxIgnoreViolations: TypeAlias = dict[str, list[str]]"),
+    "SandboxSettings": (1192, "class SandboxSettings("),
+    "SystemInitData": (1532, "class SystemInitData("),
+    "ModelUsage": (1740, "class ModelUsage("),
+    "AssistantMessage": (1439, "class AssistantMessage:"),
+    "ResultMessage": (1766, "class ResultMessage:"),
+    "result_user_message_uuid": (1805, "user_message_uuid: str | None = None"),
+    "result_user_message_uuids": (1817, "user_message_uuids: list[str] | None = None"),
+    "StreamEvent": (1828, "class StreamEvent:"),
+    "RateLimitType": (1849, "RateLimitType = Literal["),
+    "RateLimitInfo": (1855, "class RateLimitInfo:"),
+    "ClaudeAgentOptions": (2430, "class ClaudeAgentOptions:"),
+    "permission_mode": (2484, "permission_mode:"),
+    "include_hook_events": (2660, "include_hook_events:"),
+    "forward_subagent_text": (2669, "forward_subagent_text:"),
+    "agents": (2753, "agents:"),
+    "setting_sources": (2759, "setting_sources:"),
+    "skills": (2772, "skills:"),
+    "max_thinking_tokens": (2813, "max_thinking_tokens:"),
+    "effort": (2835, "effort:"),
+    "session_store": (2866, "session_store:"),
+    "task_budget": (2893, "task_budget:"),
+    "client_app": (2902, "client_app: str | None = None"),
 }
 
-#: The 21 `ResultMessage` fields, in declaration order (`types.py:1728` of 0.2.183;
+#: The 21 `ResultMessage` fields, in declaration order (`types.py:1766` of 0.2.187;
 #: 19 through 0.2.182, then `user_message_uuid` and `user_message_uuids`).
 RESULT_MESSAGE_FIELDS = (
     "subtype", "duration_ms", "duration_api_ms", "is_error", "num_turns", "session_id",
@@ -233,7 +245,7 @@ def test_the_result_message_fields_are_the_twenty_one_the_graders_read(surface):
 
 
 def test_result_message_has_user_message_uuid_fields(surface):
-    """0.2.183 added both after `origin`; the runner matches its prompt's uuid against them."""
+    """0.2.183 added both after `origin` (still there on 0.2.187); the runner matches its prompt's uuid against them."""
     live = surface["result_message"]
     assert live[-2:] == ["user_message_uuid", "user_message_uuids"]
     assert len(live) == 21
@@ -242,7 +254,7 @@ def test_result_message_has_user_message_uuid_fields(surface):
 
 
 def test_the_export_list_is_the_one_the_stub_mirrors(surface):
-    """159 names on 0.2.183 (as on 0.2.179, 0.2.182, 0.2.168, 0.2.174, 0.2.176 and 0.2.178; `on_failure` is a field, not an export); `HookEvent` is not among them (import it
+    """159 names on 0.2.187 (as on 0.2.183, 0.2.179, 0.2.182, 0.2.168, 0.2.174, 0.2.176 and 0.2.178; `on_failure` is a field, not an export); `HookEvent` is not among them (import it
     from `.types`)."""
     live = surface["all"]
     assert len(live) == 159
@@ -264,7 +276,7 @@ def test_ignore_violations_maps_a_command_pattern_to_violation_substrings(surfac
 
 
 def test_system_init_data_declares_capabilities_and_fast_mode(surface):
-    """Declared, not counted: 20 capability strings on CLI 2.1.326 (19 on 2.1.325, 15 on 2.1.319
+    """Declared, not counted: 22 capability strings on CLI 2.1.330 (20 on 2.1.326, 19 on 2.1.325, 15 on 2.1.319
     and 2.1.321, 14 on 2.1.316
     and 2.1.318, 13 on 2.1.310, 11 on 2.1.301) is a CLI fact measured live, not something the wheel says.
     Neither are the `ultrathink_available` (2.1.316) and `ultrathink_typed_raises`
@@ -276,10 +288,10 @@ def test_system_init_data_declares_capabilities_and_fast_mode(surface):
 
 #: `HookMatcher` fields on the pinned release. `on_failure` was on `main` only
 #: on 2026-11-02 (`d38e51e`; the 2.1.316 CLI refused it at connect) and shipped in
-#: 0.2.177 (`Literal["continue", "block"] | None = None`, `types.py:866`); the
+#: 0.2.177 (`Literal["continue", "block"] | None = None`, `types.py:904`); the
 #: bundled 2.1.318 honours it (measured 2026-11-04). The test was flipped then;
 #: 2.1.319 (0.2.179) the same (2026-11-08); 2.1.325 (0.2.182) the same (2026-11-14);
-#: 2.1.326 (0.2.183) the same (2026-11-17).
+#: 2.1.326 (0.2.183) the same (2026-11-17); 2.1.330 (0.2.187) the same (2026-11-21).
 HOOK_MATCHER_FIELDS = ("matcher", "hooks", "timeout", "on_failure")
 
 
@@ -302,14 +314,15 @@ def test_every_cited_types_py_line_is_where_the_plugin_says(surface, symbol):
 
 
 def test_claude_agent_options_ends_at_client_app(surface):
-    """The references cite the dataclass as `types.py:2392-2864` (`:2339-2799` on
-    0.2.178-0.2.180, lines 2341 to 2813 on 0.2.181-0.2.182, `:2326-2786` before 0.2.177):
-    `client_app` (0.2.181) is the last field, right after `task_budget` (`:2855`)."""
+    """The references cite the dataclass as `types.py:2430-2902` (2392 to 2864 on
+    0.2.183, `:2339-2799` on 0.2.178-0.2.180, lines 2341 to 2813 on 0.2.181-0.2.182,
+    `:2326-2786` before 0.2.177): `client_app` (0.2.181) is the last field, right after
+    `task_budget` (`:2893`)."""
     lines = Path(surface["types_path"]).read_text(encoding="utf-8").splitlines()
-    assert lines[2854].strip().startswith("task_budget:")
-    assert lines[2863].strip().startswith("client_app:")
+    assert lines[2892].strip().startswith("task_budget:")
+    assert lines[2901].strip().startswith("client_app:")
     after = []
-    for line in lines[2864:]:
+    for line in lines[2902:]:
         if line and not line[0].isspace():
             break                          # the next top-level statement ends the class
         if re.match(r"^    [a-z_]+: ", line):
@@ -329,3 +342,87 @@ def test_the_stub_exports_what_0_2_166_added():
     names, version, cli = json.loads(proc.stdout)
     assert set(NEW_IN_0_2_166) <= set(names)
     assert (version, cli) == (SDK_TARGET, CLI_BUNDLED_WITH_TARGET)
+
+
+# -- PermissionUpdate on the wire (0.2.184+, measured 2026-11-21) -------------------
+
+#: Run in an interpreter that imports `claude_agent_sdk` (the wheel, or the stub):
+#: the dicts `to_dict()` builds and the `ValueError` messages it raises.
+PERMISSION_UPDATE_PROBE = r"""
+import json
+from claude_agent_sdk.types import PermissionRuleValue as R, PermissionUpdate as U
+out = {
+    "whole_tool": U(type="addRules", rules=[R("WebSearch")], behavior="allow").to_dict(),
+    "with_content": U(type="addRules", rules=[R("Bash", "npm test")], behavior="allow").to_dict(),
+    "empty_content": U(type="addRules", rules=[R("Bash", "")], behavior="allow").to_dict(),
+    "set_mode": U(type="setMode", mode="acceptEdits").to_dict(),
+    "kept_destination": U(type="setMode", mode="plan", destination="projectSettings").to_dict(),
+    "round_trip": U.from_dict({"type": "addRules", "rules": [{"toolName": "Read"}],
+                               "behavior": "deny"}).to_dict(),
+}
+errors = {}
+for name, update in {"no_rules": U(type="addRules", behavior="allow"),
+                     "no_behavior": U(type="addRules", rules=[R("Read")]),
+                     "no_mode": U(type="setMode"),
+                     "no_directories": U(type="addDirectories"),
+                     "unknown_type": U(type="bogusType")}.items():
+    try:
+        update.to_dict()
+        errors[name] = None
+    except ValueError as exc:
+        errors[name] = str(exc)
+print(json.dumps({"dicts": out, "errors": errors}))
+"""
+
+#: The 0.2.187 answers (`.dev/measured/2026-11-21/permission-update-dicts-2026-11-21.json`).
+PERMISSION_UPDATE_EXPECTED = {
+    "dicts": {
+        "whole_tool": {"type": "addRules", "destination": "session",
+                       "rules": [{"toolName": "WebSearch"}], "behavior": "allow"},
+        "with_content": {"type": "addRules", "destination": "session",
+                         "rules": [{"toolName": "Bash", "ruleContent": "npm test"}],
+                         "behavior": "allow"},
+        "empty_content": {"type": "addRules", "destination": "session",
+                          "rules": [{"toolName": "Bash", "ruleContent": ""}], "behavior": "allow"},
+        "set_mode": {"type": "setMode", "destination": "session", "mode": "acceptEdits"},
+        "kept_destination": {"type": "setMode", "destination": "projectSettings", "mode": "plan"},
+        "round_trip": {"type": "addRules", "destination": "session",
+                       "rules": [{"toolName": "Read"}], "behavior": "deny"},
+    },
+    "errors": {
+        "no_rules": "PermissionUpdate(type='addRules') has no rules. "
+                    "Set rules to a list of PermissionRuleValue.",
+        "no_behavior": "PermissionUpdate(type='addRules') has no behavior. "
+                       "Set behavior to 'allow', 'deny' or 'ask'.",
+        "no_mode": "PermissionUpdate(type='setMode') has no mode. "
+                   "Set mode to a permission mode such as 'acceptEdits'.",
+        "no_directories": "PermissionUpdate(type='addDirectories') has no directories. "
+                          "Set directories to a list of paths.",
+        "unknown_type": "PermissionUpdate has type 'bogusType', which this version of the SDK "
+                        "cannot send. Use one of addRules, replaceRules, removeRules, setMode, "
+                        "addDirectories or removeDirectories, or upgrade the SDK if this update "
+                        "came from Claude Code.",
+    },
+}
+
+
+def _permission_update_answers(python: str, cwd: Path | None = None) -> dict:
+    proc = subprocess.run([python, "-c", PERMISSION_UPDATE_PROBE], capture_output=True,
+                          text=True, timeout=60, cwd=cwd)
+    assert proc.returncode == 0, proc.stderr
+    return json.loads(proc.stdout)
+
+
+def test_permission_update_to_dict_has_the_0_2_184_shape(sdk_python):
+    """0.2.183 and earlier sent `"ruleContent": null` (Claude Code then ignored every
+    update in the response) and no `destination`; 0.2.184 (`8ed58af`) omits a `None`
+    `ruleContent`, sends `destination: "session"` when unset and raises `ValueError`
+    on a missing field. `""` is still sent as given."""
+    assert _permission_update_answers(sdk_python) == PERMISSION_UPDATE_EXPECTED
+
+
+def test_the_stub_permission_update_matches_the_wheel():
+    """Offline: the stub mirrors the same dicts and messages, so a runner test that
+    builds permission updates sees what the pinned wheel would send."""
+    stub = Path(__file__).resolve().parents[1] / "fixtures" / "stubs"
+    assert _permission_update_answers(sys.executable, cwd=stub) == PERMISSION_UPDATE_EXPECTED

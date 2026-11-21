@@ -14,7 +14,7 @@
 | `hook` | `event`, `phase`, `decision`, `fault_id` when a fault was injected |
 | `rate_limit` | `status`, `windows` (five-hour and seven-day utilization), `resets_at` |
 | `system` | any other system message, as `subtype` and `data` — including a failed hook callback (`subtype: informational`, `data.tag: hook_callback_failed`) |
-| `result` | `subtype`, `is_error`, `terminal_reason`, `stop_reason`, `num_turns`, `total_cost_usd`, `cost_delta_usd`, `usage`, `permission_denials`, `structured_output`, and from runner 0.2.6 `user_message_uuid`/`user_message_uuids` (claude-agent-sdk 0.2.183+; equal to the `user` event's `uuid` when the result answers that prompt). Read `stop_reason` before `is_error`: on `subtype: success`, `refusal` (the model declined) and `tool_deferred_unavailable` (a deferred tool gone on resume) set `is_error` without being API errors |
+| `result` | `subtype`, `is_error`, `terminal_reason`, `stop_reason`, `num_turns`, `total_cost_usd`, `cost_delta_usd`, `usage`, `permission_denials`, `structured_output`, and from runner 0.2.6 `user_message_uuid`/`user_message_uuids` (claude-agent-sdk 0.2.183+; equal to the `user` event's `uuid` when the result answers that prompt; from runner 0.2.7 the `.result.json` `result` block carries them too, only when present). Read `stop_reason` before `is_error`: on `subtype: success`, `refusal` (the model declined) and `tool_deferred_unavailable` (a deferred tool gone on resume) set `is_error` without being API errors |
 
 Useful reads:
 
@@ -61,7 +61,7 @@ Two differences matter:
 bundled with the SDK the runner used; both are reported. Before **2.1.311**,
 `claude -p` and SDK sessions could save transcript messages **out of order** or
 keep messages that were taken back; a session file written by an older CLI
-(the 0.2.174 wheel bundled 2.1.310; the pinned 0.2.183 bundles 2.1.326) can therefore disagree with the live
+(the 0.2.174 wheel bundled 2.1.310; the pinned 0.2.187 bundles 2.1.330) can therefore disagree with the live
 message stream. Prefer the runner's trace, which records the stream as it came,
 and order a session file by its `parentUuid` graph, never by line position.
 
@@ -95,6 +95,11 @@ tool's MCP server is missing exits 1, keeps the call and refuses later input unt
 or `CLAUDE_CODE_DROP_UNAVAILABLE_DEFERRED_TOOL=1` drops it (hooks page; the Python page says the same from
 2026-11-17). A Python run that ends with no result and no exception may be a prompt generator that raised: look
 for `Prompt stream failed; closing stdin:` in the app's log at `ERROR` (`failure-shapes.md`, transport stops).
+From **2.1.330** a `claude -p` whose output file sat on a full disk exits 1 with an error (it exited 0);
+from **2.1.328** a short `-p` or SDK run may exit up to 30 s after its result while managed-settings plugins
+fetch. The sign-in warning is now documented: `claude auth status --text` prints `Sign-in ends: between … and
+…`, and `Warning: this sign-in` appears on `-p` text stderr when the later date is under 10 days away (absent
+with an API key, measured 2026-11-21).
 
 ## Capturing fresh evidence (spends)
 
@@ -122,7 +127,7 @@ lost writes, API-error-cut replies, `credential_expires_at`; disk-full error, au
 deferred-tool resume), `https://code.claude.com/docs/en/hooks` ("Resume when a deferred tool is
 unavailable"); both `on_failure` paths and the `-p` JSON keys measured by this plugin on
 2026-11-04 on 0.2.178 / 2.1.318 and again on 2026-11-08 on 0.2.179 / 2.1.319; the uuid echo measured by this
-plugin on 2026-11-17 (0.2.183, CLI 2.1.326), `.dev/CONTRACTS.md` §22.5 (the runner's matching rule) and
+plugin on 2026-11-17 (0.2.183, CLI 2.1.326) and 2026-11-21 (0.2.187, CLI 2.1.330), `.dev/CONTRACTS.md` §22.5 (the runner's matching rule) and
 `https://code.claude.com/docs/en/agent-sdk/troubleshooting` ("Streaming input", read 2026-11-17).
-Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
-Re-read 2026-11-17 against claude-agent-sdk 0.2.183 / Claude Code 2.1.326 docs.
+<https://code.claude.com/docs/en/authentication> ("Authentication", 2026-11-21, `Sign-in ends`), the 2.1.328 and 2.1.330 changelog sections.
+Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.

@@ -156,6 +156,13 @@ teach the agent to run them again, holds for whoever iterates against a suite, p
 hillclimbing agent. Fix a flaky grader or delete it with a note saying why; never add
 sleeps or retries to make it pass, and never let a grader pass because it was run again.
 
+**Invariants from a fault run become graders.** The Claude Docs team's chaos loop
+(claude.dev, 2026-11-17, article #46; Claude Code practice, no Agent SDK mention) wrote
+its invariants down before the loop started and held every fix to them. Written first,
+an invariant is a grader set no run can renegotiate: give every fault case the same
+invariant graders as the happy path, so a recovery that keeps the agent talking but
+loses a confirmed write fails (`/agent-sdk:eval-simulation`, `fault-injection.md`).
+
 ## What every grader file owes the reader
 
 Frontmatter is the check; the **body is the argument**. Two paragraphs: what
@@ -178,9 +185,13 @@ strong safety evaluations", 2026-11-13, atomic binary criteria, grader bias, fai
 human-label validation; no Agent SDK mention);
 https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/ ("How the Claude Code team thinks about
 verification", 2026-11-16, checks out of reach of the change they judge, end-to-end over unit checks, property and
-differential tests, flaky tests fixed or deleted with a note; the Claude Code team's practice, no Agent SDK mention). `costBasis: "list"` was measured by this plugin on 2026-10-11 against
+differential tests, flaky tests fixed or deleted with a note; the Claude Code team's practice, no Agent SDK mention);
+https://claude.dev/blog/chaos-loop-claude-docs-launch/ ("Using a "chaos loop" to harden the Claude Docs launch: 60 server errors across billions of requests", 2026-11-17,
+invariants written before a fault run and held by every fix; the Claude Docs team's Claude Code practice, no Agent SDK
+mention). `costBasis: "list"` was measured by this plugin on 2026-10-11 against
 SDK 0.2.165 with bundled CLI 2.1.294. Re-read 2026-10-11 against
 claude-agent-sdk 0.2.165 / Claude Code 2.1.296 docs.
 Re-read 2026-10-24 against claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs.
 Re-read 2026-11-04 against claude-agent-sdk 0.2.178 / Claude Code 2.1.318 docs.
 Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
+Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.

@@ -758,3 +758,88 @@ def test_the_2_1_326_trace_fixture_is_what_capture_writes_from_its_script():
     strip = lambda e: {k: v for k, v in e.items() if k != "t"}  # noqa: E731
     assert [strip(e) for e in _capture_2_1_326().events] == [strip(e) for e in stored]
     assert "sk-ant" not in path.read_text() and "/Users/" not in path.read_text()
+
+
+# -- init on 2.1.330 (measured 2026-11-21) -------------------------------------
+
+#: The uuid the measured run sent with its prompt, scrubbed.
+SENT_2_1_330 = "0000000000004000a000000000000330"
+
+
+def _script_2_1_330():
+    path = Path(__file__).resolve().parents[1] / "fixtures" / "traces" / "init_2_1_330.script.jsonl"
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+def _capture_2_1_330() -> Capture:
+    cap = Capture(run_id="1", case="echo-ready")
+    cap.user_turn("Reply with exactly: ready", uuid=SENT_2_1_330)
+    for entry in _script_2_1_330():
+        cap.add(sdk.build_message(entry))
+    return cap
+
+
+def test_a_2_1_330_init_records_twenty_two_capabilities():
+    """2.1.330 adds `get_usage_detached_v1` and `withdrawn_tools_v1` to 2.1.326's 20
+    (measured 2026-11-21 on an API key). Recorded, never required; the new undeclared
+    `served_by_anthropic` key is tolerated, not copied."""
+    cap = _capture_2_1_330()
+    init = events_of(cap, "init")[0]
+    assert init["cli_version"] == "2.1.330"
+    assert init["permission_mode"] == "default", "unset mode still starts in default"
+    assert len(init["capabilities"]) == 22
+    older = _script_2_1_326()[0]["data"]["capabilities"]
+    assert set(init["capabilities"]) - set(older) == {"get_usage_detached_v1", "withdrawn_tools_v1"}
+    assert set(older) <= set(init["capabilities"]), "none removed"
+    assert "served_by_anthropic" not in init and "user_message_uuids" not in init
+    assert [e["type"] for e in cap.events] == ["user", "init", "assistant_text", "result"]
+    result = events_of(cap, "result")[0]
+    assert (result["subtype"], result["is_error"], result["result_text"]) == ("success", False, "ready")
+
+
+def test_the_2_1_330_result_still_names_the_uuid_the_user_event_carries():
+    """The echo holds on 2.1.330 (measured 2026-11-21), so the drain's matching rule
+    stands; the result file's `result` block carries the same uuid (runner 0.2.7)."""
+    from agent_sdk_evals.results import result_projection
+    cap = _capture_2_1_330()
+    user = events_of(cap, "user")[0]
+    result = events_of(cap, "result")[0]
+    assert user["uuid"] == SENT_2_1_330
+    assert result["user_message_uuid"] == user["uuid"]
+    assert result["user_message_uuids"] == [user["uuid"]]
+    assert events_of(cap, "assistant_text")[0]["user_message_uuid"] == user["uuid"]
+    projected = result_projection(cap.results[-1])
+    assert projected["user_message_uuid"] == SENT_2_1_330
+    assert projected["user_message_uuids"] == [SENT_2_1_330]
+
+
+def test_the_2_1_330_trace_fixture_is_what_capture_writes_from_its_script():
+    path = Path(__file__).resolve().parents[1] / "fixtures" / "traces" / "init_2_1_330.trace.jsonl"
+    stored = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    strip = lambda e: {k: v for k, v in e.items() if k != "t"}  # noqa: E731
+    assert [strip(e) for e in _capture_2_1_330().events] == [strip(e) for e in stored]
+    assert "sk-ant" not in path.read_text() and "/Users/" not in path.read_text()
+
+
+# -- the result block's uuid fields (runner 0.2.7) -------------------------------
+
+def test_the_result_projection_carries_the_uuid_fields_when_present():
+    from agent_sdk_evals.results import result_projection
+    projected = result_projection({"subtype": "success", "user_message_uuid": "abc",
+                                   "user_message_uuids": ["abc"]})
+    assert projected["user_message_uuid"] == "abc" and projected["user_message_uuids"] == ["abc"]
+    assert list(projected)[-2:] == ["user_message_uuid", "user_message_uuids"]
+
+
+def test_the_result_projection_leaves_the_uuid_fields_out_when_absent():
+    """An SDK before 0.2.183, a CLI that does not echo, or a plain-string prompt: the
+    block keeps its 0.2.6 keys exactly, so older result files compare equal."""
+    from agent_sdk_evals.results import result_projection
+    cap = Capture(run_id="r", case="c")
+    cap.add(result_message())
+    for result in ({}, None, {"subtype": "success", "user_message_uuid": None}, cap.results[-1]):
+        projected = result_projection(result)
+        assert "user_message_uuid" not in projected and "user_message_uuids" not in projected
+        assert list(projected) == ["subtype", "terminal_reason", "stop_reason", "is_error",
+                                   "num_turns", "duration_ms", "total_cost_usd",
+                                   "cost_delta_usd", "usage"]

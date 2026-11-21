@@ -5,9 +5,11 @@ Two artefacts, because the isolation a hosted agent needs is split across two
 places and neither one is enough alone:
 
 * **`agent_settings.json`** — a settings document you pass as the `settings`
-  option (a path or inline JSON). Whatever you pass here overrides user,
-  project and local filesystem settings; only managed policy ranks higher. So
-  it is how you supply one known configuration rather than inherit the host's.
+  option (a path or inline JSON). Its single values (model, default mode) win
+  over user, project and local filesystem settings, while its permission rules
+  and most lists add to theirs (docs re-read 2026-11-21); only managed policy
+  ranks higher. Pair it with `setting_sources=[]` so no file adds rules you did
+  not write, and you supply one known configuration rather than inherit the host's.
 * **`.env.deploy.example`** — the environment variables that cover what the
   options object cannot reach: auto memory, the config directory, the
   credential, telemetry.
@@ -96,7 +98,7 @@ CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=5
 SNIPPET = '''# The options side of the same configuration.
 #
 #     options = ClaudeAgentOptions(
-#         settings="agent_settings.json",   # overrides user/project/local settings
+#         settings="agent_settings.json",   # single values win; rules and lists merge with the files
 #         setting_sources=[],               # and loads none of them
 #         strict_mcp_config=True,           # no ambient MCP servers or connectors
 #         tools=[],                         # only your own MCP tools
@@ -139,9 +141,11 @@ def main(argv: list[str] | None = None) -> int:
 
     settings = {
         "$comment": (
-            "Passed as ClaudeAgentOptions(settings=...). This overrides user, project "
-            "and local filesystem settings; only managed policy ranks higher. It does "
-            "not control egress: use a proxy with a domain allowlist for that."
+            "Passed as ClaudeAgentOptions(settings=...). Its single values win over user, "
+            "project and local filesystem settings, and its permission rules and most lists "
+            "add to theirs, so load none of them (setting_sources=[]); only managed policy "
+            "ranks higher. It does not control egress: use a proxy with a domain allowlist "
+            "for that."
         ),
         "model": args.model,
         "permissions": {

@@ -44,6 +44,7 @@ LATER_REREAD_NOTES = (
     "re-read 2026-11-08 against claude-agent-sdk 0.2.179 / claude code 2.1.319 docs",
     "re-read 2026-11-14 against claude-agent-sdk 0.2.182 / claude code 2.1.325 docs",
     "re-read 2026-11-17 against claude-agent-sdk 0.2.183 / claude code 2.1.326 docs",
+    "re-read 2026-11-21 against claude-agent-sdk 0.2.187 / claude code 2.1.330 docs",
 )
 
 
@@ -288,9 +289,9 @@ PRESENT = (  # awaits lane B
     ("skills/agent-harness/references/hooks-catalog.md", ("--bare",)),
     ("skills/agent-deploy/references/secure-deployment.md", ("--network none",)),
     # model-policy's "as of 2026-11-05" moves each sync (reworded on 2026-11-08)
-    ("README.md", ("45 published anthropic articles", "read at claude code 2.1.326 (2026-11-17)")),
+    ("README.md", ("46 published anthropic articles", "read at claude code 2.1.330 (2026-11-21)")),
     ("THIRD_PARTY_NOTICES.md",
-     ("ce8b2629efe8b24048b127b4c79af1e9cbab93d4", "2c65d16c6de16f8f24117d539a712ea706b5dee7",
+     ("8ad5de647d4f0f50c95d74aabc8aa20a3f70cdd3", "2c65d16c6de16f8f24117d539a712ea706b5dee7",
       "claude.dev")),
 )
 

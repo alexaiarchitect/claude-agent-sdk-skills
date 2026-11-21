@@ -38,10 +38,13 @@ def now_iso() -> str:
 
 
 def result_projection(result: dict[str, Any] | None) -> dict[str, Any]:
-    """The compact result block a `<case>.result.json` run carries."""
+    """The compact result block a `<case>.result.json` run carries.
+
+    `user_message_uuid` and `user_message_uuids` follow the usage block only when
+    the result has them (runner 0.2.7)."""
     result = result or {}
     usage = result.get("usage") or {}
-    return {
+    block = {
         "subtype": result.get("subtype"),
         "terminal_reason": result.get("terminal_reason"),
         # Read before `is_error`: `refusal` / `tool_deferred_unavailable` set
@@ -59,6 +62,14 @@ def result_projection(result: dict[str, Any] | None) -> dict[str, Any]:
             "cache_read_input_tokens": usage.get("cache_read_input_tokens"),
         },
     }
+    # Runner 0.2.7: which prompt(s) the result answers (claude-agent-sdk 0.2.183+,
+    # echoed by Claude Code 2.1.326+). Written only when the trace's result carries
+    # them, the rule `capture.py` uses, so a result file from an SDK or CLI that does
+    # not echo keeps its 0.2.6 shape byte for byte; the schema id is unchanged.
+    for key in ("user_message_uuid", "user_message_uuids"):
+        if result.get(key) is not None:
+            block[key] = result[key]
+    return block
 
 
 def rate_limit_projection(payload: dict[str, Any] | None) -> dict[str, Any] | None:

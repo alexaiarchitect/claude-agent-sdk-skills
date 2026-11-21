@@ -66,6 +66,7 @@ def test_model_policy_grades():
     assert classify_model_id("claude-haiku-5-5") == "current", "Haiku 5.5 joined the current ids"
     assert classify_model_id("claude-sonnet-5-5-20260401") == "pinned", "a dated snapshot is not in the list"
     assert classify_model_id("claude-sonnet-4-5-20250929") == "deprecated", "retires 2026-11-30"
+    assert classify_model_id("claude-sonnet-4-5") == "deprecated", "the dateless alias retires with it"
     assert classify_model_id("claude-haiku-4-5-20251001") == "retiring"
     assert classify_model_id("claude-opus-4-5-20251101") == "retiring"
     assert classify_model_id("claude-3-5-sonnet-20241022") == "retired"
@@ -77,6 +78,7 @@ def test_model_policy_grades():
 def test_only_a_deprecated_id_reports_a_committed_retirement_date():
     """A `retiring` id has a floor, not a promise, so it reports no date."""
     assert model_retirement_date("claude-sonnet-4-5-20250929") == "2026-11-30"
+    assert model_retirement_date("claude-sonnet-4-5") == "2026-11-30", "deprecations page, read 2026-11-21"
     assert model_retirement_date("claude-haiku-4-5-20251001") is None
     assert model_retirement_date(DEFAULT_MODEL) is None
     assert model_retirement_date(None) is None
@@ -84,9 +86,9 @@ def test_only_a_deprecated_id_reports_a_committed_retirement_date():
 
 def test_the_checked_against_pins_are_reported_verbatim():
     assert CHECKED_AGAINST == {"sdk": SDK_TARGET, "cli": CLI_BUNDLED_WITH_TARGET}
-    assert version_newer_than_target("0.2.184") and version_newer_than_target("0.3.0")
+    assert version_newer_than_target("0.2.188") and version_newer_than_target("0.3.0")
     assert not version_newer_than_target(SDK_TARGET), "equal is not newer"
-    assert not version_newer_than_target("0.2.182")
+    assert not version_newer_than_target("0.2.186")
     assert not version_newer_than_target(None), "unknown is not newer"
 
 
