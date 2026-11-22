@@ -131,6 +131,37 @@ Managed Agents session, and its dreaming cookbook uses the Managed Agents API.
 That is a Claude Platform service, not the Agent SDK; hosting trade-offs are in
 `/agent-sdk:agent-deploy` (`hosting-options.md`).
 
+## Four kinds of memory an always-on app keeps
+
+*Building always-on agents* (2026-11-13, article #48; Anthropic's architecture guidance,
+no Agent SDK mention) keeps memory in its own durable store that outlives any worker, and
+says it "should only hold what the agent can't look up again": a link to the ticket, not
+a copy of it. It names four kinds:
+
+| Kind | How it loads |
+|---|---|
+| user instructions | their own file, loaded on every run |
+| user notes | one file at first, later many small ones with only an index loaded per run |
+| past messages | what the agent already told the user, from a file or the last few messages |
+| task progress | one file per open task; the index loads, a task's file is read when needed |
+
+Our mapping: this is path (b) above, an app-managed folder or table per user, kept apart
+from Claude Code auto memory (turn that off with `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, as
+this plugin's runner does). The per-task file is the progress file of
+[long-running-harness.md](long-running-harness.md#always-on-inbox-timers-outbox).
+
+## A correction becomes a rule, a search and a test
+
+Anthropic's Rust port (2026-11-25, article #47; engineering practice, no Agent SDK
+mention) ran a memory loop beside its fixes: "An engineer’s correction becomes three
+things" — a note or rule later agents read, a search for repeats of that mistake elsewhere,
+and a test or lint that fails if it comes back. One rule sent an agent looking and it
+found seven more places with the same guess. Grouped review comments became proposed
+`CLAUDE.md` rules that an engineer edited before they landed. That is a person-reviewed
+edit to project instructions, something the agent never writes to its own memory; in
+an SDK app (our mapping), keep such rules in a file loaded through `setting_sources` or the top file, and add the
+case that catches the mistake (`/agent-sdk:eval-create`).
+
 ## Failure shapes
 
 | Failure | Sign | Fix |
@@ -162,4 +193,4 @@ no state store, so every assertion reads files or the trace.
 - [long-running-harness.md](long-running-harness.md) for the progress file, which
   serves one long task; a memory note serves sessions that have not happened yet.
 
-Sources: https://www.anthropic.com/research/components-of-agent-memory ("The components of agent memory", 2026-11-06, the definition of memory and what it excludes, a note as a prediction, salience, steering by purpose not rules, the injected top layer kept small, the five dreaming moves and their cost; experiments on Claude Managed Agents, compared with Claude Code's auto memory, no Agent SDK mention); https://www.anthropic.com/research/effective-context-engineering-for-ai-agents ("Effective context engineering for AI agents", 2025-09-29, structured note-taking outside the window); https://www.anthropic.com/research/effective-harnesses-for-long-running-agents ("Effective harnesses for long-running agents", 2025-11-26, the progress file a later session reads); https://code.claude.com/docs/en/memory (read 2026-11-08, `MEMORY.md` index and topic files, first 200 lines or 25 KB, size reminders, `CLAUDE_CODE_DISABLE_AUTO_MEMORY`, `autoMemoryEnabled`); https://code.claude.com/docs/en/agent-sdk/claude-code-features (read 2026-10-29, re-read 2026-11-08, auto memory loads regardless of `setting_sources` and is written with `Write`/`Edit`); https://code.claude.com/docs/en/agent-sdk/hosting (read 2026-11-08, multi-tenant: `setting_sources=[]` plus `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`); https://code.claude.com/docs/en/agent-sdk/modifying-system-prompts (read 2026-11-08, the auto-memory location in the preset and `exclude_dynamic_sections`); https://code.claude.com/docs/en/agent-sdk/hooks (read 2026-11-08, `SessionStart` only as a settings-file shell hook in Python); https://code.claude.com/docs/en/agent-sdk/python (read 2026-11-08, `system_prompt` `append`, `AgentDefinition.memory`); https://code.claude.com/docs/en/sub-agents (read 2026-11-08, subagent memory is part of auto memory; re-read 2026-11-21, `memory` enables Read, Write and Edit); https://code.claude.com/docs/en/permissions (read 2026-11-08, write path rules as `Edit(path)`); https://code.claude.com/docs/en/permission-modes (read 2026-11-08, re-read 2026-11-21, `dontAsk` denies a call that would otherwise prompt). Written 2026-11-08 against claude-agent-sdk 0.2.179 / Claude Code 2.1.319 docs.
+Sources: https://www.anthropic.com/research/components-of-agent-memory ("The components of agent memory", 2026-11-06, the definition of memory and what it excludes, a note as a prediction, salience, steering by purpose not rules, the injected top layer kept small, the five dreaming moves and their cost; experiments on Claude Managed Agents, compared with Claude Code's auto memory, no Agent SDK mention); https://www.anthropic.com/research/effective-context-engineering-for-ai-agents ("Effective context engineering for AI agents", 2025-09-29, structured note-taking outside the window); https://www.anthropic.com/research/effective-harnesses-for-long-running-agents ("Effective harnesses for long-running agents", 2025-11-26, the progress file a later session reads); https://code.claude.com/docs/en/memory (read 2026-11-08, `MEMORY.md` index and topic files, first 200 lines or 25 KB, size reminders, `CLAUDE_CODE_DISABLE_AUTO_MEMORY`, `autoMemoryEnabled`); https://code.claude.com/docs/en/agent-sdk/claude-code-features (read 2026-10-29, re-read 2026-11-08, auto memory loads regardless of `setting_sources` and is written with `Write`/`Edit`); https://code.claude.com/docs/en/agent-sdk/hosting (read 2026-11-08, multi-tenant: `setting_sources=[]` plus `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`); https://code.claude.com/docs/en/agent-sdk/modifying-system-prompts (read 2026-11-08, the auto-memory location in the preset and `exclude_dynamic_sections`); https://code.claude.com/docs/en/agent-sdk/hooks (read 2026-11-08, `SessionStart` only as a settings-file shell hook in Python); https://code.claude.com/docs/en/agent-sdk/python (read 2026-11-08, `system_prompt` `append`, `AgentDefinition.memory`); https://code.claude.com/docs/en/sub-agents (read 2026-11-08, subagent memory is part of auto memory; re-read 2026-11-21, `memory` enables Read, Write and Edit); https://code.claude.com/docs/en/permissions (read 2026-11-08, write path rules as `Edit(path)`); https://code.claude.com/docs/en/permission-modes (read 2026-11-08, re-read 2026-11-21, `dontAsk` denies a call that would otherwise prompt); https://claude.com/resources/articles/building-always-on-agents ("Building always-on agents", 2026-11-13, memory in its own store, only what cannot be looked up again, pointers over copies, the four memory kinds; Anthropic's architecture guidance, no Agent SDK mention); https://www.anthropic.com/research/migrating-api-to-rust ("Migrating our Messages API to Rust", 2026-11-25, a reviewer's correction turned into a rule, a hunt for repeats of it and a test; Anthropic's engineering practice, no Agent SDK mention). Written 2026-11-08 against claude-agent-sdk 0.2.179 / Claude Code 2.1.319 docs.

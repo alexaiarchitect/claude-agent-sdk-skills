@@ -52,7 +52,11 @@ MODEL_ENV_VAR = "CLAUDE_MODEL"
 #: docs re-read 2026-11-17 (47 pages changed, 1 new), CLI 2.1.326.
 #: docs re-read 2026-11-21 (53 pages changed, 0 new), CLI 2.1.330; claude-agent-sdk
 #: 0.2.187 (0.2.184 shipped the `PermissionUpdate` wire fix `8ed58af`).
-DOCS_READ_AT_CLI = "2.1.330"
+#: docs re-read 2026-11-28 (54 pages changed, 0 new), CLI 2.1.332; claude-agent-sdk
+#: 0.2.189 (0.2.188 on 2026-11-23 and 0.2.189 on 2026-11-25 bump the bundled CLI to
+#: 2.1.331/2.1.332 and change nothing else; `types.py` identical to 0.2.187, no
+#: renumbering; checked 2026-11-28).
+DOCS_READ_AT_CLI = "2.1.332"
 
 #: The plugin's model policy, copied here so a run can grade a model id without
 #: the plugin's library (a test asserts the four copies are equal). `CURRENT` are
@@ -66,10 +70,12 @@ CURRENT_MODELS = (
 DEPRECATED_MODELS = {
     "claude-sonnet-4-5-20250929": "2026-11-30",   # deprecated 2026-09-30
     "claude-sonnet-4-5": "2026-11-30",            # the dateless alias retires with it (read 2026-11-21)
+    "claude-opus-4-5-20251101": "2027-01-22",     # deprecated 2026-11-23; replacement claude-opus-5-5 (read 2026-11-28)
+    "claude-opus-4-5": "2027-01-22",              # the dateless alias retires with it
 }
 RETIRING_MODELS = (
     "claude-haiku-4-5-20251001",    # retirement not sooner than 2026-10-15
-    "claude-opus-4-5-20251101",     # retirement not sooner than 2026-11-24
+    "claude-opus-4-5-20251101",     # retires 2027-01-22 (deprecated 2026-11-23), within 60 days of 2026-11-28
 )
 RETIRED_MODELS = (
     "claude-opus-4-1-20250805", "claude-opus-4-20250514", "claude-sonnet-4-20250514",

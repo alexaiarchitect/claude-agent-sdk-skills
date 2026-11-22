@@ -469,10 +469,11 @@ def test_a_2_1_310_trace_summarizes_thirteen_capabilities(traces):
     ("2.1.319", 15, "mcp_call_check_permissions_v1"),
     ("2.1.326", 20, "silent_resend_files_v1"),
     ("2.1.330", 22, "withdrawn_tools_v1"),
-], ids=("2.1.316", "2.1.319", "2.1.326", "2.1.330"))
+    ("2.1.332", 23, "mcp_call_soft_error_result_v1"),
+], ids=("2.1.316", "2.1.319", "2.1.326", "2.1.330", "2.1.332"))
 def test_a_2_1_316_or_later_trace_summarizes_its_capabilities(traces, cli, count, new_capability):
     """14 capabilities on 2.1.316 (and 2.1.318), 15 on 2.1.319, 20 on 2.1.326 (measured
-    2026-11-17), 22 on 2.1.330 (2026-11-21): recorded, never required."""
+    2026-11-17), 22 on 2.1.330 (2026-11-21), 23 on 2.1.332 (2026-11-28): recorded, never required."""
     events = load_trace(traces / f"init_{cli.replace('.', '_')}.trace.jsonl")
     summary = to_summary(events)
     assert summary["init"]["cli_version"] == cli
@@ -502,6 +503,17 @@ def test_the_2_1_330_trace_still_echoes_the_prompt_uuid(traces):
     assert user.get("uuid") == result.get("user_message_uuid") == "0000000000004000a000000000000330"
     assert result.get("user_message_uuids") == [user.get("uuid")]
     assert "served_by_anthropic" not in to_summary(events)["init"]
+
+
+def test_the_2_1_332_trace_still_echoes_the_prompt_uuid(traces):
+    """Measured 2026-11-28 on Claude Code 2.1.332: the echo holds, and the new
+    undeclared `sandbox_enabled` init key is not summarized."""
+    events = load_trace(traces / "init_2_1_332.trace.jsonl")
+    user = events_of(events, "user")[0]
+    result = events_of(events, "result")[0]
+    assert user.get("uuid") == result.get("user_message_uuid") == "0000000000004000a000000000000332"
+    assert result.get("user_message_uuids") == [user.get("uuid")]
+    assert "sandbox_enabled" not in to_summary(events)["init"]
 
 
 # -- is_error on a success subtype (Python SDK docs, Claude Code 2.1.310) ----

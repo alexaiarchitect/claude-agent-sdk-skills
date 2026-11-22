@@ -19,7 +19,10 @@
 Useful reads:
 
 - **`permission_denials`** on the result: a stall with denials is a permission
-  problem, not a reasoning problem.
+  problem, not a reasoning problem. With no `can_use_tool` outside `dontAsk` a call
+  that would prompt is denied at once and the result is still `success` (measured
+  on 2.1.332; the `system`/`permission_denied` event names the reason;
+  `failure-shapes.md`).
 - **`parent_tool_use_id`**: calls made inside a subagent; a loop inside a
   subagent shows up as repeated events with the same parent.
 - **`synthetic: true`**: the structured-output call; not a real tool call.
@@ -61,7 +64,7 @@ Two differences matter:
 bundled with the SDK the runner used; both are reported. Before **2.1.311**,
 `claude -p` and SDK sessions could save transcript messages **out of order** or
 keep messages that were taken back; a session file written by an older CLI
-(the 0.2.174 wheel bundled 2.1.310; the pinned 0.2.187 bundles 2.1.330) can therefore disagree with the live
+(the 0.2.174 wheel bundled 2.1.310; the pinned 0.2.189 bundles 2.1.332) can therefore disagree with the live
 message stream. Prefer the runner's trace, which records the stream as it came,
 and order a session file by its `parentUuid` graph, never by line position.
 
@@ -99,7 +102,9 @@ From **2.1.330** a `claude -p` whose output file sat on a full disk exits 1 with
 from **2.1.328** a short `-p` or SDK run may exit up to 30 s after its result while managed-settings plugins
 fetch. The sign-in warning is now documented: `claude auth status --text` prints `Sign-in ends: between … and
 …`, and `Warning: this sign-in` appears on `-p` text stderr when the later date is under 10 days away (absent
-with an API key, measured 2026-11-21).
+with an API key, measured 2026-11-21). From **2.1.332** `claude auth login` exits 1 when it can't save the login,
+and the headless docs (2026-11-28) warn that a task notification can follow a result and start another turn: in a
+`-p` stream the last line need not be the answer, so match results by `type` and uuid.
 
 ## Capturing fresh evidence (spends)
 
@@ -127,7 +132,9 @@ lost writes, API-error-cut replies, `credential_expires_at`; disk-full error, au
 deferred-tool resume), `https://code.claude.com/docs/en/hooks` ("Resume when a deferred tool is
 unavailable"); both `on_failure` paths and the `-p` JSON keys measured by this plugin on
 2026-11-04 on 0.2.178 / 2.1.318 and again on 2026-11-08 on 0.2.179 / 2.1.319; the uuid echo measured by this
-plugin on 2026-11-17 (0.2.183, CLI 2.1.326) and 2026-11-21 (0.2.187, CLI 2.1.330), `.dev/CONTRACTS.md` §22.5 (the runner's matching rule) and
+plugin on 2026-11-17 (0.2.183, CLI 2.1.326), 2026-11-21 (0.2.187, CLI 2.1.330) and 2026-11-28 (0.2.189, CLI 2.1.332), `.dev/CONTRACTS.md` §22.5 (the runner's matching rule) and
 `https://code.claude.com/docs/en/agent-sdk/troubleshooting` ("Streaming input", read 2026-11-17).
-<https://code.claude.com/docs/en/authentication> ("Authentication", 2026-11-21, `Sign-in ends`), the 2.1.328 and 2.1.330 changelog sections.
-Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
+<https://code.claude.com/docs/en/authentication> ("Authentication", 2026-11-21, `Sign-in ends`), the 2.1.328, 2.1.330 and 2.1.332 changelog sections;
+<https://code.claude.com/docs/en/headless> ("Run Claude Code programmatically", 2026-11-28, results found by type); the default-mode
+denial measured by this plugin on 2026-11-28.
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

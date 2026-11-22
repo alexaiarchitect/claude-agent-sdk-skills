@@ -171,7 +171,7 @@ def test_a_guard_without_on_failure_block_is_a_warning(lint):
                    "can_use_tool", "CLIConnectionError", "did not register your hooks"):
         assert needle in finding["fix"], needle
     assert "hooks#block-the-action-when-a-callback-fails" in finding["source"]
-    assert "0.2.187 types.py:904" in finding["source"]
+    assert "0.2.189 types.py:904" in finding["source"]
 
 
 @pytest.mark.parametrize("keyword,fires", [
@@ -219,6 +219,38 @@ def test_the_dateless_sonnet_4_5_alias_carries_its_retirement_date(run_script, t
     assert agt011 and "retires 2026-11-30" in agt011[0]["message"], findings
 
 
+@pytest.mark.parametrize("model", ("claude-opus-4-5-20251101", "claude-opus-4-5"))
+def test_opus_4_5_carries_its_retirement_date(run_script, tmp_path, model):
+    """The deprecations page (read 2026-11-28): Opus 4.5, dated and dateless, was
+    deprecated on 2026-11-23 and retires on 2027-01-22, so AGT011 names the date."""
+    (tmp_path / "agent.py").write_text(
+        "from claude_agent_sdk import ClaudeAgentOptions\n\n\n"
+        "def build_options():\n"
+        f"    return ClaudeAgentOptions(model=\"{model}\")\n"
+    )
+    findings = json.loads(run_script(LINT, str(tmp_path), "--json").stdout)["findings"]
+    agt011 = [f for f in findings if f["id"] == "AGT011"]
+    assert agt011 and "retires 2027-01-22" in agt011[0]["message"], findings
+
+
+def test_a_pre_skill_shell_command_hook_is_named_as_settings_only(run_script, tmp_path):
+    """`PreSkillShellCommand` is a Claude Code 2.1.332 settings-file event, not a
+    Python `HookEvent` (hooks docs read 2026-11-28): HOK020 says where it goes."""
+    (tmp_path / "agent.py").write_text(
+        "from claude_agent_sdk import ClaudeAgentOptions, HookMatcher\n\n\n"
+        "async def guard(input_data, tool_use_id, context):\n"
+        "    return {}\n\n\n"
+        "def build_options():\n"
+        "    return ClaudeAgentOptions(hooks={\"PreSkillShellCommand\": "
+        "[HookMatcher(matcher=\"Bash\", hooks=[guard])]})\n"
+    )
+    findings = json.loads(run_script(LINT, str(tmp_path), "--json").stdout)["findings"]
+    hok020 = [f for f in findings if f["id"] == "HOK020"]
+    assert hok020, findings
+    assert "2.1.332+ settings-file hook event" in hok020[0]["fix"]
+    assert "can only block it" in hok020[0]["fix"]
+
+
 def test_a_permission_request_guard_is_a_guard_too(run_script, tmp_path):
     (tmp_path / "agent.py").write_text(
         "from claude_agent_sdk import ClaudeAgentOptions, HookMatcher\n\n\n"
@@ -242,8 +274,8 @@ def test_hook_sources_cite_the_0_2_178_line_numbers(run_script, lint, tmp_agent)
                        for f in json.loads(lint(name).stdout)["findings"])
     assert "0.2.174 types.py" not in sources
     # The label follows the pin; 0.2.184 moved every line from 267 on by 38 (2026-11-21).
-    assert "0.2.187 types.py:868 (HookCallback)" in sources
-    assert "0.2.187 types.py:2813" in sources  # max_thinking_tokens (AGT031)
+    assert "0.2.189 types.py:868 (HookCallback)" in sources
+    assert "0.2.189 types.py:2813" in sources  # max_thinking_tokens (AGT031)
 
 
 def test_a_missing_stdio_command_can_be_skipped_for_another_machine(lint):

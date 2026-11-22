@@ -119,6 +119,14 @@ buckets, never a number — read `cache_creation_input_tokens` instead.
 `on_not_evaluated: warn` keeps a usage limit from reading as a regression:
 nothing was scored, so nothing regressed, and the suite exits 3.
 
+**Messages sent are a budget too.** For an agent that contacts people on its own,
+*Building always-on agents* (2026-11-13, article #48; Anthropic's architecture
+guidance, no Agent SDK mention) says message volume needs tuning with evals and
+that "it’s better for the agent to start quiet". Our mapping: make the send tool's
+call count a grader target — `tool_used` with a `max` on the outbox tool for a case
+with one thing worth saying, and `no_tool` on it for a case where nothing is — and
+loosen the cap only when a case shows a message the user needed was missed.
+
 Sources: `lib/agent_sdk_skills/graders.py` (`BUDGET_CEILINGS`,
 `BUDGET_USAGE_KEYS`); `lib/agent_sdk_skills/budget.py` (the efficiency table
 and the cost basis labels); `.dev/CONTRACTS.md` §2.1 (the `max_turns`
@@ -136,3 +144,6 @@ $0.20/Mtok cache read of the bundled CLI 2.1.294 were measured by this plugin on
 2026-10-24. Re-read 2026-10-11 against
 claude-agent-sdk 0.2.165 / Claude Code 2.1.296 docs; re-read 2026-10-24 against
 claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs. Re-read 2026-11-04 against claude-agent-sdk 0.2.178 / Claude Code 2.1.318 docs.
+https://claude.com/resources/articles/building-always-on-agents ("Building always-on agents", 2026-11-13, message
+volume tuned with evals, start quiet; Anthropic's architecture guidance, no Agent SDK mention).
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

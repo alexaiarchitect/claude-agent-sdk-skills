@@ -27,7 +27,7 @@ branch on them and a test may assert them.
 | Id | Severity | Trigger | Why |
 |---|---|---|---|
 | `AGT010` | warn | a model id written as a literal in the options | dated ids are retired and the agent stops working on a date nobody wrote down. `os.getenv("CLAUDE_MODEL", "...")` is **not** a finding: the default is graded, the pattern is not |
-| `AGT011` | warn | a **deprecated** id (a committed retirement date) or a retirement-eligible one | there is a clock on it, and for a deprecated id the message carries the date — `claude-sonnet-4-5-20250929` was deprecated 2026-09-30 and retires **2026-11-30**. See [model-policy.md](model-policy.md) for whose clock |
+| `AGT011` | warn | a **deprecated** id (a committed retirement date) or a retirement-eligible one | there is a clock on it, and for a deprecated id the message carries the date — `claude-sonnet-4-5-20250929` was deprecated 2026-09-30 and retires **2026-11-30**; `claude-opus-4-5-20251101` and the dateless `claude-opus-4-5` (deprecated 2026-11-23) retire **2027-01-22**. See [model-policy.md](model-policy.md) for whose clock |
 | `AGT012` | **error** | a retired id | requests fail outright |
 | `OPT012` | warn | no `model` and no `fallback_model` | the session starts on Claude Code's default. Measured on the build machine: the CLI default (`claude-fable-5-1`) cost about 4x what Sonnet cost for the same trivial prompt, and a model that can change under you makes results incomparable |
 | `SUB002` | warn / **error** | an `AgentDefinition` pins a retiring / retired id | same clock, one level down |
@@ -99,6 +99,8 @@ branch on them and a test may assert them.
 | Check | Why |
 |---|---|
 | result handling tests `is_error` or `subtype` without consulting `stop_reason` (on a `ResultMessage`, or `ResultError.data`) | a refusal or deferred-tool result reports `is_error=True` with `subtype="success"`. Branch on `stop_reason` first — `"refusal"` (the model declined), `"tool_deferred_unavailable"` (a deferred tool was gone on resume) — then `terminal_reason`, then `subtype`; a refusal's `terminal_reason` can read `"completed"` or `"api_error"`, so it is not an API error to retry. The docs' pattern: `if e.data.get("stop_reason") == "refusal":` before `elif e.terminal_reason == "api_error":`. `lint_agent.py` has no rule that reads result-handling code, so this one is a reviewer's |
+| an allow rule broad enough to run arbitrary code: `Bash(python:*)`, `Bash(node:*)`, a bare `Bash` | Anthropic's enterprise security guide for coding agents (2026-11-23) warns against exactly this, and subagents inherit the parent's rules, so one broad rule reaches every delegate. Scope the rule to the command you mean |
+| an irreversible action (a production migration, an IAM or credential change, infrastructure definitions) that no person approves | the same guide: when an action can't be undone and one mistake costs more than reviewing every instance, require human approval — in the SDK a `can_use_tool` that asks a person, never `allowed_tools` |
 | design questions: are the tools well shaped (names, descriptions, parameters, list-versus-search, too many definitions), should a subagent exist at all or be folded into the main loop, will a long run outgrow its context | these are judgements about design, not wiring, and no `OPT`/`SUB` rule makes them. Hand them to `/agent-sdk:agent-design`, which reads the same source, reports `DSG0xx` findings with the Anthropic article and doc page behind each, and writes nothing |
 
 ## Subagents (`SUB0xx`)
@@ -144,7 +146,7 @@ Sources: <https://code.claude.com/docs/en/agent-sdk/permissions>,
 `.../agent-sdk/claude-code-features`, `.../agent-sdk/modifying-system-prompts`,
 `.../agent-sdk/structured-outputs`, `.../agent-sdk/agent-loop`,
 `.../agent-sdk/migration-guide`, `.../agent-sdk/python`;
-`claude-agent-sdk` 0.2.187 `types.py:25` (`PermissionMode`), `:37`
+`claude-agent-sdk` 0.2.189 `types.py:25` (`PermissionMode`), `:37`
 (`EffortLevel`), `:324` (`HookEvent`), `:768-855` (`HookJSONOutput`), `:868`
 (`HookCallback`), `:880` (`HookMatcher`), `:904` (`on_failure`, the field `HOK011`
 reads), `:2450` (the `Skill` deprecation), `:2484` (`permission_mode`, the field
@@ -177,7 +179,9 @@ incident-derived eval and known-clean inputs). Line numbers above
 re-pinned to 0.2.178 on 2026-11-04 (`types.py` gained 13 lines for `on_failure`: +11 from line 855,
 +13 from 2321); 0.2.179's `types.py` is byte-identical, so they held; 0.2.182 added `client_app` and 21
 lines, so they were renumbered again on 2026-11-14; 0.2.183 added the `user_message_uuid` fields and 51 lines
-(renumbered 2026-11-17); 0.2.184's `PermissionUpdate` fix added 38 lines above them (renumbered 2026-11-21).
+(renumbered 2026-11-17); 0.2.184's `PermissionUpdate` fix added 38 lines above them (renumbered 2026-11-21); 0.2.189
+is identical. <https://claude.com/resources/articles/enterprise-guide-to-securing-coding-agents> ("The enterprise guide to
+securing coding agents", 2026-11-23, allow rules that run arbitrary code, human approval for irreversible costly actions).
 <https://code.claude.com/docs/en/hooks#json-output> (`continue` and `PreToolUse`); <https://code.claude.com/docs/en/agent-sdk/hooks>
 ("Intercept and control agent behavior with hooks", 2026-11-21, `{}` as no decision).
-Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

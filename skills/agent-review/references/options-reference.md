@@ -1,8 +1,8 @@
 # `ClaudeAgentOptions`: all 50 fields
 
-Read from the installed dataclass, `claude-agent-sdk` 0.2.187 (`ClaudeAgentOptions`, `types.py:2430-2902`; 49 fields from
+Read from the installed dataclass, `claude-agent-sdk` 0.2.189 (`ClaudeAgentOptions`, `types.py:2430-2902`; 49 fields from
 0.2.174 to 0.2.180, 50 since 0.2.181 added `client_app`; 0.2.184's `PermissionUpdate` fix added 38 lines above the class, so
-every line here moved again). It is a plain `@dataclass`, so an unknown or misspelled keyword raises `TypeError` at
+every line here moved again; 0.2.188 and 0.2.189 left `types.py` byte-identical). It is a plain `@dataclass`, so an unknown or misspelled keyword raises `TypeError` at
 construction, and `dataclasses.replace()` works for per-case overrides.
 
 **O** = a case may override it (JSON-expressible, not runner-owned). **R** =
@@ -30,7 +30,7 @@ runner-owned: a case that sets it breaks isolation or is not serialisable.
 | `mcp_servers` | `dict \| str \| Path` | `{}` | R | the runner substitutes mocks here |
 | `strict_mcp_config` | `bool` | `False` | O | ignore `.mcp.json`, user settings, plugin servers and claude.ai connectors |
 | `permission_prompt_tool_name` | `str \| None` | `None` | R | the MCP tool it names must answer with **one text block** holding `{"behavior": "allow"}` or `{"behavior": "deny", "message": …}` and **no `structuredContent`** (`FastMCP(structured_output=False)`), or Claude Code refuses the waiting call with `Permission prompt tool returned an invalid result` (`errors`, read 2026-11-14). Nothing answers a prompt without it or `can_use_tool`: from 2.1.326 some Bash and `bypassPermissions` calls ask, and are refused where no one can answer |
-| `can_use_tool` | `CanUseTool \| None` | `None` | R | a callable the SDK calls when the permission flow resolves to a prompt; skipped for a call an `allowed_tools` entry, a settings allow rule or the mode approves (use a `PreToolUse` hook to check those, and reads inside the working directories). On **0.2.183 and earlier** a whole-tool rule in `updated_permissions` (`PermissionRuleValue(tool_name="WebSearch")`, no `rule_content`) goes out as `"ruleContent": null`; Claude Code rejected it and ignored every update in that response (measured 2026-11-17). **Fixed in 0.2.184** (`PermissionUpdate.to_dict()`, `types.py:148-232`): `ruleContent` omitted when `rule_content` is None, `destination` defaults to `"session"`, `ValueError` on a missing `rules`/`behavior`/`mode`/`directories` or an unknown `type`; an allow whose updates can't all be sent is still allowed with **none** applied and a warning logged (`types.py:296-304`). `rule_content=""` is still sent as `""` (measured 2026-11-21) |
+| `can_use_tool` | `CanUseTool \| None` | `None` | R | a callable the SDK calls when the permission flow resolves to a prompt; skipped for a call an `allowed_tools` entry, a settings allow rule or the mode approves (use a `PreToolUse` hook to check those, and reads inside the working directories). On **0.2.183 and earlier** a whole-tool rule in `updated_permissions` (`PermissionRuleValue(tool_name="WebSearch")`, no `rule_content`) goes out as `"ruleContent": null`; Claude Code rejected it and ignored every update in that response (measured 2026-11-17). **Fixed in 0.2.184** (`PermissionUpdate.to_dict()`, `types.py:148-232`): `ruleContent` omitted when `rule_content` is None, `destination` defaults to `"session"`, `ValueError` on a missing `rules`/`behavior`/`mode`/`directories` or an unknown `type`; an allow whose updates can't all be sent is still allowed with **none** applied and a warning logged (`types.py:296-304`). `rule_content=""` is still sent as `""` (measured 2026-11-21). **Without it** (and without `--permission-prompt-tool`), outside `dontAsk` a call that would prompt is **denied** unless a rule or hook approves it: measured on 2.1.332 (2026-11-28), a `SystemMessage(subtype="permission_denied")`, an `is_error` tool result, and a `success` result whose `permission_denials` lists the call — no prompt, no hang |
 
 ## How it behaves
 
@@ -39,7 +39,7 @@ runner-owned: a case that sets it breaks isolation or is not serialisable.
 | `system_prompt` | `str \| preset \| custom \| file \| None` | `None` | O | unset = the SDK's minimal prompt, not the `claude_code` preset |
 | `permission_mode` | `PermissionMode \| None` | `None` | O | `default` `acceptEdits` `plan` (docs: "Claude explores and plans") `bypassPermissions` `dontAsk` `auto`; `dontAsk` = "Deny calls that would otherwise prompt" (Python page, 2026-11-21). `None` is **not** the same as `"default"` — see below |
 | `agents` | `dict[str, AgentDefinition] \| None` | `None` | O | programmatic subagents; take precedence over `.claude/agents/*.md` of the same name |
-| `hooks` | `dict[HookEvent, list[HookMatcher]] \| None` | `None` | R | callables; the runner adds its capture and fault hooks here. `HookMatcher` fields: `matcher`, `hooks`, `timeout`, and from 0.2.177 `on_failure` (`"continue"`/`"block"`/`None`; `HOK011`, `hooks-catalog.md`). A `PreToolUse` callback returning `{}` makes no decision, so the normal permission flow applies |
+| `hooks` | `dict[HookEvent, list[HookMatcher]] \| None` | `None` | R | callables; the runner adds its capture and fault hooks here. `HookMatcher` fields: `matcher`, `hooks`, `timeout`, and from 0.2.177 `on_failure` (`"continue"`/`"block"`/`None`; `HOK011`, `hooks-catalog.md`). A `PreToolUse` callback returning `{}` makes no decision, so the normal permission flow applies. Keys are the ten Python events only: `PreSkillShellCommand` (2.1.332) is a settings-file event, and the SDK hooks page's `WorktreeCreate` (which must return `hookSpecificOutput.worktreePath`, 2026-11-28) is not a Python `HookEvent` either |
 | `output_format` | `dict \| None` | `None` | O | only `{"type":"json_schema","schema":{...}}` is acted on |
 | `verbatim_prompts` | `bool` | `False` | O | needs CLI 2.1.248+ |
 | `sandbox` | `SandboxSettings \| None` | `None` | O | `ignoreViolations` is `dict[str, list[str]]` from 0.2.166 (`types.py:1177`), as the Python page now documents: each key matches part of a command or `*`, each value lists text to match in a violation line, and "A matching access is still blocked" — it filters the report only; `allowAllUnixSockets` also covers Linux VM sockets (`AF_VSOCK`); `failIfUnavailable`, `filesystem` (`denyWrite`) and `allowNestedUserNamespaces` (2.1.305) are forwarded though undeclared; with `failIfUnavailable` set `query()` raises `ResultError` (reason in `errors`) when the sandbox can't start, except in an Anthropic-hosted environment, which starts with a warning and enforces no `filesystem`/`network` rules (docs 2026-11-17); `autoAllowBashIfSandboxed` defaults to **`False`** from SDK 0.2.182 / Claude Code 2.1.324 (it was `True`): sandboxed Bash goes through the normal permission flow unless you set it |
@@ -49,7 +49,7 @@ runner-owned: a case that sets it breaks isolation or is not serialisable.
 
 | Field | Type | Default | | Note |
 |---|---|---|---|---|
-| `max_turns` | `int \| None` | `None` | O | count each turn with tool calls, plus one for the final text-only response; without it the run ends `error_max_turns` with no final response. Measured 2026-10-29: one needed tool call with `max_turns=1` → `subtype error_max_turns`, `stop_reason tool_use`, `is_error True`, `num_turns 2`, no final text |
+| `max_turns` | `int \| None` | `None` | O | count each turn with tool calls, plus one for the final text-only response; without it the run ends `error_max_turns` with no final response. Measured 2026-10-29: one needed tool call with `max_turns=1` → `subtype error_max_turns`, `stop_reason tool_use`, `is_error True`, `num_turns 2`, no final text. With streaming input the session stays alive past a cap result and "the max-turns count starts over" (`agent-sdk/configuration`, 2026-11-28) |
 | `max_budget_usd` | `float \| None` | `None` | O | client-side estimate; counts subagent spend; ends the query with `error_max_budget_usd`. A **soft** cap: the estimate can pass the value, so leave headroom |
 | `task_budget` | `TaskBudget \| None` | `None` | O | |
 | `load_timeout_ms` | `int` | `60000` | O | |
@@ -62,12 +62,12 @@ runner-owned: a case that sets it breaks isolation or is not serialisable.
 | `cwd` | `str \| Path \| None` | `None` | R | the runner forces a fresh directory per run |
 | `cli_path` | `str \| Path \| None` | `None` | R | the **only** way to use the PATH `claude` instead of the bundled binary |
 | `settings` | `str \| None` | `None` | O | a path or inline JSON. Permission rules and most other lists **merge** with the user/project/local files; most single values override them; managed policy ranks higher (docs 2026-11-21). From 0.2.182 a path is read relative to `cwd` and settings that cannot be loaded raise `CLIConnectionError` at connect (a missing file used to be logged and skipped), and Claude Code 2.1.325 stops at start-up when settings that turn the sandbox on fail validation instead of running Bash unsandboxed |
-| `setting_sources` | `list[SettingSource] \| None` | `None` | O | `user` `project` `local`. Unset behaves like the CLI: everything loads. `[]` disables those three |
+| `setting_sources` | `list[SettingSource] \| None` | `None` | O | `user` `project` `local`. Unset behaves like the CLI: everything loads. `[]` disables those three; managed policy and `~/.claude.json` are still read (`claude-code-features`, 2026-11-28) |
 | `add_dirs` | `list[str \| Path]` | `[]` | O | |
 | `env` | `dict[str, str]` | `{}` | O | **merged** into the inherited environment in Python (replaced, in TypeScript). Cannot remove an inherited variable. `API_TIMEOUT_MS` here is "how long each request attempt can wait for response headers" (default `600000`, `0` = no limit on 2.1.305+), not a cap on a streaming response |
 | `client_app` | `str \| None` | `None` | O | 0.2.181+: your app's label (`"my-app/1.0.0"`), sent on API requests; sets `CLAUDE_AGENT_SDK_CLIENT_APP` for the subprocess and wins over a value in `env`; must be valid in an HTTP header (a character above U+00FF stops every request); `""` sends none. With neither set, a subscription-signed-in session sends the installed distribution's name once a qualifying Claude Code exists ("No released Claude Code qualifies yet"); API-key, Bedrock, Vertex, Foundry and telemetry-off sessions send nothing (`types.py:2902`) |
 | `extra_args` | `dict[str, str \| None]` | `{}` | O | raw CLI flags |
-| `user` | `str \| None` | `None` | O | |
+| `user` | `str \| None` | `None` | O | the OS user the CLI runs as; it keeps the parent's groups and environment, `HOME` included (Python page, 2026-11-28) |
 
 ## Sessions
 
@@ -81,7 +81,7 @@ runner-owned: a case that sets it breaks isolation or is not serialisable.
 | `session_id` | `str \| None` | `None` | R | |
 | `session_store` | `SessionStore \| None` | `None` | R | an object; mirrors transcripts, not `CLAUDE.md` |
 | `session_store_flush` | `SessionStoreFlushMode` | `"batched"` | O | or `"eager"` |
-| `enable_file_checkpointing` | `bool` | `False` | R | required by `rewind_files()` |
+| `enable_file_checkpointing` | `bool` | `False` | R | required by `rewind_files()`. In `-p`/SDK sessions a `fileCheckpointing` setting is ignored unless managed settings set it to `false`, which then keeps checkpointing off whatever this says (2.1.331+, settings page 2026-11-28) |
 
 ## What you see of the run
 
@@ -137,7 +137,7 @@ before `elif e.terminal_reason == "api_error":`. A declined run has no
   `skills`, `messageBreakdown`, `apiUsage` — an **unbilled** off-stream request.
 - `ModelUsage` rows in `ResultMessage.model_usage` carry `costBasis`
   (`list` | `managed` | `unknown`, Claude Code 2.1.246+) and `thinkingTokens`
-  on the wire, and **neither is on the 0.2.187 TypedDict** — read both with
+  on the wire, and **neither is on the 0.2.189 TypedDict** — read both with
   `.get()`. Measured 2026-10-11: `costBasis == "list"` on an API key, and the
   dict held two models (the agent's and the CLI's background Haiku 5.5).
 - `credential_expires_at` (Claude Code 2.1.318 changelog; not in the docs) is in
@@ -152,7 +152,7 @@ A `PostToolUse` `updatedToolOutput` must match the tool's own shape or it is
 rejected and the original kept. **Edit** returns `filePath`, `oldString`,
 `newString`, `originalFile`, `structuredPatch`, `userModified`, `replaceAll`,
 `gitDiff` (no `message`, `replacements`, `file_path`); **Write** `type:
-"create"|"update"`; **Read** branches on `type` under `file` (from 2.1.317 an
+"create"|"update"`; **Monitor** adds `keptInSandboxByCheck` (`bool | None`, Python page 2026-11-28); **Read** branches on `type` under `file` (from 2.1.317 an
 unchanged file is read again, not stubbed); **Glob** and **Grep** carry counts
 and `filenames`; the Python docs page lists every shape.
 
@@ -191,7 +191,7 @@ fields. Guard those names on 0.2.140–0.2.165. **`SystemInitData`** types
 `mcp_servers`, `model`, `permissionMode`, `apiKeySource`, `skills`, `plugins`,
 `fast_mode_state?` (`off`/`cooldown`/`on`), `fast_mode_disabled_reason?`
 (`sdk_opt_in_required` measured) and `capabilities?`, among others. Use `capabilities` to **feature-detect instead of
-comparing versions**, ignoring unknown strings: CLI 2.1.330 sends 22 (`get_usage_detached_v1` and `withdrawn_tools_v1` added, measured 2026-11-21), 2.1.326 and 2.1.327 send 20 (`silent_resend_files_v1` added, measured 2026-11-17), 2.1.325 sends 19 (2.1.319 and 2.1.321 send 15), adding the undocumented
+comparing versions**, ignoring unknown strings: CLI 2.1.332 sends 23 (`mcp_call_soft_error_result_v1` added, measured 2026-11-28); CLI 2.1.330 sends 22 (`get_usage_detached_v1` and `withdrawn_tools_v1` added, measured 2026-11-21), 2.1.326 and 2.1.327 send 20 (`silent_resend_files_v1` added, measured 2026-11-17), 2.1.325 sends 19 (2.1.319 and 2.1.321 send 15), adding the undocumented
 `mcp_call_check_permissions_v1` (recorded, never required) to the 14 that 2.1.316 and 2.1.318 sent (the `interrupt_*_v1` four, `msg_lifecycle_v1`,
 `request_marker_lists_v1`, `ask_user_question_unanswered_v1`,
 `lifecycle_wakeup_source_v1`, `sdk_mcp_tools_list_changed`, `sdk_mcp_manifests`,
@@ -199,11 +199,12 @@ comparing versions**, ignoring unknown strings: CLI 2.1.330 sends 22 (`get_usage
 `mcp_call_result_not_for_model_v1`); 2.1.310 sent 13. Read every key with
 `.get()`: CLIs also send undeclared keys (`original_cwd`, `memory_paths`,
 `view_mode`, `ultrathink_available` from 2.1.316, `ultrathink_typed_raises` from
-2.1.318, `additional_directories` and, after a uuid-stamped prompt, `user_message_uuids` on 2.1.326, `served_by_anthropic` on 2.1.330).
+2.1.318, `additional_directories` and, after a uuid-stamped prompt, `user_message_uuids` on 2.1.326, `served_by_anthropic` on 2.1.330, `sandbox_enabled` on 2.1.332). On 2.1.332 `tools` no longer lists
+`WebFetch` and `agents` gains `web-fetch` (`agent-harness/references/subagent-design.md`).
 
 ---
 
-Sources: `claude-agent-sdk` 0.2.187, installed at
+Sources: `claude-agent-sdk` 0.2.189, installed at
 `site-packages/claude_agent_sdk/types.py:2430-2902` (the 50 fields in
 declaration order), `:25` `PermissionMode`, `:30` `SdkBeta`, `:33`
 `SettingSource`, `:37` `EffortLevel`, `:148` `PermissionUpdate`, `:324` `HookEvent`, `:904` `on_failure`, `:1766`
@@ -216,7 +217,8 @@ declaration order), `:25` `PermissionMode`, `:30` `SdkBeta`, `:33`
 <https://code.claude.com/docs/en/agent-sdk/configuration#load-settings-files>,
 <https://code.claude.com/docs/en/agent-sdk/agent-loop#turns-and-budget> (the
 `max_turns` "+1" rule), <https://code.claude.com/docs/en/agent-sdk/configuration>
-(`set_model()` with no model),
+(`set_model()` with no model; 2026-11-28, the max-turns reset),
+<https://code.claude.com/docs/en/hooks> (the `-p` PermissionRequest denial, 2026-11-28),
 <https://code.claude.com/docs/en/agent-sdk/session-storage>,
 <https://code.claude.com/docs/en/permission-modes>,
 <https://code.claude.com/docs/en/permissions#network-paths>,
@@ -234,5 +236,5 @@ declaration order), `:25` `PermissionMode`, `:30` `SdkBeta`, `:33`
 0.2.165, CLI 2.1.294); the init keys, capabilities and fast-mode values
 2026-10-17 to 2026-11-02 (CLI 2.1.292–2.1.316) and 2026-11-04 (CLI 2.1.318, with
 the `-p` JSON keys); the CHANGELOG 2.1.318 (`credential_expires_at`). Re-read 2026-10-11 against claude-agent-sdk 0.2.165 / Claude Code 2.1.296 docs; re-read 2026-10-24 against claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs (line numbers re-pinned); `max_turns=1` re-measured 2026-10-29; `[1m]` from the 2.1.311 changelog.
-Line numbers re-pinned to 0.2.178 on 2026-11-04, 0.2.182 on 2026-11-14, 0.2.183 on 2026-11-17 and 0.2.187 on 2026-11-21; 15 capabilities measured on 2.1.319 (2026-11-08) and 2.1.321, 19 on 2.1.325 (2026-11-14), 20 on 2.1.326/2.1.327 (2026-11-17), 22 on 2.1.330 (2026-11-21); the `PermissionUpdate` dicts measured on 0.2.183 (2026-11-17) and 0.2.187 (2026-11-21), <https://github.com/anthropics/claude-agent-sdk-python/releases/tag/v0.2.184>; <https://code.claude.com/docs/en/agent-sdk/python> ("Agent SDK reference - Python", 2026-11-21, `skills`, rules merge, `dontAsk`), <https://code.claude.com/docs/en/agent-sdk/skills> ("Extend agents with skills", 2026-11-21), <https://code.claude.com/docs/en/agent-sdk/hooks> ("Intercept and control agent behavior with hooks", 2026-11-21, `{}`), <https://code.claude.com/docs/en/sessions> ("Manage sessions", 2026-11-21), <https://code.claude.com/docs/en/env-vars> ("Environment variables", 2026-11-21, `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME`); <https://code.claude.com/docs/en/agent-sdk/troubleshooting#large-tool-calls-and-results> (`max_buffer_size`).
-Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
+Line numbers re-pinned to 0.2.178 on 2026-11-04, 0.2.182 on 2026-11-14, 0.2.183 on 2026-11-17 and 0.2.187 on 2026-11-21 (identical in 0.2.189); 15 capabilities measured on 2.1.319 (2026-11-08) and 2.1.321, 19 on 2.1.325 (2026-11-14), 20 on 2.1.326/2.1.327 (2026-11-17), 22 on 2.1.330 (2026-11-21), 23 on 2.1.332 and the default-mode denial (2026-11-28); the `PermissionUpdate` dicts measured on 0.2.183 (2026-11-17) and 0.2.187 (2026-11-21), <https://github.com/anthropics/claude-agent-sdk-python/releases/tag/v0.2.184>; <https://code.claude.com/docs/en/agent-sdk/python> ("Agent SDK reference - Python", 2026-11-21, `skills`, rules merge, `dontAsk`), <https://code.claude.com/docs/en/agent-sdk/skills> ("Extend agents with skills", 2026-11-21), <https://code.claude.com/docs/en/agent-sdk/hooks> ("Intercept and control agent behavior with hooks", 2026-11-21, `{}`), <https://code.claude.com/docs/en/sessions> ("Manage sessions", 2026-11-21), <https://code.claude.com/docs/en/env-vars> ("Environment variables", 2026-11-21, `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME`); <https://code.claude.com/docs/en/agent-sdk/troubleshooting#large-tool-calls-and-results> (`max_buffer_size`).
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

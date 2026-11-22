@@ -77,7 +77,8 @@ and PATH `claude` (Homebrew) is 2.1.318, the same binary byte for byte; on 2026-
 wheel bundles **2.1.319** and PATH `claude` (now the native install) is 2.1.319, the same binary; on
 2026-11-14 the **0.2.182** wheel bundles **2.1.325** and PATH `claude` is 2.1.325; on 2026-11-17 they differ: the **0.2.183**
 wheel bundles **2.1.326** and PATH `claude` is **2.1.327** (npm `next`, no changelog or tag yet); on 2026-11-21 they agree
-again: the **0.2.187** wheel bundles **2.1.330** and PATH `claude` is 2.1.330 (npm `latest`). `cli_path` is the only way to
+again: the **0.2.187** wheel bundles **2.1.330** and PATH `claude` is 2.1.330 (npm `latest`); on 2026-11-28 the **0.2.189**
+wheel bundles **2.1.332** and PATH `claude` is 2.1.332 (npm `latest`, published 2026-11-24). `cli_path` is the only way to
 force the PATH binary, and the report prints the bundled version so a
 difference is visible. The gap is not cosmetic: on 2026-10-17 a doc fact gated on
 2.1.299 — `claude plugin eval --disallow-tools`, API-error runs scored 0, the MCP
@@ -111,7 +112,7 @@ Sources:
 <https://code.claude.com/docs/en/agent-sdk/migration-guide>,
 <https://code.claude.com/docs/en/agent-sdk/troubleshooting>,
 <https://code.claude.com/docs/en/agent-sdk/skills>;
-`claude-agent-sdk` 0.2.187 `_internal/transport/subprocess_cli.py` (CLI discovery order; the
+`claude-agent-sdk` 0.2.189 `_internal/transport/subprocess_cli.py` (CLI discovery order; the
 `claude --version` probe was removed in 0.2.182 — the CLI version now comes from the `init` message), `_errors.py:129` (`MessageParseError`),
 `types.py:2772` (`skills`); this plugin's `lib/agent_sdk_skills/env.py`
 (`resolve_runner`) and `lib/agent_sdk_skills/sdk_subprocess.py` (`run_probe`).
@@ -121,7 +122,7 @@ on 2026-10-17 (0.2.168 bundles 2.1.301; PATH `claude` 2.1.292); on 2026-10-24
 both were 2.1.310; on 2026-10-29 0.2.174 bundles 2.1.310 and PATH `claude` is
 2.1.312; on 2026-11-02 both were 2.1.316 (0.2.176); on 2026-11-04 both were 2.1.318
 (0.2.178); on 2026-11-08 both were 2.1.319 (0.2.179); on 2026-11-14 both were 2.1.325 (0.2.182); on 2026-11-17
-0.2.183 bundles 2.1.326 and PATH `claude` is 2.1.327; on 2026-11-21 both were 2.1.330 (0.2.187). Re-read 2026-10-11 against claude-agent-sdk 0.2.165 / Claude
+0.2.183 bundles 2.1.326 and PATH `claude` is 2.1.327; on 2026-11-21 both were 2.1.330 (0.2.187); on 2026-11-28 both were 2.1.332 (0.2.189). Re-read 2026-10-11 against claude-agent-sdk 0.2.165 / Claude
 Code 2.1.296 docs; re-read 2026-10-24 against claude-agent-sdk 0.2.174 / Claude
 Code 2.1.310 docs.
-Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

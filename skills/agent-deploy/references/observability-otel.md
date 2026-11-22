@@ -45,7 +45,7 @@ in Manual mode"). So a deployment that turns telemetry off also passes `permissi
 
 Two cost fields worth exporting beside the token counters: every `model_usage`
 row carries `costBasis` (`list` | `managed` | `unknown`, Claude Code 2.1.246+)
-and `thinkingTokens`, neither of which is on the 0.2.187 `ModelUsage` TypedDict
+and `thinkingTokens`, neither of which is on the 0.2.189 `ModelUsage` TypedDict
 — read both with `.get()`. A dashboard that charts cost without the basis
 cannot tell a list-price estimate from a negotiated one, and `model_usage`
 routinely holds more than one model (measured 2026-10-11: the agent's Sonnet 5.5
@@ -61,8 +61,10 @@ the monitoring page now documents the `tool_decision` ones and those from 2.1.31
 | `tool_decision` | `classifier_verdict`, `permission_mode` (tell an auto-mode classifier decision from a permission rule) | 2.1.301 |
 | `tool_decision` | `classifier_category` (the built-in rule a classifier block matched, and from 2.1.323 the **policy** it matched; needs `OTEL_LOG_TOOL_DETAILS=1`) | 2.1.301, fixed 2.1.302 |
 | trace spans | GenAI semantic-convention attributes such as `gen_ai.provider.name`, `gen_ai.conversation.id`, `gen_ai.tool.name`, `error.type` | 2.1.300 |
+| `claude_code.llm_request` spans | `gen_ai.usage.*`, `gen_ai.response.model`, `gen_ai.operation.name`; `gen_ai.usage.input_tokens` already counts what the cache read and wrote, so don't add those again (changelog only) | 2.1.331 |
+| `assistant_response` | also a message Claude sent through a tool (`SendUserMessage`), carrying `tool_use_id`, logged only while response text is included; `OTEL_LOG_ASSISTANT_RESPONSES=1` keeps such text in `tool_input` instead of its length | 2.1.332 (docs 2026-11-28) |
 | `tool_decision` | `decision: "cancelled"` (Claude Code stopped waiting for a permission decision and did not run the call; `source` such as `user_abort`) | documented 2026-10-24 |
-| `tool_result`, `tool_decision` | `request_id` (the API request the call came from) | documented 2026-10-24 |
+| `tool_result`, `tool_decision` | `request_id` (the API request the call came from; from 2026-11-28 the docs say it covers Code Mode code too) | documented 2026-10-24 |
 | every event | `agent_id` (the subagent that raised it) and `parent_agent_id` (the agent that spawned or last resumed it; absent when that is the main session) | 2.1.310 |
 | subagent finished | `total_tool_uses`, which excludes `SubagentHandback` calls (as the SDK's `totalToolUseCount`) | documented 2026-11-21 |
 
@@ -158,8 +160,8 @@ Setting `TRACEPARENT` explicitly in `options.env` skips auto-injection, if you n
 
 ## Naming and attribution
 
-By default `service.name` is `claude-code` — useless when several agents export
-to one collector. Override it:
+By default `service.name` is `claude-code` (desktop Code tab sessions report `claude-code-desktop` from 2.1.332, changelog
+only) — useless when several agents export to one collector. Override it:
 
 ```python
 env={
@@ -222,8 +224,6 @@ rows returned, so a bad query showed up in the numbers (Nair, 2026-11-17; Claude
 feature). For an SDK agent the same shape is an MCP tool over your metrics store, instrumentation the agent
 may extend in its own sandbox, and queries named and counted so its readings trace back to code.
 
----
-
 Sources: <https://code.claude.com/docs/en/agent-sdk/observability> (signal catalog, enabling export, span names, trace linking,
 tagging, end-user attribution, sensitive-data flags), <https://code.claude.com/docs/en/monitoring-usage> (metric and event
 reference, traces beta, `claude_code.safety_event` withdrawn, `app.entrypoint` values, `query_source`,
@@ -232,7 +232,7 @@ reference, traces beta, `claude_code.safety_event` withdrawn, `app.entrypoint` v
 <https://code.claude.com/docs/en/env-vars>; <https://github.com/Arize-ai/openinference> (package
 `openinference-instrumentation-claude-agent-sdk`); `anthropics/claude-cookbooks` `observability/opentelemetry_tracing.ipynb` at
 `a162e01` (Claude API and Managed Agents tracing); <https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md>
-(2.1.300–2.1.326 as dated above); <https://code.claude.com/docs/en/permission-modes#which-mode-a-non-interactive-run-starts-in>
+(2.1.300–2.1.332 as dated above); <https://code.claude.com/docs/en/permission-modes#which-mode-a-non-interactive-run-starts-in>
 (why telemetry-off sessions could start in `auto` before v2.1.302; "Default classifier model"),
 <https://code.claude.com/docs/en/agent-sdk/cost-tracking>;
 <https://claude.com/resources/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud> ("Manage costs
@@ -240,11 +240,11 @@ and demonstrate ROI for Claude Code on Google Cloud", 2026-10-27, cost-centre ta
 plugin, agent and MCP server); the 2.1.326 changelog (host attributes, managed-hook `tool_decision`, Cowork hold) and the
 monitoring page read 2026-11-17 (`marketplace.name` on mod calls); <https://code.claude.com/docs/en/monitoring-usage>
 ("Monitoring", 2026-11-21, `OTEL_RESOURCE_INCLUDE_HOST` and its troubleshooting and privacy notes, `classifier_category`
-policies, `total_tool_uses`); the 2.1.327–2.1.330 changelog sections; <https://claude.dev/blog/chaos-loop-claude-docs-launch/>
+policies, `total_tool_uses`; 2026-11-28, `assistant_response` with `tool_use_id`, Code Mode `request_id`); the 2.1.327–2.1.332
+changelog sections (2.1.331 `gen_ai.*` span attributes and 2.1.332 Desktop `service.name`, neither on the monitoring page); <https://claude.dev/blog/chaos-loop-claude-docs-launch/>
 ("Using a "chaos loop" to harden the Claude Docs launch: 60 server errors across billions of requests", 2026-11-17, telemetry
-the agent reads and extends, queries reporting rows scanned against returned); `claude-agent-sdk` 0.2.187
+the agent reads and extends, queries reporting rows scanned against returned); `claude-agent-sdk` 0.2.189
 `_internal/transport/subprocess_cli.py` (env merge and trace-context injection), `types.py:1740` (`ModelUsage`). The two-model
 `model_usage` and `costBasis: "list"` were measured by this plugin on 2026-10-11 against SDK 0.2.165 with bundled CLI 2.1.294;
-`safety_stops` on 2026-10-24 on CLI 2.1.310.
-Re-read 2026-10-11 and 2026-10-24 (0.2.165 / 2.1.296, 0.2.174 / 2.1.310).
-Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
+`safety_stops` on 2026-10-24 on CLI 2.1.310. Re-read 2026-10-11 and 2026-10-24 (0.2.165 / 2.1.296, 0.2.174 / 2.1.310).
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

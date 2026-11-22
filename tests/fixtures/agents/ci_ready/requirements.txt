@@ -1,1 +1,1 @@
-claude-agent-sdk==0.2.187
+claude-agent-sdk==0.2.189

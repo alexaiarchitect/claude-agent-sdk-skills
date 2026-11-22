@@ -182,4 +182,4 @@ dialect, the shared agent-mock call budget, the `_server.md` guard rule),
 `https://code.claude.com/docs/en/permission-modes` (`dontAsk`'s always-denied
 list). Re-read 2026-10-11 against claude-agent-sdk 0.2.165 / Claude Code 2.1.296
 docs.
-Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

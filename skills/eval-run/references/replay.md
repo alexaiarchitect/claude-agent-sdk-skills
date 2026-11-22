@@ -32,6 +32,16 @@ python3 ${CLAUDE_SKILL_DIR}/scripts/replay_trace.py <project> evals/results/<ts>
   `import_session.py`) carries no cost or terminal fields, so `budget` and
   `terminal` graders report `NOT_EVALUATED` on it.
 
+## Comparing two harness versions
+
+Replay graders on a saved trace answers "does the evidence still pass"; it does not say whether a changed harness
+would behave the same. For that, the practice Anthropic describes for its Rust port is to run the model once and
+feed that one recorded output into both versions, so any difference between them is a bug rather than sampling
+noise, then compare at fixed checkpoints and group the differences by where they first appear. Doing this with this
+plugin is your own wiring (a fake model or MCP server that returns the recorded turn), not a runner feature:
+https://www.anthropic.com/research/migrating-api-to-rust ("Migrating our Messages API to Rust", 2026-11-25,
+replaying one model output into both versions).
+
 ## Output
 
 The runner's `replay` prints one JSON object: `case`, `trace`, `graders`
@@ -40,4 +50,4 @@ The runner's `replay` prints one JSON object: `case`, `trace`, `graders`
 ---
 
 Sources: this plugin's `runner/agent_sdk_evals/cli.py` (`replay`) and
-`.dev/CONTRACTS.md` §5 (trace events).
+`.dev/CONTRACTS.md` §5 (trace events), and one Anthropic article (#47, cited in the section above).

@@ -47,6 +47,7 @@ LATER_REREAD_NOTES = (
     "re-read 2026-11-14 against claude-agent-sdk 0.2.182 / claude code 2.1.325 docs",
     "re-read 2026-11-17 against claude-agent-sdk 0.2.183 / claude code 2.1.326 docs",
     "re-read 2026-11-21 against claude-agent-sdk 0.2.187 / claude code 2.1.330 docs",
+    "re-read 2026-11-28 against claude-agent-sdk 0.2.189 / claude code 2.1.332 docs",
 )
 
 
@@ -466,10 +467,10 @@ PRESENT = (  # awaits lanes B/C
     ("skills/eval-run/references/running-in-ci.md", ("2.1.317",)),
     ("skills/eval-simulation/references/fault-injection.md", ("on_failure",)),
     ("skills/agent-sdk/references/environment.md", ("0.2.178", "2.1.318")),
-    ("skills/agent-sdk/SKILL.md", ("0.2.187",)),  # follows the pin
+    ("skills/agent-sdk/SKILL.md", ("0.2.189",)),  # follows the pin (0.2.189 from 2026-11-28)
     # the article count and the cookbooks head move each sync: 25 and 785d7a0 here;
     # 29 and ce8b262 from 2026-11-05, checked in `test_sync_2026_11_05.py`
-    ("README.md", ("documentation read at claude code 2.1.330",)),
+    ("README.md", ("documentation read at claude code 2.1.332",)),  # moved 2026-11-28
     ("THIRD_PARTY_NOTICES.md",
      ("3be907edb9c86269d30d1427a77937dd788d6419", "26382c08758260c9f5deb2019d8fe851f89fa9ae")),
 )
@@ -557,7 +558,7 @@ LANE_PRESENT = (
       "a hook changed this call's input after auto mode reviewed it",
       # "the hooks page read 2026-11-04 still says" until the 2026-11-05 re-read
       'still says "if more than 12 of them are prompt or agent hooks, 12 of those run at once"',
-      "the pinned 0.2.187 (bundled cli 2.1.330) has all of this")),  # follows the pin (2026-11-21)
+      "the pinned 0.2.189 (bundled cli 2.1.332) has all of this")),  # follows the pin (2026-11-28)
     ("skills/agent-harness/references/permission-model.md",
      ("can stop the turn after ten responses in a row with no verdict",
       "on `permissionrequest` that block counts only if the failure lands before `can_use_tool` answers")),

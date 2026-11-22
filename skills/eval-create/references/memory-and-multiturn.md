@@ -134,3 +134,4 @@ https://www.anthropic.com/research/building-strong-safety-evaluations ("Building
 evaluations", 2026-11-13, one bad turn fails the conversation; no Agent SDK mention).
 Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
 Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

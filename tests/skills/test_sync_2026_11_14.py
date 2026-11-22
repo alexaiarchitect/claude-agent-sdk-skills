@@ -66,12 +66,13 @@ def _load(relative: str, name: str):
 # -- 1. pins and version ----------------------------------------------------------
 
 def test_the_pins_moved_to_0_2_182_and_2_1_325():
+    # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     # 0.2.182 / 2.1.325 at this sync; the pins only move forward (0.2.183 / 2.1.326 from 2026-11-17, 0.2.187 / 2.1.330 from 2026-11-21).
     import agent_sdk_skills as plugin
-    assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.187", "2.1.330")
-    assert plugin.DOCS_READ_AT_CLI == "2.1.330"
+    assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.189", "2.1.332")
+    assert plugin.DOCS_READ_AT_CLI == "2.1.332"
     assert plugin.SDK_MIN_SUPPORTED == "0.2.140", "the minimum does not move with the pin"
-    assert 'DOCS_READ_AT_CLI = "2.1.330"' in read("runner/agent_sdk_evals/__init__.py")
+    assert 'DOCS_READ_AT_CLI = "2.1.332"' in read("runner/agent_sdk_evals/__init__.py")
 
 
 def test_the_docs_re_read_is_dated_next_to_the_constant():
@@ -263,8 +264,9 @@ def test_the_2_1_325_fixture_holds_the_revoked_key_result_shape():
 
 
 def test_the_fixture_is_registered_and_the_capture_comment_counts_it():
+    # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     readme = flat(read("tests/fixtures/README.md"))
-    assert "`traces/init_2_1_325.*`" in readme and "11, 13, 14, 15, 19, 20 and 22 `capabilities`" in readme
+    assert "`traces/init_2_1_325.*`" in readme and "11, 13, 14, 15, 19, 20, 22 and 23 `capabilities`" in readme
     assert "**`traces/init_2_1_325.script.jsonl`**" in readme
     assert "19 on 2.1.325" in flat(read("runner/agent_sdk_evals/capture.py"))
     assert "init_2_1_325" in read("tests/runner/test_runner_capture.py")

@@ -30,7 +30,8 @@ Consequences, all of which shape the deployment:
   | working-directory artefacts | the session's `cwd` |
 
   A `SessionStore` adapter mirrors **transcripts only** — not memory files, not
-  artefacts. Those need a volume or an object-store sync.
+  artefacts. Those need a volume or an object-store sync. On a multi-tenant host give each
+  tenant its own store location, for example its own key prefix in the adapter (`hosting`, 2026-11-28).
 - **the agent does not listen on the network.** Your application exposes the
   port and calls the SDK internally.
 
@@ -91,14 +92,16 @@ and the SDK mechanics that implement them are in the docs.
   that, so a re-run is idempotent. Give the agent scoped, read-only credentials kept out of the
   sandbox (the article uses a vault; in the SDK, a host proxy that injects them) and cap each run's
   spend: the article's cap pauses a Managed Agents run, while `max_budget_usd` **ends** an SDK run
-  with `error_max_budget_usd` (`cost-controls.md`).
+  with `error_max_budget_usd` (`cost-controls.md`). For a webhook- or timer-driven agent that never
+  stops, Anthropic's always-on guide (Hu, 2026-11-13) routes every trigger into an inbox a run drains,
+  with timers writing inbox events instead of starting runs (`../../agent-design/references/long-running-harness.md`).
 
 ## Provisioning
 
 | Concern | Starting point |
 |---|---|
 | Runtime | Python 3.10+; both SDKs bundle a native Claude Code binary, so no separate Node.js is needed for the spawned CLI |
-| Resources | **1 GiB RAM, 5 GiB disk, 1 CPU per agent** — a floor for a freshly started instance, not a ceiling. Memory grows with session length and tool activity |
+| Resources | **1 GiB RAM, 5 GiB disk, 1 CPU per agent** — a floor for a freshly started instance, not a ceiling. Memory grows with session length and tool activity (2.1.332 trimmed start-up memory for `-p` and SDK sessions) |
 | Scaling | `agents per host = (host RAM − overhead) / per-session RAM ceiling`. Measure the ceiling by running a representative session to your target length and recording peak RSS |
 | Network out | HTTPS to `api.anthropic.com`, or your provider's regional endpoint; plus whatever your MCP servers need. In production, route it through an egress proxy that allowlists domains, injects credentials and logs |
 | Network in | an HTTP or WebSocket port on your application, behind a gateway that authenticates. The agent should receive pre-authenticated requests and never validate user tokens itself |
@@ -135,7 +138,12 @@ SDK session on a third-party provider, or with telemetry or feature flags off, e
 closed with a question still open** rather than carrying on unanswered (2.1.328); `claude -p` on Agent
 Platform honours a `fastMode` setting when `ANTHROPIC_MODEL` or a settings file supplies the model,
 and bills it (2.1.330); `attributionProject` names a billing group for apps gateways that tag one
-(2.1.327). The 2.1.330 bundled with the pinned 0.2.187 carries all of it.
+(2.1.327). **2.1.331–2.1.332:** Code Mode reaches terminal sessions on Bedrock, Agent Platform, Foundry and Claude Platform
+on AWS; a terminal or VS Code session switched to Sonnet 5 or 5.5 on Mantle, Agent Platform or Foundry now begins in auto
+mode when no mode is set (`disableAutoMode: "disable"` stops it); the `sonnet`/`opus` aliases moved per provider
+(`../../agent-review/references/model-policy.md`); Bedrock subagents fall back to the model's own profile; a resumed
+conversation on a third-party provider no longer drops its last messages after a crash; `awsCredentialExport` gives up after
+10 minutes. The 2.1.332 bundled with the pinned 0.2.189 carries all of it.
 
 **Claude Models on Google Cloud (Anthropic managed)** — a new provider page, read 2026-11-17 — is the Claude API run by
 Anthropic and reached through your Google Cloud project, distinct from Google Cloud's Agent Platform. It needs Claude Code
@@ -187,8 +195,8 @@ rather than a few long-lived ones. Its system is internal; the lessons are what 
   organization managed in the **Enterprise Admin Console** can be signed in with `claude auth login`,
   which applies the organization's settings and its cloud provider or gateway; managed
   `enforceAnthropicSignIn` (2.1.329) requires a claude.ai or Admin Console sign-in
-  (`secure-deployment.md`). `claude -p` JSON carries `credential_expires_at` (2.1.318). Another reason a
-  hosted agent runs on an API key.
+  (`secure-deployment.md`). `claude -p` JSON carries `credential_expires_at` (2.1.318), and from 2.1.332
+  `claude auth login` exits 1 when it can't save the login. Another reason a hosted agent runs on an API key.
 - `SessionStore` mirror writes are best-effort: when a batch cannot be
   delivered the SDK drops it, emits a `{"type": "system", "subtype":
   "mirror_error"}` message and continues. Alert on those if durability matters.
@@ -206,12 +214,14 @@ patterns, provisioning, resources, network, scaling, cost, known limitations),
 <https://code.claude.com/docs/en/agent-sdk/sessions>, <https://code.claude.com/docs/en/agent-sdk/quickstart> (the install note
 about the bundled binary), <https://code.claude.com/docs/en/agent-sdk/python#bash> (the background-command limit),
 <https://code.claude.com/docs/en/permission-modes>, <https://platform.claude.com/docs/en/about-claude/models/overview>
-(cache-read percentages); `claude-agent-sdk` 0.2.187 `_internal/transport/subprocess_cli.py:237-264` (CLI discovery),
+(cache-read percentages); `claude-agent-sdk` 0.2.189 `_internal/transport/subprocess_cli.py:237-264` (CLI discovery),
 `types.py:2555` (`cwd`), `:2866` (`session_store`), `:2515` (`max_budget_usd`), `:2484` (`permission_mode`);
 <https://code.claude.com/docs/en/claude-models-on-google-cloud-anthropic-managed> (read 2026-11-17),
 <https://code.claude.com/docs/en/model-config> (that provider's defaults), the `settings-reference` page (`allowedProviders`);
 <https://code.claude.com/docs/en/env-vars> (`CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST`),
-<https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.300–2.1.330 as dated above);
+<https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.300–2.1.332 as dated above);
+<https://code.claude.com/docs/en/agent-sdk/hosting> ("Hosting the Agent SDK", 2026-11-28, per-tenant `SessionStore` storage);
+<https://claude.com/resources/articles/building-always-on-agents> ("Building always-on agents", 2026-11-13, the inbox pattern);
 <https://code.claude.com/docs/en/authentication> ("Authentication", 2026-11-21, `Sign-in ends`, the `-p` warning, Enterprise
 Admin Console sign-in), <https://code.claude.com/docs/en/settings-reference> ("All settings", 2026-11-21,
 `enforceAnthropicSignIn`); <https://www.anthropic.com/research/managed-agents> ("Scaling Managed Agents with stable interfaces",
@@ -231,4 +241,4 @@ predictions, a small injected top layer, consolidation; Managed Agents experimen
 disposable VM per task, network levels, a hostname-logging egress proxy). The $0.20/Mtok cache-read price of the bundled CLI
 2.1.294 was measured by this plugin on 2026-10-11, the $0.10/Mtok of 2.1.301 on 2026-10-17 and of 2.1.310 on 2026-10-24.
 <https://platform.claude.com/docs/en/release-notes/overview> (2026-11-12: self-hosted Managed Agents, Dreams on Fable 5.2).
-Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

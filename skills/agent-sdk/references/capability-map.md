@@ -52,7 +52,8 @@ Claude Code **2.1.289** and **2.1.293**, so treat **2.1.293** as the floor for
 running `plugin eval`; from **2.1.299** a run that ends on an API error scores 0
 without grading and makes the suite exit 1, and `--disallow-tools` keeps named
 built-in tools (such as `Agent`) out of every case. The `disallowed_tools` case
-field from the same release is changelog-only and untested here.
+field from the same release is documented since 2026-11-28 (a `prompt.md` list
+combines with `case.yaml`'s) and untested here.
 
 ## A plugin class these skills do not cover
 
@@ -106,8 +107,9 @@ default and the 2.1.289/2.1.293 fixes),
 precedence), <https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md>
 (2.1.299: API-error scoring, `--disallow-tools`). Re-read 2026-10-11 against
 claude-agent-sdk 0.2.165 / Claude Code 2.1.296 docs; re-read 2026-10-24 against
-claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs. The fourteenth skill, `agent-design`, added in plugin 0.2.0; its `memory-design.md` reference in plugin 0.2.4; plugin 0.2.5 adds Claude Fable 5.2 to the model policy and the `client_app` option to the option table. Plugin 0.2.6 documents matching results to prompts by `user_message_uuid` (SDK 0.2.183) and stamps every runner prompt with a uuid. Plugin 0.2.7 follows SDK 0.2.187 (the 0.2.184 `PermissionUpdate` fix) and its runner's `.result.json` `result` block carries `user_message_uuid`/`user_message_uuids` when present.
+claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs. The fourteenth skill, `agent-design`, added in plugin 0.2.0; its `memory-design.md` reference in plugin 0.2.4; plugin 0.2.5 adds Claude Fable 5.2 to the model policy and the `client_app` option to the option table. Plugin 0.2.6 documents matching results to prompts by `user_message_uuid` (SDK 0.2.183) and stamps every runner prompt with a uuid. Plugin 0.2.7 follows SDK 0.2.187 (the 0.2.184 `PermissionUpdate` fix) and its runner's `.result.json` `result` block carries `user_message_uuid`/`user_message_uuids` when present. Plugin 0.2.8 follows SDK 0.2.189 (0.2.188 and 0.2.189 only bump the bundled CLI to 2.1.331 and 2.1.332) and documents the `PreSkillShellCommand` hook and skills from MCP servers as Claude Code-only.
 Re-read 2026-11-08 against claude-agent-sdk 0.2.179 / Claude Code 2.1.319 docs.
 Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
 Re-read 2026-11-17 against claude-agent-sdk 0.2.183 / Claude Code 2.1.326 docs.
 Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

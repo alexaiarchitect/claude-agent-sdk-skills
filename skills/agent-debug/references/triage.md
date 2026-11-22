@@ -41,6 +41,7 @@ measure of success is pass@1 going up, not one green run.
 | a tool result was an error and the agent kept going as if it were not | prompt + tool | say what to do on error; make errors unmistakable (`is_error`) |
 | the same call repeated, or A-B-A-B | prompt, `max_turns` | tell the agent when to stop; cap turns; return progress in tool results |
 | no tool call and no answer (stall) | options or permissions | a denied permission the agent could not see; `permission_mode`, `allowed_tools`; check `permission_denials` in the result |
+| a `system`/`permission_denied` event and a tool result saying `you haven't granted it yet`, in a `-p`/SDK run with no `can_use_tool` | options | nobody could answer, so the call was denied (measured 2.1.332): pre-approve it, pass `can_use_tool`, or use `dontAsk`; see "Denied with nobody to ask" in `failure-shapes.md` |
 | an unknown tool name | MCP wiring | the server name in `mcp_servers` versus the `mcp__server__tool` the prompt mentions; a mock named differently |
 | ended by `max_turns` or `max_budget_usd` | budget or a loop | raise the cap only after ruling out a loop |
 | `NOT_EVALUATED` with a `rejected` rate limit or 429 | quota | wait for `resets_at`; nothing to fix in the agent |
@@ -52,6 +53,7 @@ measure of success is pass@1 going up, not one green run.
 | `CLIJSONDecodeError … exceeded maximum buffer size`, `Prompt stream failed; closing stdin`, or an image the model says it could not process | harness (transport) | raise `max_buffer_size`, fix the prompt generator, give each image block a `source`; see "transport stops" in `failure-shapes.md` |
 | a message Claude Code printed: `returned updatedInput that…`, `Classifier unavailable`, `Warning: this sign-in`, `…not supported in restricted mode`, a timeout naming a variable | the layer the message names | see "messages Claude Code prints" in `failure-shapes.md` (errors page, 2026-11-21) |
 | a `-p` run that exits 1 on a full disk, or ends up to 30 s after its result | harness (CLI 2.1.330 / 2.1.328) | free the disk; treat the late exit as plugin fetching, not a hang |
+| another turn after the result (a task notification started it), or a retry loop that stops on a spend limit | harness / quota | find results by type and uuid; the watchdog stops on spend limits and `CLAUDE_CODE_MAX_RETRIES` caps at 15 (docs 2026-11-28) |
 
 ## Step 4 — close the loop
 
@@ -69,5 +71,6 @@ per `https://code.claude.com/docs/en/agent-sdk/agent-loop`; the three hand-read
 shapes per `failure-shapes.md`. Re-read 2026-11-04 against claude-agent-sdk
 0.2.178 / Claude Code 2.1.318 docs. The two transport rows per
 `https://code.claude.com/docs/en/agent-sdk/troubleshooting` (read 2026-11-17).
-<https://code.claude.com/docs/en/errors> ("Error reference", 2026-11-21, the message rows).
-Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
+<https://code.claude.com/docs/en/errors> ("Error reference", 2026-11-28, the message rows, retry cap and watchdog),
+<https://code.claude.com/docs/en/headless> (2026-11-28, a turn after a result); the default-mode denial measured 2026-11-28.
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

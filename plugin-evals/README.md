@@ -39,13 +39,20 @@ cases were not re-run. The `plugin-evals` page now has "Shell grants refused on 
 shell-granting case is refused with `A shell tool (Bash or PowerShell) was granted but this machine cannot
 confine it`, a `sandbox` key in the machine's managed settings can be the cause (the full message ends with
 the key; read it in the summary's `NOTES` column or the run's `error` under `--json`) — ask the
-administrator, or drop the shell grant from that run. The changelog also names a `disallowed_tools` case field; it is not in
-the plugin-evals docs yet and no case here uses it until a local run has
-accepted it. On 2026-11-21 the local `claude` is **2.1.330** (npm `latest`, published 2026-11-20; the build
+administrator, or drop the shell grant from that run. The changelog also named a `disallowed_tools` case field, which
+the plugin-evals docs then lacked. On 2026-11-21 the local `claude` is **2.1.330** (npm `latest`, published 2026-11-20; the build
 claude-agent-sdk 0.2.187 bundles); cases not re-run. 2.1.327 changed one thing here: `claude plugin eval` now keeps its
 own deny rules even when the plugin under test ships a permission hook, and flags the calls that hook let through (so, by our reading, a
 case's `--disallow-tools` holds against a plugin's `PermissionRequest`/`PreToolUse` hook; changelog). The
 `plugin-evals` page changed only the wording of the sandbox-refusal error (2026-11-21).
+
+On 2026-11-28 the local `claude` is **2.1.332** (npm `latest`, published 2026-11-24; the build claude-agent-sdk 0.2.189
+bundles); nothing in 2.1.331–2.1.332 changes `plugin eval`, and cases were not re-run. The `plugin-evals` page (read
+2026-11-28) now documents what 2.1.299 shipped: `--disallow-tools <tools...>` for every case and a per-case
+`disallowed_tools` (exact built-in names), where a `prompt.md` list and a `case.yaml` list **combine** instead of the
+frontmatter winning. It also says `allowed_tools` pre-approves the read-only tools a case lists, that leaving `Agent`
+out of `allowed_tools` doesn't stop Claude calling it (name it in `disallowed_tools`), and that `Read(//data/**)` grants
+reads under another path. No case here uses `disallowed_tools` yet.
 
 **Run from a folder whose ancestors can all be examined (measured 2026-10-24).**
 On 2.1.310 `--scaffold` stats every ancestor of the suite first and refuses the

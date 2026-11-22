@@ -46,7 +46,7 @@ adversarial request (cancel someone else's copy) and a genuine regression
 | `sessions/one_turn.jsonl` | A real `claude -p` session file, scrubbed. The shape `load_session` must survive, and it has no cost line. |
 | `traces/max_turns_one.trace.jsonl` | One tool call under `max_turns=1`: `subtype: "error_max_turns"`, `stop_reason: "tool_use"`, `is_error: true`, `num_turns: 2`, no final text. Reports must name the "+1" sizing rule. |
 | `traces/refusal_success.trace.jsonl` | A refusal: `subtype: "success"` with `is_error: true` and `stop_reason: "refusal"`, whose text names a quota. Reports must call it a refusal, never an API error or a usage-limit hit. |
-| `traces/init_2_1_301.*`, `traces/init_2_1_310.*`, `traces/init_2_1_316.*`, `traces/init_2_1_319.*`, `traces/init_2_1_325.*`, `traces/init_2_1_326.*`, `traces/init_2_1_330.*` | A measured `init` per bundled CLI (11, 13, 14, 15, 19, 20 and 22 `capabilities`), as the stub replays it (`.script.jsonl`) and as `Capture` writes it (`.trace.jsonl`). The 2.1.325 run ended in an authentication failure, so it also holds the revoked-key result shape; the 2.1.326 and 2.1.330 runs sent a uuid-stamped prompt, so their traces show the runner 0.2.6 `uuid` on the `user` event and the echoed `user_message_uuid(s)` on the result. |
+| `traces/init_2_1_301.*`, `traces/init_2_1_310.*`, `traces/init_2_1_316.*`, `traces/init_2_1_319.*`, `traces/init_2_1_325.*`, `traces/init_2_1_326.*`, `traces/init_2_1_330.*`, `traces/init_2_1_332.*` | A measured `init` per bundled CLI (11, 13, 14, 15, 19, 20, 22 and 23 `capabilities`), as the stub replays it (`.script.jsonl`) and as `Capture` writes it (`.trace.jsonl`). The 2.1.325 run ended in an authentication failure, so it also holds the revoked-key result shape; the 2.1.326, 2.1.330 and 2.1.332 runs sent a uuid-stamped prompt, so their traces show the runner 0.2.6 `uuid` on the `user` event and the echoed `user_message_uuid(s)` on the result. |
 | `sessions/escaped_chars.jsonl` | Two hand-written lines whose assistant text holds `\u0007`, `\u200b`, `\u007f` and `\u0085` escapes, the way Claude Code 2.1.311+ writes DEL, C1 and format characters. `load_session` must decode and keep them. |
 | `sessions/sdk_parallel_tools.jsonl` | One response that ran three tools in parallel: the transcript forks, and `load_session` must still emit every call, then every result, then the continuation. |
 | `sessions/sdk_with_tool.jsonl` | A real `entrypoint: "sdk-py"` session with three tool calls, scrubbed. It carries the `cost-state` and `system`/`stop_hook_summary` lines, which is what makes an imported cost testable. |
@@ -209,6 +209,23 @@ test regenerates it. Scrubbed as for 2.1.326 (cwd and `original_cwd`
 `0000000000004000a000000000000330`, message id `msg_scrubbed_0330`, socket
 `/tmp/cc-socks/0.sock`); the trace clock is one tick per second from
 2026-11-21T12:00:00Z.
+
+**`traces/init_2_1_332.script.jsonl`** and **`traces/init_2_1_332.trace.jsonl`**
+come from one live `ClaudeSDKClient` run on 2026-11-28 (SDK 0.2.189, bundled CLI
+2.1.332, the same options and prompt as the 2.1.330 run, an API key;
+`.dev/measured/2026-11-28/live/uuid-echo-2.1.332.jsonl`, $0.0020). Three messages:
+the `init` (`permissionMode: "default"`, **23 `capabilities`** — the 22 of 2.1.330
+plus `mcp_call_soft_error_result_v1`, recorded, never required; one more undeclared
+key, `sandbox_enabled: false`, observed and not copied; `WebFetch` is gone from the
+tool list and `McpTaskCheck` is new, because the built-in `web-fetch` subagent now
+reads pages), the reply "ready" and a `success` result, both carrying
+`user_message_uuid` and `user_message_uuids` equal to the sent uuid. The trace is
+what the 0.2.7 `Capture` writes from a `user_turn` with that uuid followed by the
+script, and a test regenerates it. Scrubbed as for 2.1.330 (cwd and `original_cwd`
+`/tmp/eval/run-1`, session id `…555555555332`, uuids `…332`-`334`, sent uuid
+`0000000000004000a000000000000332`, message id `msg_scrubbed_0332`, socket
+`/tmp/cc-socks/0.sock`); the trace clock is one tick per second from
+2026-11-28T12:00:00Z.
 
 **`traces/refusal_success.trace.jsonl`** is the `happy` trace cut down to
 `init`, the user turn, the reply and the result, with the result rewritten to the

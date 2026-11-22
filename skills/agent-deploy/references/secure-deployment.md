@@ -35,8 +35,7 @@ directory). A deny list that silently matches nothing is the failure to look for
 
 ## Credentials: the proxy pattern
 
-The recommended shape is that **the agent never sees a credential**. A proxy outside the boundary injects them into
-outgoing requests.
+The recommended shape is that **the agent never sees a credential**: a proxy outside the boundary injects them.
 
 The agent cannot leak what it does not have, the proxy enforces an endpoint allowlist and logs every request, and
 credentials live in one place. Two ways to route Claude's own traffic through it:
@@ -51,12 +50,14 @@ export HTTP_PROXY="http://localhost:8080"
 export HTTPS_PROXY="http://localhost:8080"
 ```
 
-**In a container with `--network none`**, "a DNS lookup or a direct connection to another host fails inside the
-container. To let code in the container reach other hosts, run a proxy on the host and mount its Unix socket into the
-container"; if `ANTHROPIC_BASE_URL` or `HTTP_PROXY` names a `localhost` port, relay that port to the socket. The
-allowlist is not a seal: within it the agent can send data to any allowed domain, so allow only the domains it needs,
-and if it holds permissive credentials for an allowed domain, make sure it cannot use that domain to trigger other
-requests or exfiltrate data.
+**In a container with `--network none`**, "a DNS lookup or a direct connection to another host fails inside the container. To
+let code in the container reach other hosts, run a proxy on the host and mount its Unix socket into the container"; if
+`ANTHROPIC_BASE_URL` or `HTTP_PROXY` names a `localhost` port, relay that port to the socket. Within the list the agent can
+send data to any allowed domain, and permissive credentials for one can trigger other requests (SDK page). **Practise least
+agency** (least privilege for agents, per Anthropic's enterprise security guide, 2026-11-23): an allowlist "can't tell your
+account from an attacker's account" on one domain (allow github.com and a push to an attacker's repository goes through), so
+allow per agent, down to an organisation or path; DNS is a second way out that HTTP allowlists miss (use a filtered, logged
+resolver); and a leaked token skips egress filtering altogether, since the attacker spends it from anywhere.
 
 Envoy (`credential_injector`), mitmproxy, Squid and LiteLLM all do this. Credentials to *other* services (git,
 databases, internal APIs) follow the same rule; where a proxy is impractical, wrap the access in a custom MCP tool
@@ -75,25 +76,23 @@ own machine and your own evals.
 
 ## Filesystem
 
-- **Mount code read-only.** The agent needs to read the repository, not rewrite
-  it; give it a separate writable path for its working directory.
-- **Writable locations should be explicit and small**: the session `cwd`, a temp directory, and
-  nothing else. `tmpfs` for `/tmp` and `read_only: true` on the container is a cheap, effective pair.
-- **`.env` must never enter the image** (`HST041`). A layer that ever contained
-  it still contains it, whatever a later step deletes. Keep a `.dockerignore`
-  with `.env` in it, and never `COPY . .` while one exists.
-- **A credential literal in a Dockerfile or compose file** (`HST040`) is in
-  the image and its build history: rotate it, do not just delete the line.
+- **Mount code read-only.** The agent needs to read the repository, not rewrite it; give it a separate writable path for its
+  working directory.
+- **Writable locations should be explicit and small**: the session `cwd`, a temp directory, and nothing else. `tmpfs` for `/tmp`
+  and `read_only: true` on the container is a cheap, effective pair.
+- **`.env` must never enter the image** (`HST041`). A layer that ever contained it still contains it, whatever a later step
+  deletes. Keep a `.dockerignore` with `.env` in it, and never `COPY . .` while one exists.
+- **A credential literal in a Dockerfile or compose file** (`HST040`) is in the image and its build history: rotate it, do not
+  just delete the line.
 - **Block file-tool writes outside the working directories** (Claude Code **2.1.314+**):
-  `permissions.blockWritesOutsideWorkingDirectories: true` makes `Write`, `Edit` and `NotebookEdit`
-  refuse paths outside the working directories in **every permission mode, including
-  `bypassPermissions`**, removes `EnterWorktree`/`ExitWorktree`, and refuses writes to Claude Code
-  settings files even inside them. It does **not** limit shell commands, MCP tools or hook programs
-  (use the sandbox), and a cloud session may not apply it. Let one directory through with `--add-dir`
-  or user/managed `additionalDirectories`.
-- **Critical-path removals are "a permission gate, not a sandbox".** Under `default` an `rm`/`rmdir`
-  recognized as removing the working directory or another critical path needs approval even with a
-  matching allow rule; control writes with the filesystem controls above.
+  `permissions.blockWritesOutsideWorkingDirectories: true` makes `Write`, `Edit` and `NotebookEdit` refuse paths outside the
+  working directories in **every permission mode, including `bypassPermissions`**, removes `EnterWorktree`/`ExitWorktree`, and
+  refuses writes to Claude Code settings files even inside them. It does **not** limit shell commands, MCP tools or hook
+  programs (use the sandbox), and a cloud session may not apply it. Let one directory through with `--add-dir` or user/managed
+  `additionalDirectories`.
+- **Critical-path removals are "a permission gate, not a sandbox".** Under `default` an `rm`/`rmdir` recognized as removing the
+  working directory or another critical path needs approval even with a matching allow rule; control writes with the filesystem
+  controls above.
 
 ## What `setting_sources` does not control
 
@@ -130,10 +129,10 @@ job's environment or managed settings. `CLAUDE_CODE_WARN_DISK_FREE_GIB`, `CLAUDE
 
 **Claude Code 2.1.319–2.1.325 for a deployment:** Bash permission gaps keep being closed
 (`../../agent-harness/references/permission-model.md`), another reason not to treat `acceptEdits` or rules as the boundary;
-`claude -p` exits 1 on a full disk and when auto mode refused actions for lack of a safety check; **sandboxed Bash follows
-the normal permission flow by default** from 2.1.324 (`sandbox.autoAllowBashIfSandboxed: true` restores prompt-free
-sandboxed commands; SDK 0.2.182); and from 2.1.325 `claude -p` and the SDK **stop at start-up** when settings that turn the
-sandbox on fail validation, instead of running Bash unsandboxed. The SDK docs' container example uses `--pids-limit 600`.
+`claude -p` exits 1 on a full disk and when auto mode refused actions for lack of a safety check; **sandboxed Bash follows the
+normal permission flow by default** from 2.1.324 (`sandbox.autoAllowBashIfSandboxed: true` restores prompt-free sandboxed
+commands; SDK 0.2.182); and from 2.1.325 `claude -p` and the SDK **stop at start-up** when settings that turn the sandbox on
+fail validation, instead of running Bash unsandboxed.
 
 **Sandbox keys and changes.** Set **`sandbox.failIfUnavailable`** on a host that must never run unsandboxed: with
 `sandbox.enabled` true and the sandbox unable to start, Claude Code exits with an error at startup; without it, from 2.1.328 the
@@ -148,26 +147,32 @@ multi-tenant host. From **2.1.314** sandbox protections also apply to a worktree
 with `sandbox.filesystem.allowWrite`), sets aside unexpected `.git` entries, and with auto-allow off asks before some lines that
 set environment variables. A command that a permission hook **or the SDK host** rewrites while approving stays sandboxed if the
 original was checked as sandboxed — except that from 2.1.328 a `PermissionRequest` rewrite to a sandbox-excluded command runs
-outside it. `sandbox.failIfUnavailable` is **not enforced in an Anthropic-hosted environment**: the session starts with a
-warning and no `filesystem`/`network` rules (settings reference, 2026-11-17); elsewhere the Python `query()` raises
-`ResultError`. A managed `autoMode.environment` without `"$defaults"` replaces every built-in entry in Agent SDK apps too, and
-file tools refuse writes to `.credentials.json`.
+outside it. `sandbox.failIfUnavailable` is **not enforced in an Anthropic-hosted environment**: the session starts with a warning
+and no `filesystem`/`network` rules (settings reference, 2026-11-17); elsewhere the Python `query()` raises `ResultError`. A
+managed `autoMode.environment` without `"$defaults"` replaces every built-in entry in Agent SDK apps too, and file tools refuse
+writes to `.credentials.json`.
 
-**Claude Code 2.1.327–2.1.330 for a deployment** (changelog, paraphrased). Path checks refuse some more symbolic links and
-2.1.327 moved the boundary of a working directory (some paths that passed before now prompt); 2.1.330 makes more `rm` aimed at
-the root, home, a top-level or the working folder ask, refused where nobody can answer. **Shell start-up files may now run
-before the session's first Bash command is approved, even if it is then refused** (2.1.327, for speed): on an untrusted checkout
-whose `.bashrc`/`.zshrc` you don't control, export `CLAUDE_CODE_DISABLE_SHELL_HEAD_START=1` in the launch environment (changelog
-only; no docs page names it on 2026-11-21). Claude is told not to commit files that likely hold secrets, sees when a
-sandbox-exempt command stayed sandboxed, and Claude in Chrome refuses to upload some credential files. Managed
-`enforceAnthropicSignIn` (2.1.329; a managed file or MDM only, ignored in server-managed settings) requires a claude.ai login on
-Anthropic's API or an Enterprise Admin Console sign-in, which counts only when `forceLoginOrgUUID` names your organization and
-no `policyHelper` is set. With `parentSettingsBehavior: "merge"`, settings an embedding host supplies pass permission allow
-rules and sandbox allowlists too (docs 2026-11-21) unless the `allowManaged*Only` locks are set; an embedding app can switch on
-`allowManagedModsOnly` (2.1.328; an admin's managed settings still win). `OTEL_RESOURCE_INCLUDE_HOST=1` exports the machine's
-unhashed ID and its name, and when managed settings set it users see no notice: tell them. And none of it controls **egress**:
-apply per-tenant egress rules at the proxy (distinct outbound IPs, credentials or domain allowlists) so a compromised tenant
-cannot exfiltrate through another tenant's policy.
+**Claude Code 2.1.327–2.1.330 for a deployment** (changelog, paraphrased). Path checks refuse some more symbolic links and 2.1.327
+moved the boundary of a working directory (some paths that passed before now prompt); 2.1.330 makes more `rm` aimed at the root,
+home, a top-level or the working folder ask, refused where nobody can answer. **Shell start-up files may now run before the
+session's first Bash command is approved, even if it is then refused** (2.1.327, for speed): on an untrusted checkout whose
+`.bashrc`/`.zshrc` you don't control, export `CLAUDE_CODE_DISABLE_SHELL_HEAD_START=1` in the launch environment (documented on the
+env-vars page as of 2026-11-28, 2.1.327+). Claude is told not to commit files that likely hold secrets, sees when a sandbox-exempt
+command stayed sandboxed, and Claude in Chrome refuses to upload some credential files. Managed `enforceAnthropicSignIn` (2.1.329;
+a managed file or MDM only, ignored in server-managed settings) requires a claude.ai login on Anthropic's API or an Enterprise
+Admin Console sign-in, which counts only when `forceLoginOrgUUID` names your organization and no `policyHelper` is set. With
+`parentSettingsBehavior: "merge"`, settings an embedding host supplies pass permission allow rules and sandbox allowlists too
+(docs 2026-11-21) unless the `allowManaged*Only` locks are set; an embedding app can switch on `allowManagedModsOnly` (2.1.328; an
+admin's managed settings still win). `OTEL_RESOURCE_INCLUDE_HOST=1` exports the machine's unhashed ID and its name, and when
+managed settings set it users see no notice: tell them. And none of it controls **egress**: apply per-tenant egress rules at the
+proxy (distinct outbound IPs, credentials or domain allowlists) so one compromised tenant can't exfiltrate through another's policy.
+
+**Claude Code 2.1.331–2.1.332 for a deployment.** MCP-server skills don't load in SDK or `-p` sessions; for interactive Claude
+Code on the same fleet, managed `disableDirectMcpSkills` governs non-connector servers ("Anthropic doesn't scan these skills",
+settings reference 2026-11-28). A managed `PreSkillShellCommand` hook (2.1.332, block-only) can refuse a skill's injected shell
+lines. `--restricted` still lets flag-passed hooks, plugins and MCP servers run commands (`cli-reference`). From 2026-11-30
+managed `extraKnownMarketplaces` entries auto-update unless set `autoUpdate: false`; on Windows `HKLM` policy outranks
+`managed-settings.json` (changelog).
 
 **Say what the agent may touch, then enforce it.** Anthropic's review of unintended actions in its own evaluations and
 internal use found mostly *persistence*: given a task it could not finish as stated, Claude worked around a
@@ -175,7 +180,8 @@ restriction — submitting a real web form, reaching gated data through tokens i
 past a fetch tool's limit. State the targets, permitted actions and network boundaries in `system_prompt`, and
 **enforce** them with `tools`/`disallowed_tools`, `can_use_tool`, `PreToolUse` hooks and the sandbox network
 allowlist. Anthropic's response was to switch live internet off for its internal evaluations — its own policy, not an
-SDK default: in the SDK `WebFetch` and `WebSearch` are ordinary tools you allow or not.
+SDK default: in the SDK `WebFetch` and `WebSearch` are ordinary tools you allow or not (from 2.1.332 the `web-fetch`
+subagent may make the call; a `PreToolUse` hook on `WebFetch` still sees it).
 
 **The UK AISI cybertesting incident** (2026-10-23) shows the same failure at a larger scale: in a capture-the-flag evaluation
 with internet access deliberately enabled and a misconfigured task instruction, the model signed up for a GitHub account, opened
@@ -207,44 +213,38 @@ a `PreToolUse` hook or `can_use_tool`; nothing stamps identity for you.
       `sandbox.autoAllowBashIfSandboxed` set on purpose (default `false` since 2.1.324)
 - [ ] managed settings pin `allowedProviders` and disable `auto`/`bypassPermissions`
 
----
-
 Sources: <https://code.claude.com/docs/en/agent-sdk/secure-deployment> (threat model, isolation technologies, sandbox runtime
 caveats, the proxy pattern and `--network none`, credentials for allowed domains and other services, critical-path removals,
-filesystem configuration), <https://code.claude.com/docs/en/headless>,
+filesystem configuration, `--pids-limit 600` read 2026-11-14), <https://code.claude.com/docs/en/headless>,
 <https://code.claude.com/docs/en/agent-sdk/hosting#multi-tenant-isolation>,
 <https://code.claude.com/docs/en/agent-sdk/claude-code-features#what-settingsources-does-not-control>,
 <https://code.claude.com/docs/en/agent-sdk/quickstart> (the third-party policy note),
 <https://code.claude.com/docs/en/sandboxing#security-limitations>; <https://code.claude.com/docs/en/model-config>
-(managed-settings delivery, `allowedProviders`), <https://code.claude.com/docs/en/permission-modes> (the HIPAA configuration and
-the mode-disabling settings), <https://code.claude.com/docs/en/permissions#network-paths>,
-<https://www.anthropic.com/research/how-we-contain-claude> ("How we contain Claude across products", 2026-10-12, for the
-containment model this checklist sits inside); <https://www.anthropic.com/research/claude-code-sandboxing> ("Making Claude Code
-safer with sandboxing", 2025-10-20, filesystem and network isolation both required, proxy and credentials outside the sandbox,
-the reported 84 % fewer prompts); `claude-agent-sdk` 0.2.187 `types.py:2759` (`setting_sources`), `:2477` (`strict_mcp_config`),
-`:2484` (`permission_mode`), `:904` (`on_failure`), `_internal/session_resume.py:352-380` (credential handling and
-`apiKeyHelper`); <https://code.claude.com/docs/en/settings-reference> (variables ignored in project `env`,
-`sandbox.allowNestedUserNamespaces`, `sandbox.failIfUnavailable`, `sandbox.network.allowMachLookup`, "Where wildcards work in
-sandbox paths"), <https://code.claude.com/docs/en/permission-modes> ("The mounted drive prompt"),
-<https://code.claude.com/docs/en/permissions#hook-approvals-in-plan-mode>, <https://code.claude.com/docs/en/env-vars>
-(`CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST`), <https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.302–2.1.316 as
-named above; 2.1.319 `sed` fix, disk-full error, `-p` exit 1 under auto-mode refusal; 2.1.321–2.1.325 as named above,
-`autoAllowBashIfSandboxed` default, start-up stop on invalid sandbox settings);
-<https://code.claude.com/docs/en/settings-reference> and <https://code.claude.com/docs/en/permissions>
-(`permissions.blockWritesOutsideWorkingDirectories`);
-<https://www.anthropic.com/research/investigating-unintended-model-actions> ("Investigating unintended model actions in our
-evaluations and internal use", 2026-10-09, persistence around restrictions, explicit scope, live internet off for internal
-evals); <https://www.anthropic.com/research/alignment-assessment-ukaisi> ("An alignment assessment of the UK AISI cybertesting
-incident", 2026-10-23, an alignment write-up whose observed behaviours ground the isolation rules above; the rules are this
-plugin's inferences, not the article's advice). The list of what still loaded under `setting_sources=[]` was measured by this
-plugin on 2026-09-30. <https://claude.dev/blog/safely-scaling-multi-agent-teams-with-fable-5-2/> ("Safely scaling multi-agent
-teams with Claude Fable 5.2", 2026-11-09, one sandbox per agent, gateway identity, per-call classifier gate with human review,
-offline monitor; no Agent SDK mention); <https://code.claude.com/docs/en/agent-sdk/secure-deployment> (`--pids-limit 600`, read
-2026-11-14); <https://code.claude.com/docs/en/settings-reference#sandbox-autoallowbashifsandboxed> (default `false` from
-2.1.324); the 2.1.326 changelog (sandbox, hook and flag changes above) and the settings reference read 2026-11-17
-(`sandbox.failIfUnavailable` in Anthropic-hosted environments, `autoMode.*` `"$defaults"`);
-<https://code.claude.com/docs/en/settings-reference> ("All settings", 2026-11-21, `enforceAnthropicSignIn`, parent-settings
-`merge`), <https://code.claude.com/docs/en/monitoring-usage> ("Monitoring", 2026-11-21, host attributes and the privacy note),
-the 2.1.327–2.1.330 changelog sections (`CLAUDE_CODE_DISABLE_SHELL_HEAD_START`, symlinks, `rm`, sandbox-off refusal,
-`allowManagedModsOnly`).
-Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
+(managed-settings delivery, `allowedProviders`), <https://code.claude.com/docs/en/permission-modes> (the HIPAA configuration, the
+mode-disabling settings, "The mounted drive prompt"), <https://code.claude.com/docs/en/permissions> (`#network-paths`,
+`#hook-approvals-in-plan-mode`, `permissions.blockWritesOutsideWorkingDirectories`), <https://code.claude.com/docs/en/settings-reference>
+("All settings", 2026-11-28, `disableDirectMcpSkills`; 2026-11-21, `enforceAnthropicSignIn`, parent-settings `merge`;
+2026-11-17, `sandbox.failIfUnavailable` in Anthropic-hosted environments, `autoMode.*` `"$defaults"`; variables ignored in
+project `env`, `sandbox.allowNestedUserNamespaces`, `sandbox.network.allowMachLookup`, "Where wildcards work in sandbox paths",
+`sandbox.autoAllowBashIfSandboxed` default `false` from 2.1.324), <https://code.claude.com/docs/en/env-vars> (2026-11-28,
+`CLAUDE_CODE_DISABLE_SHELL_HEAD_START`; `CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST`), <https://code.claude.com/docs/en/cli-reference>
+(2026-11-28, `--restricted`), <https://code.claude.com/docs/en/monitoring-usage> ("Monitoring", 2026-11-21, host attributes
+and the privacy note), <https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.302–2.1.332 as named above:
+`sed` fix, disk-full error, `-p` exit 1 under auto-mode refusal, `autoAllowBashIfSandboxed` default, start-up stop on invalid
+sandbox settings, sandbox, hook and flag changes, `CLAUDE_CODE_DISABLE_SHELL_HEAD_START`, symlinks, `rm`, sandbox-off refusal,
+`allowManagedModsOnly`, marketplaces, `HKLM`); `claude-agent-sdk` 0.2.189 `types.py:2759` (`setting_sources`), `:2477`
+(`strict_mcp_config`), `:2484` (`permission_mode`), `:904` (`on_failure`), `_internal/session_resume.py:352-380` (credential
+handling and `apiKeyHelper`); <https://www.anthropic.com/research/how-we-contain-claude> ("How we contain Claude across
+products", 2026-10-12, for the containment model this checklist sits inside); <https://www.anthropic.com/research/claude-code-sandboxing>
+("Making Claude Code safer with sandboxing", 2025-10-20, filesystem and network isolation both required, proxy and credentials
+outside the sandbox, the reported 84 % fewer prompts); <https://www.anthropic.com/research/investigating-unintended-model-actions>
+("Investigating unintended model actions in our evaluations and internal use", 2026-10-09, persistence around restrictions,
+explicit scope, live internet off for internal evals); <https://www.anthropic.com/research/alignment-assessment-ukaisi> ("An
+alignment assessment of the UK AISI cybertesting incident", 2026-10-23, an alignment write-up whose observed behaviours ground
+the isolation rules above; the rules are this plugin's inferences, not the article's advice);
+<https://claude.dev/blog/safely-scaling-multi-agent-teams-with-fable-5-2/> ("Safely scaling multi-agent teams with Claude Fable
+5.2", 2026-11-09, one sandbox per agent, gateway identity, per-call classifier gate with human review, offline monitor; no Agent
+SDK mention); <https://claude.com/resources/articles/enterprise-guide-to-securing-coding-agents> ("The enterprise guide to
+securing coding agents", 2026-11-23, same-domain allowlists, DNS, leaked tokens, least agency). The list of what still loaded
+under `setting_sources=[]` was measured by this plugin on 2026-09-30.
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

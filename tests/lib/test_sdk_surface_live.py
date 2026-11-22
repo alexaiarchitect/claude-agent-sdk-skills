@@ -47,7 +47,11 @@ capabilities. Re-run 2026-11-21 against 0.2.187 (bundled CLI 2.1.330) in
 (`8ed58af`), so `types.py` is 3,024 lines and every cited line from 143 on moved (map in
 `TYPES_PY_LINES`); 0.2.185-0.2.187 bumped only the bundled CLI; options (50), modes,
 events, union members, exports and the 21 `ResultMessage` fields unchanged; the 2.1.330
-`init` carries 22 capabilities. (History: the 2026-10-17 run against 0.2.168 / CLI
+`init` carries 22 capabilities. Re-run 2026-11-28 against 0.2.189 (bundled CLI 2.1.332) in
+`../tmp/venvs/casdk-venv-0.2.189`: 0.2.188 and 0.2.189 bumped only the bundled CLI
+(2.1.331, 2.1.332); `types.py` is byte-identical to 0.2.187 (3,024 lines, the line map is
+the identity), so every answer is unchanged; the 2.1.332 `init` carries 23 capabilities.
+(History: the 2026-10-17 run against 0.2.168 / CLI
 2.1.301 and the 2026-10-11 run against 0.2.165 / CLI 2.1.294 matched the checks
 that existed then.)
 """
@@ -73,11 +77,11 @@ from agent_sdk_skills import (
 
 #: The release and bundled CLI this sync measured. Literal on purpose: a pin
 #: moved without re-reading the wheel fails here, not just in the equality below.
-MEASURED_SDK = "0.2.187"
-MEASURED_CLI = "2.1.330"
+MEASURED_SDK = "0.2.189"
+MEASURED_CLI = "2.1.332"
 
-#: Where each symbol the plugin cites by line number sits in the 0.2.187 `types.py`
-#: (3024 lines; 0.2.184 rewrote `PermissionUpdate.to_dict()` and added docstrings,
+#: Where each symbol the plugin cites by line number sits in the 0.2.189 `types.py`
+#: (identical to 0.2.187's, re-checked 2026-11-28; 3024 lines; 0.2.184 rewrote `PermissionUpdate.to_dict()` and added docstrings,
 #: 38 lines against 0.2.183's 2986: up to 142 stay, 143-161 +2, 162-163 +5, 165-166
 #: +20, 167-168 +21, 186-187 +23, 191 +26, 197 +27, 198-266 +35, 267 on +38,
 #: re-measured 2026-11-21; 0.2.185-0.2.187 changed no line). Before that, the 0.2.183
@@ -276,7 +280,7 @@ def test_ignore_violations_maps_a_command_pattern_to_violation_substrings(surfac
 
 
 def test_system_init_data_declares_capabilities_and_fast_mode(surface):
-    """Declared, not counted: 22 capability strings on CLI 2.1.330 (20 on 2.1.326, 19 on 2.1.325, 15 on 2.1.319
+    """Declared, not counted: 23 capability strings on CLI 2.1.332, 22 on 2.1.330 (20 on 2.1.326, 19 on 2.1.325, 15 on 2.1.319
     and 2.1.321, 14 on 2.1.316
     and 2.1.318, 13 on 2.1.310, 11 on 2.1.301) is a CLI fact measured live, not something the wheel says.
     Neither are the `ultrathink_available` (2.1.316) and `ultrathink_typed_raises`
@@ -291,7 +295,8 @@ def test_system_init_data_declares_capabilities_and_fast_mode(surface):
 #: 0.2.177 (`Literal["continue", "block"] | None = None`, `types.py:904`); the
 #: bundled 2.1.318 honours it (measured 2026-11-04). The test was flipped then;
 #: 2.1.319 (0.2.179) the same (2026-11-08); 2.1.325 (0.2.182) the same (2026-11-14);
-#: 2.1.326 (0.2.183) the same (2026-11-17); 2.1.330 (0.2.187) the same (2026-11-21).
+#: 2.1.326 (0.2.183) the same (2026-11-17); 2.1.330 (0.2.187) the same (2026-11-21);
+#: 2.1.332 (0.2.189) the same (2026-11-28).
 HOOK_MATCHER_FIELDS = ("matcher", "hooks", "timeout", "on_failure")
 
 

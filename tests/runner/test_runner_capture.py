@@ -821,6 +821,68 @@ def test_the_2_1_330_trace_fixture_is_what_capture_writes_from_its_script():
     assert "sk-ant" not in path.read_text() and "/Users/" not in path.read_text()
 
 
+# -- init on 2.1.332 (measured 2026-11-28) -------------------------------------
+
+#: The uuid the measured run sent with its prompt, scrubbed.
+SENT_2_1_332 = "0000000000004000a000000000000332"
+
+
+def _script_2_1_332():
+    path = Path(__file__).resolve().parents[1] / "fixtures" / "traces" / "init_2_1_332.script.jsonl"
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+def _capture_2_1_332() -> Capture:
+    cap = Capture(run_id="1", case="echo-ready")
+    cap.user_turn("Reply with exactly: ready", uuid=SENT_2_1_332)
+    for entry in _script_2_1_332():
+        cap.add(sdk.build_message(entry))
+    return cap
+
+
+def test_a_2_1_332_init_records_twenty_three_capabilities():
+    """2.1.332 adds `mcp_call_soft_error_result_v1` to 2.1.330's 22 (measured
+    2026-11-28 on an API key). Recorded, never required; the new undeclared
+    `sandbox_enabled` key is tolerated, not copied; `WebFetch` left the tool list."""
+    cap = _capture_2_1_332()
+    init = events_of(cap, "init")[0]
+    assert init["cli_version"] == "2.1.332"
+    assert init["permission_mode"] == "default", "unset mode still starts in default"
+    assert len(init["capabilities"]) == 23
+    older = _script_2_1_330()[0]["data"]["capabilities"]
+    assert set(init["capabilities"]) - set(older) == {"mcp_call_soft_error_result_v1"}
+    assert set(older) <= set(init["capabilities"]), "none removed"
+    assert "sandbox_enabled" not in init and "user_message_uuids" not in init
+    assert "WebFetch" not in init["tools"] and "McpTaskCheck" in init["tools"]
+    assert [e["type"] for e in cap.events] == ["user", "init", "assistant_text", "result"]
+    result = events_of(cap, "result")[0]
+    assert (result["subtype"], result["is_error"], result["result_text"]) == ("success", False, "ready")
+
+
+def test_the_2_1_332_result_still_names_the_uuid_the_user_event_carries():
+    """The echo holds on 2.1.332 (measured 2026-11-28), so the drain's matching rule
+    and the result file's uuid fields stand unchanged in runner 0.2.8."""
+    from agent_sdk_evals.results import result_projection
+    cap = _capture_2_1_332()
+    user = events_of(cap, "user")[0]
+    result = events_of(cap, "result")[0]
+    assert user["uuid"] == SENT_2_1_332
+    assert result["user_message_uuid"] == user["uuid"]
+    assert result["user_message_uuids"] == [user["uuid"]]
+    assert events_of(cap, "assistant_text")[0]["user_message_uuid"] == user["uuid"]
+    projected = result_projection(cap.results[-1])
+    assert projected["user_message_uuid"] == SENT_2_1_332
+    assert projected["user_message_uuids"] == [SENT_2_1_332]
+
+
+def test_the_2_1_332_trace_fixture_is_what_capture_writes_from_its_script():
+    path = Path(__file__).resolve().parents[1] / "fixtures" / "traces" / "init_2_1_332.trace.jsonl"
+    stored = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    strip = lambda e: {k: v for k, v in e.items() if k != "t"}  # noqa: E731
+    assert [strip(e) for e in _capture_2_1_332().events] == [strip(e) for e in stored]
+    assert "sk-ant" not in path.read_text() and "/Users/" not in path.read_text()
+
+
 # -- the result block's uuid fields (runner 0.2.7) -------------------------------
 
 def test_the_result_projection_carries_the_uuid_fields_when_present():

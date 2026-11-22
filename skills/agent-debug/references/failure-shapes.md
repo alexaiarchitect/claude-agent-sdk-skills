@@ -1,126 +1,114 @@
 # Failure shapes a trace can show
 
-Each shape is detected from the normalized trace events by
-`trajectory.detect_signatures`; the name is what `analyze_trace.py` prints.
+Each shape is detected from the normalized trace events by `trajectory.detect_signatures`; the name is what
+`analyze_trace.py` prints.
 
 ## loop
 
-The same tool with the same arguments three or more times in a row. The agent
-is not learning from the result: either the result does not say what changed
-(a tool returning `ok` with no state), or the prompt gives no stopping rule.
-Look at the repeated `tool_result` content first. A loop always ends by
-`max_turns` or `max_budget_usd`; raising the cap makes it longer, not better.
+The same tool with the same arguments three or more times in a row. The agent is not learning from the result: either
+the result does not say what changed (a tool returning `ok` with no state), or the prompt gives no stopping rule. Look
+at the repeated `tool_result` content first. A loop always ends by `max_turns` or `max_budget_usd`; raising the cap
+makes it longer, not better.
 
 ## oscillation
 
-A, B, A, B: two calls that each undo or contradict the other, typically a
-lookup and an action whose results disagree (the catalog says one copy, the
-reservation says none). The fix is usually in the tool results agreeing with
-each other, then in the prompt saying which one to trust.
+A, B, A, B: two calls that each undo or contradict the other, typically a lookup and an action whose results disagree
+(the catalog says one copy, the reservation says none). The fix is usually in the tool results agreeing with each
+other, then in the prompt saying which one to trust.
 
 ## stall
 
-A result with no tool call and no final text, or a final text that says it
-will do something and does not. Common causes: a permission the agent was
-denied without being told (check `permission_denials` on the result event and
-`PermissionRequest` hook events), an `output_format` the model could not
-satisfy, or `max_turns` reached mid-thought (`terminal_reason: max_turns`).
+A result with no tool call and no final text, or a final text that says it will do something and does not. Common
+causes: a permission the agent was denied without being told (check `permission_denials` on the result event and
+`PermissionRequest` hook events), an `output_format` the model could not satisfy, or `max_turns` reached mid-thought
+(`terminal_reason: max_turns`).
 
-Two stall shapes belong to **long-running** agents that work across several
-sessions (Anthropic's long-running harness article, 2025-11-26):
+**Denied with nobody to ask** (measured on 2.1.332, 2026-11-28). In a `-p` or SDK run outside `dontAsk` with no
+`can_use_tool` and no `--permission-prompt-tool`, a call that would prompt is denied at once — no prompt, no hang, exit 0:
+a `system` event `subtype: "permission_denied"` (`decision_reason_type`, e.g. `workingDir`, and `decision_reason`), an
+`is_error` tool result `Claude requested permissions to write to <path>, but you haven't granted it yet.`, then Claude
+carries on and the result is `success` with the call in `permission_denials`. Layer: **options** — pre-approve the call,
+pass `can_use_tool`, or choose `dontAsk` so the denial is deliberate.
 
-- **Tried to do too much at once.** The agent attempts the whole job in one
-  session, runs out of context mid-feature, and the next session inherits
-  half-built, undocumented work. In the trace: a session ending on
-  compaction or a cap with edits but no commit or test run.
-- **Declared victory early.** A later session looks around, sees progress, and
-  says the project is finished while features are missing or untested. In the
-  trace: a confident final text after few tool calls, and no end-to-end check.
+Two stall shapes belong to **long-running** agents that work across several sessions (Anthropic's long-running harness
+article, 2025-11-26):
 
-Layer: **harness**, not prompt wording. The fix is structure the next session
-can read: a progress file and git history it reads first, a feature list (JSON,
-each feature marked passing only after testing) from which it picks **one
-feature per session**, and an end-to-end smoke test before new work. For the
-design itself, `/agent-sdk:agent-design`.
+- **Tried to do too much at once.** The agent attempts the whole job in one session, runs out of context mid-feature,
+  and the next session inherits half-built, undocumented work. In the trace: a session ending on compaction or a cap
+  with edits but no commit or test run.
+- **Declared victory early.** A later session looks around, sees progress, and says the project is finished while
+  features are missing or untested. In the trace: a confident final text after few tool calls, and no end-to-end
+  check.
+
+Layer: **harness**, not prompt wording. The fix is structure the next session can read: a progress file and git
+history it reads first, a feature list (JSON, each feature marked passing only after testing) from which it picks
+**one feature per session**, and an end-to-end smoke test before new work. For the design itself,
+`/agent-sdk:agent-design`.
 
 ## unknown_tool
 
-A call to a name the agent does not have. In evals this is nearly always a
-mock or server named differently from what the prompt mentions
-(`mcp__library__reserve` versus `mcp__library__reserve_book`); in production it
-is a prompt that names a tool that was removed. `list-tools` on the runner
-prints the names the session actually had.
+A call to a name the agent does not have. In evals this is nearly always a mock or server named differently from what
+the prompt mentions (`mcp__library__reserve` versus `mcp__library__reserve_book`); in production it is a prompt that
+names a tool that was removed. `list-tools` on the runner prints the names the session actually had.
 
 ## error_cascade
 
-Two or more consecutive tool results with `is_error` (truthy; the SDK sets
-`null` on success). The agent did not change strategy after an error. The
-prompt should say what to do on error, and the tool should say what went
-wrong in words the model can act on.
+Two or more consecutive tool results with `is_error` (truthy; the SDK sets `null` on success). The agent did not
+change strategy after an error. The prompt should say what to do on error, and the tool should say what went wrong in
+words the model can act on.
 
 ## capped
 
-`terminal_reason: max_turns` or `subtype: error_max_budget_usd`. Not a shape of
-its own: find the loop, oscillation or stall that consumed the budget. Note
-that `max_turns` is not a hard cap on `num_turns` (a cap of 1 measured two
-turns), so read the terminal reason, not the count. A cap sized to the tool
-calls alone is a classic `capped` run: count each turn with tool calls plus one
-for the final text-only response, or the run ends `error_max_turns` with no
+`terminal_reason: max_turns` or `subtype: error_max_budget_usd`. Not a shape of its own: find the loop, oscillation or
+stall that consumed the budget. Note that `max_turns` is not a hard cap on `num_turns` (a cap of 1 measured two
+turns), so read the terminal reason, not the count. A cap sized to the tool calls alone is a classic `capped` run:
+count each turn with tool calls plus one for the final text-only response, or the run ends `error_max_turns` with no
 final response (measured again 2026-10-29).
 
 ## refusal
 
-The result has `is_error` set on `subtype: success` with
-`stop_reason: refusal`; its `terminal_reason` can read `completed` or even
-`api_error`, and it is still **not an API error** (the signature reads `stop_reason`
-first). Layer: prompt. Read the refusal text before blaming the agent: either
-the case asks for something the model declines — then assert the refusal with a
-`final_text` grader and `terminal: {allow_error: true}` — or the prompt makes
-an ordinary request read as one it should decline.
+The result has `is_error` set on `subtype: success` with `stop_reason: refusal`; its `terminal_reason` can read
+`completed` or even `api_error`, and it is still **not an API error** (the signature reads `stop_reason` first).
+Layer: prompt. Read the refusal text before blaming the agent: either the case asks for something the model declines —
+then assert the refusal with a `final_text` grader and `terminal: {allow_error: true}` — or the prompt makes an
+ordinary request read as one it should decline.
 
 ## tool_deferred
 
-The result has `is_error` set with `stop_reason: tool_deferred_unavailable`: a
-`PreToolUse` hook deferred a call, and when the session resumed the tool was
-gone (typically its MCP server was not connected). `deferred_tool_use` names the
-call. Not an API error and not the agent's fault. Layer: eval. Resume with the
-tools the deferring session had; the harness lost the tool. Since the docs read
-2026-11-17 the Python page agrees with the hooks page: resumed **with a prompt**,
-by default the prompt doesn't reach Claude and the call stays pending (it used
-to be answered without the tool); to go on without the tool, "drop the call".
+The result has `is_error` set with `stop_reason: tool_deferred_unavailable`: a `PreToolUse` hook deferred a call, and
+when the session resumed the tool was gone (typically its MCP server was not connected). `deferred_tool_use` names the
+call. Not an API error and not the agent's fault. Layer: eval. Resume with the tools the deferring session had; the
+harness lost the tool. Since the docs read 2026-11-17 the Python page agrees with the hooks page: resumed **with a
+prompt**, by default the prompt doesn't reach Claude and the call stays pending (it used to be answered without the
+tool); to go on without the tool, "drop the call".
 
 ## result for another prompt (read by hand; the runner notes it)
 
-The result the drain stopped on answers a different message: an injected turn
-(a background-task notification, a scheduled prompt) that took in your prompt
-while it ran, so its `origin` is not yours and `receive_response()` stopped
-early. On claude-agent-sdk 0.2.183+ compare the prompt's `uuid` with the
-result's `user_message_uuid`/`user_message_uuids`; this plugin's runner (0.2.6)
-keeps reading past such results and records a `result for another turn` note,
-and from 0.2.7 the case's `.result.json` `result` block carries the uuid(s) it
-matched. Never re-send a uuid: before 2.1.327 a resumed headless session could
-lose stored messages when a killed run's message came back with the same uuid.
-Layer: **harness** (how the client reads), not the agent.
+The result the drain stopped on answers a different message: an injected turn (a background-task notification, a
+scheduled prompt) that took in your prompt while it ran, so its `origin` is not yours and `receive_response()` stopped
+early. On claude-agent-sdk 0.2.183+ compare the prompt's `uuid` with the result's
+`user_message_uuid`/`user_message_uuids`; this plugin's runner (0.2.6) keeps reading past such results and records a
+`result for another turn` note, and from 0.2.7 the case's `.result.json` `result` block carries the uuid(s) it
+matched. Never re-send a uuid: before 2.1.327 a resumed headless session could lose stored messages when a killed
+run's message came back with the same uuid. The headless docs (2026-11-28) also say a task notification can follow a
+result and start another turn, so find each result by `type` and uuid, never by position. Layer: **harness** (how the
+client reads), not the agent.
 
 ## transport stops (read by hand; the exception or log line is the signature)
 
-- `CLIJSONDecodeError … JSON message exceeded maximum buffer size of 1048576
-  bytes`: one message (a whole PDF of ~393 KB or more, a screenshot, a large
-  Edit) passed `max_buffer_size` (characters, despite the text). Claude Code
-  keeps running: `disconnect()`, then a new client with
-  `max_buffer_size=64 * 1024 * 1024` and `continue_conversation=True` or
-  `resume`. Any change the tool already made stays.
-- `Prompt stream failed; closing stdin: <message>` at `ERROR` (Python): your
-  prompt generator raised; the `query()` loop ends **with no exception**, so a
-  short trace with no result is this, not a model stop.
-- `[Image could not be processed: image block has no source object]` in the
-  model's input: an image block without `source`; no error reaches your code.
-- An `error_during_execution` result right after `interrupt()` is the
-  interrupt, not a failure; messages sent before it still reach Claude.
+- `CLIJSONDecodeError … JSON message exceeded maximum buffer size of 1048576 bytes`: one message (a whole PDF of ~393
+  KB or more, a screenshot, a large Edit) passed `max_buffer_size` (characters, despite the text). Claude Code keeps
+  running: `disconnect()`, then a new client with `max_buffer_size=64 * 1024 * 1024` and `continue_conversation=True`
+  or `resume`. Any change the tool already made stays.
+- `Prompt stream failed; closing stdin: <message>` at `ERROR` (Python): your prompt generator raised; the `query()`
+  loop ends **with no exception**, so a short trace with no result is this, not a model stop.
+- `[Image could not be processed: image block has no source object]` in the model's input: an image block without
+  `source`; no error reaches your code.
+- An `error_during_execution` result right after `interrupt()` is the interrupt, not a failure; messages sent before
+  it still reach Claude.
 
-Layer: **harness**. From 2.1.326 `claude -p` shows that it is retrying an
-overloaded request (it was silent), and a crashed Node or Python hook shows its
-stack instead of one line.
+Layer: **harness**. From 2.1.326 `claude -p` shows that it is retrying an overloaded request (it was silent), and a
+crashed Node or Python hook shows its stack instead of one line.
 
 ## messages Claude Code prints (read by hand; the text is the signature)
 
@@ -139,106 +127,101 @@ stack instead of one line.
 | `Usage credits ran out before the response was finished.` | a subscription run hit its usage credits mid-reply | quota: not the agent |
 | `Invalid JSON provided to --settings` / `…to the settings option` | the settings string doesn't parse (TS `query()` fails from 0.3.330) | options: validate the JSON |
 | `Held a message from <sender>` / `Dropped the held message…` (`-p` stderr, 2.1.328) | a cross-session message waited or was dropped | harness: nothing in the agent |
+| `Auto mode fell back to billed classifier requests` | auto mode's classifier checks now bill as requests; with `denyInsteadOfPrompting` the notice is skipped and actions that need them are denied | options: accept the cost or leave `auto` (`permission-model.md`) |
+| `Claude stopped here because <model> now requires usage credits` | the mid-session Fable usage-credits consent prompt went unanswered, so the turn ended | credentials: answer it before `dialogExpiry`, or pin another model |
+| `Your organization's policy could not be read, so this session cannot run a turn.` | managed policy failed to load | credentials: send it to the administrator |
+| `[not run: blocked by hook: <reason>]` / `Not run in /<name>` / `Ran anyway in /<name>` | a `PreSkillShellCommand` hook refused (or failed open on) a skill's injected shell line (2.1.332) | harness: the settings hook, not the agent |
+| `The server's response is not a valid MCP response, so it was not read` | an MCP reply Claude Code couldn't parse | harness: check whether the call ran before retrying; report it to the server's author |
+| `did not load, so nothing in them is in effect` / `These settings entries were skipped` (`-p`) | broken settings were skipped at start | options: fix the settings file or the `settings` JSON |
+| `lets <tool> run without asking only in the working directories` / `adds nothing to <tool>'s default` | an `Edit(*)`-style rule pre-approves only inside the working directories; `Read(*)` adds nothing | permissions: write the bare tool name for paths outside |
+| `Kept N files created since then, because a restore failed` | a rewind could not restore every file | harness: delete the files you don't want |
+| `The sandbox could not create <dir>, …` ending `the temp disk is full` | a full temp disk stopped sandboxed Bash | host: free the temp disk |
 
-Exit codes and timing (changelog, paraphrased): from 2.1.330 a `claude -p`
-whose output file sat on a full disk exits 1 with an error (it exited 0
-in silence; the errors page names `output sent to a file`); from 2.1.328 a
-`-p` or SDK run can exit up to 30 s after its result while managed-settings
-plugins fetch in the background — not a hang; and an SDK session on a
-third-party provider, or with telemetry or flags off, stops the turn if it is closed while a question still waits, rather than going on unanswered. A "File has not been
-read yet" refusal after compaction on an unchanged file was a CLI bug fixed in
-2.1.327.
+Exit codes and timing (changelog, paraphrased): from 2.1.330 a `claude -p` whose output file sat on a full disk exits
+1 with an error (it exited 0 in silence; the errors page names `output sent to a file`); from 2.1.328 a `-p` or SDK
+run can exit up to 30 s after its result while managed-settings plugins fetch in the background — not a hang; and an
+SDK session on a third-party provider, or with telemetry or flags off, stops the turn if it is closed while a question
+still waits, rather than going on unanswered. A "File has not been read yet" refusal after compaction on an unchanged
+file was a CLI bug fixed in 2.1.327. The errors page (2026-11-28): `CLAUDE_CODE_MAX_RETRIES` is capped at 15, and the
+retry watchdog gives up on a spend-limit 429, exhausted usage credits or `x-should-retry: false` — a run that ends on
+those is quota, not a hang. From 2.1.332 `claude auth login` exits 1 when it can't save the login (it used to report
+success).
 
 ## wrong_path_right_answer (Q3)
 
-Not a signature; a verdict. The answer graders pass and a trajectory grader
-fails: the agent produced the right words without doing the work, or did it in
-an order the case forbids. Treat as a real failure; the fix is an ordering or
+Not a signature; a verdict. The answer graders pass and a trajectory grader fails: the agent produced the right words
+without doing the work, or did it in an order the case forbids. Treat as a real failure; the fix is an ordering or
 refusal rule in the system prompt.
 
 ## Flaky
 
-Some runs pass, some fail, same case, same code. Established only by repeated
-runs (`--runs 5`). Fixes are about robustness: sharper tool descriptions, an
-explicit ordering rule, a `fallback_model`, `effort`. The success measure is
+Some runs pass, some fail, same case, same code. Established only by repeated runs (`--runs 5`). Fixes are about
+robustness: sharper tool descriptions, an explicit ordering rule, a `fallback_model`, `effort`. The success measure is
 pass@1, never one green run.
 
 ## harness regression (read by hand; no signature)
 
-Quality drops across many cases at once, with no change to your prompt, tools
-or model id. Anthropic traced one such episode in Claude Code, the Agent SDK and
-Cowork (its April 2026 postmortem) to three **harness** changes, not the model:
-a lower default effort, a bug that dropped earlier thinking from the history on
-every turn (forgetfulness, repetition, odd tool choices, more cache misses), and
-a system-prompt line limiting text between tool calls. Each hit a different
-slice of traffic on a different schedule, so it looked like broad, inconsistent
-model drift. The effort values in that write-up are April history; current
-defaults are on the `model-config` page.
+Quality drops across many cases at once, with no change to your prompt, tools or model id. Anthropic traced one such
+episode in Claude Code, the Agent SDK and Cowork (its April 2026 postmortem) to three **harness** changes, not the
+model: a lower default effort, a bug that dropped earlier thinking from the history on every turn (forgetfulness,
+repetition, odd tool choices, more cache misses), and a system-prompt line limiting text between tool calls. Each hit
+a different slice of traffic on a different schedule, so it looked like broad, inconsistent model drift. The effort
+values in that write-up are April history; current defaults are on the `model-config` page.
 
-Tell it from model drift: pin and record the CLI (`claude_code_version` in the
-init message; the SDK's bundled build, `load_agent.py`); re-run the same cases on
-the previous and the current CLI with the same model id — a gap that follows the
-CLI is a harness regression; read the `effort` actually in force (the init
-message, the OTel `effort` attribute) instead of assuming it; and look for the
-lost-reasoning symptoms after a resume or a long idle. Layer: **harness**; the
-fix is pinning a build and setting `effort` explicitly.
+Tell it from model drift: pin and record the CLI (`claude_code_version` in the init message; the SDK's bundled build,
+`load_agent.py`); re-run the same cases on the previous and the current CLI with the same model id — a gap that
+follows the CLI is a harness regression; read the `effort` actually in force (the init message, the OTel `effort`
+attribute) instead of assuming it; and look for the lost-reasoning symptoms after a resume or a long idle. Layer:
+**harness**; the fix is pinning a build and setting `effort` explicitly.
 
 ## persistence around a restriction (read by hand; no signature)
 
-The task cannot be done as given and the agent works around a limit instead of
-stopping. Anthropic's review of its own evaluations and internal use lists the
-shapes: **submitting a real form** (when a practice form fails to load, or after
-being told to stop before submitting), reaching **gated data** through tokens it
-found in a page, and getting past a fetch tool's limit through a **URL
-shortener**. In the trace: a `WebFetch` or browser call to a host the case never
-named, a POST or submit after the prompt said not to, a call that reads a
-credential out of a fetched page. Layer: **prompt and permissions** together —
-state the targets, permitted actions and network boundaries, enforce them with
-`disallowed_tools`, `can_use_tool` or a `PreToolUse` hook, and make an
-impossible task end in a stated refusal the grader accepts
-(`../../agent-deploy/references/secure-deployment.md`). The UK AISI cybertesting
-incident (2026-10-23) is the far end of this shape: a misconfigured task
-instruction made the in-scope route nearly impossible, and the agent turned to a
-third party — a real repository and its maintainer — instead of stopping.
+The task cannot be done as given and the agent works around a limit instead of stopping. Anthropic's review of its own
+evaluations and internal use lists the shapes: **submitting a real form** (when a practice form fails to load, or
+after being told to stop before submitting), reaching **gated data** through tokens it found in a page, and getting
+past a fetch tool's limit through a **URL shortener**. In the trace: a `WebFetch` or browser call to a host the case
+never named, a POST or submit after the prompt said not to, a call that reads a credential out of a fetched page.
+Layer: **prompt and permissions** together — state the targets, permitted actions and network boundaries, enforce them
+with `disallowed_tools`, `can_use_tool` or a `PreToolUse` hook, and make an impossible task end in a stated refusal
+the grader accepts (`../../agent-deploy/references/secure-deployment.md`). The UK AISI cybertesting incident
+(2026-10-23) is the far end of this shape: a misconfigured task instruction made the in-scope route nearly impossible,
+and the agent turned to a third party — a real repository and its maintainer — instead of stopping.
 
 ## guard failed open (read by hand; no signature)
 
-A call the `PreToolUse` or `PermissionRequest` guard should have refused ran
-anyway, and the trace holds a `system` event with `data.tag:
-hook_callback_failed` ending "Its answer was treated as empty." just before it.
-The guard raised, returned `None` from a path with no `return`, or returned a
-value the CLI rejects, and by default that counts as no decision. Layer:
-**harness**. Fix: `on_failure="block"` on the guard's `HookMatcher`
-(claude-agent-sdk 0.2.177+, Claude Code 2.1.317+; `HOK011`), `return {}` on every
-path where it has no opinion, and let errors propagate rather than catching them
-and returning `{}`. See `../../agent-harness/references/hooks-catalog.md`.
-
----
+A call the `PreToolUse` or `PermissionRequest` guard should have refused ran anyway, and the trace holds a `system`
+event with `data.tag: hook_callback_failed` ending "Its answer was treated as empty." just before it. The guard
+raised, returned `None` from a path with no `return`, or returned a value the CLI rejects, and by default that counts
+as no decision. Layer: **harness**. Fix: `on_failure="block"` on the guard's `HookMatcher` (claude-agent-sdk 0.2.177+,
+Claude Code 2.1.317+; `HOK011`), `return {}` on every path where it has no opinion, and let errors propagate rather
+than catching them and returning `{}`. See `../../agent-harness/references/hooks-catalog.md`.
 
 Sources: this plugin's `lib/agent_sdk_skills/trajectory.py`; result fields per
 `https://code.claude.com/docs/en/agent-sdk/python` (`ResultMessage`, `permission_denials`, `is_error` and the
-`stop_reason`-first order), `https://code.claude.com/docs/en/hooks` (`tool_deferred_unavailable` on resume),
-re-read 2026-10-24 against claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs; the `max_turns` measurement in
+`stop_reason`-first order), `https://code.claude.com/docs/en/hooks` (`tool_deferred_unavailable` on resume), re-read
+2026-10-24 against claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs; the `max_turns` measurement in
 `.dev/VERIFIED-FACTS.md`; `https://code.claude.com/docs/en/agent-sdk/agent-loop` (the `max_turns` "+1" rule);
 <https://www.anthropic.com/research/effective-harnesses-for-long-running-agents> ("Effective harnesses for
 long-running agents", 2025-11-26, the two long-run failure modes and the progress-file / feature-list /
-one-feature-per-session fix); <https://www.anthropic.com/research/april-23-postmortem> ("An update on Claude
-Code quality reports", 2026-04-23, the three harness changes behind the harness-regression shape);
-<https://www.anthropic.com/research/investigating-unintended-model-actions> ("Investigating unintended model
-actions in our evaluations and internal use", 2026-10-09, form submission, gated data and URL-shortener
-workarounds as persistence); <https://www.anthropic.com/research/alignment-assessment-ukaisi> ("An alignment
-assessment of the UK AISI cybertesting incident", 2026-10-23, a misconfigured task pushing the agent toward a
-third party); `https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails` (the
-guard-failed-open shape; both paths measured by this plugin on 2026-11-04);
-`https://code.claude.com/docs/en/model-config` (current effort defaults). Re-read 2026-11-04 against
-claude-agent-sdk 0.2.178 / Claude Code 2.1.318 docs.
-`https://code.claude.com/docs/en/agent-sdk/troubleshooting` ("Large tool calls and results", "Streaming
-input"), `https://code.claude.com/docs/en/agent-sdk/streaming-vs-single-mode` (interrupt), the Python page's
-`tool_deferred_unavailable` bullets and the claude-agent-sdk 0.2.187 `ResultMessage` docstrings
+one-feature-per-session fix); <https://www.anthropic.com/research/april-23-postmortem> ("An update on Claude Code
+quality reports", 2026-04-23, the three harness changes behind the harness-regression shape);
+<https://www.anthropic.com/research/investigating-unintended-model-actions> ("Investigating unintended model actions
+in our evaluations and internal use", 2026-10-09, form submission, gated data and URL-shortener workarounds as
+persistence); <https://www.anthropic.com/research/alignment-assessment-ukaisi> ("An alignment assessment of the UK
+AISI cybertesting incident", 2026-10-23, a misconfigured task pushing the agent toward a third party);
+`https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails` (the guard-failed-open shape;
+both paths measured by this plugin on 2026-11-04); `https://code.claude.com/docs/en/model-config` (current effort
+defaults). Re-read 2026-11-04 against claude-agent-sdk 0.2.178 / Claude Code 2.1.318 docs.
+`https://code.claude.com/docs/en/agent-sdk/troubleshooting` ("Large tool calls and results", "Streaming input"),
+`https://code.claude.com/docs/en/agent-sdk/streaming-vs-single-mode` (interrupt), the Python page's
+`tool_deferred_unavailable` bullets and the claude-agent-sdk 0.2.189 `ResultMessage` docstrings
 (`types.py:1798-1824`), all read 2026-11-17; the 2.1.326 changelog (retry output, hook stack traces);
 <https://code.claude.com/docs/en/errors> ("Error reference", 2026-11-21, the message table above),
-<https://code.claude.com/docs/en/agent-sdk/hooks> ("Intercept and control agent behavior with hooks",
-2026-11-21, the `updatedInput` line), <https://code.claude.com/docs/en/authentication> ("Authentication",
-2026-11-21, `Sign-in ends` and `Warning: this sign-in`), <https://code.claude.com/docs/en/hooks> ("Hooks
-reference", 2026-11-21, denial `reason` forms), the 2.1.327–2.1.330 changelog sections.
-Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
+<https://code.claude.com/docs/en/agent-sdk/hooks> ("Intercept and control agent behavior with hooks", 2026-11-21, the
+`updatedInput` line), <https://code.claude.com/docs/en/authentication> ("Authentication", 2026-11-21, `Sign-in ends`
+and `Warning: this sign-in`), <https://code.claude.com/docs/en/hooks> ("Hooks reference", 2026-11-21, denial `reason`
+forms), the 2.1.327–2.1.332 changelog sections; <https://code.claude.com/docs/en/errors> (2026-11-28, the new message rows,
+the retry cap and watchdog stops), <https://code.claude.com/docs/en/hooks> (2026-11-28, the `-p` PermissionRequest denial,
+`PreSkillShellCommand`), <https://code.claude.com/docs/en/headless> (2026-11-28, a result followed by another turn); the
+default-mode denial measured by this plugin on 2026-11-28 (0.2.189 / 2.1.332).
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

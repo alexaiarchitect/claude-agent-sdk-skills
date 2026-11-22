@@ -119,6 +119,14 @@ headroom rather than reading the delay as a hang; a `claude -p` whose output fil
 with nothing); and `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME=1` in the launch
 environment stops a `-p --resume`/`--continue` from running a deferred call.
 
+From the 2026-11-28 docs and 2.1.331–2.1.332: a task notification can follow a
+result and start another turn, so a step that parses `-p` stream-json finds each
+`result` by `type` (and uuid), never as the last line; `claude -p --bare` skips
+Agent SDK hook callbacks as well as settings hooks, so a run whose guard is a
+hook can't use it; `claude auth login` exits 1 when it can't save the login; and
+on self-hosted runners a `CLAUDE_CODE_OAUTH_TOKEN` prefix may end `oat02-`, so
+mask the whole value rather than matching `oat01-`.
+
 Two docs points of 2026-11-17 for parallel jobs. Two `claude -p` runs (or SDK clients) that resume **the same
 session at once** write to one transcript and can lose messages: a matrix that resumes a shared session gives each
 leg `--fork-session` (`fork_session=True`). `--permission-prompts none` lasts one run, while
@@ -166,3 +174,6 @@ Re-read 2026-11-17 against claude-agent-sdk 0.2.183 / Claude Code 2.1.326 docs.
 <https://code.claude.com/docs/en/env-vars> ("Environment variables", 2026-11-21,
 `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME`), the 2.1.328 and 2.1.330 changelog sections.
 Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
+<https://code.claude.com/docs/en/headless> ("Run Claude Code programmatically", 2026-11-28, results found by type,
+`--bare` and SDK callbacks), the 2.1.332 changelog section (`claude auth login`, the `oat02-` prefix).
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

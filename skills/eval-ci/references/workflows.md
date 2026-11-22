@@ -143,6 +143,22 @@ case, the `*.trace.jsonl` per run and `aggregate.json` — enough for
 suite locally. The nightly tier keeps them longer because reliability is read
 over weeks. Not persisting them is `CI040`.
 
+## Beside an agent that fixes PRs unattended
+
+*A practical guide to shipping with Claude Code* (Addy Osmani, 2026-11-24, article #50;
+the Claude Code team's practice with `/ship`, no Agent SDK mention) describes an agent that
+watches an open PR and fixes failing checks while you are away. Two of its cautions bear
+on where this gate lives. The watch merges the base branch and runs commands such as the
+tests, so whoever can land code on the base branch can run commands on the machine doing
+the watching; the guide's advice is "Only run the watch on repos you trust". And commits
+the watch makes bypass the repository's git hooks, so a check that must hold belongs in
+CI and branch rules — this workflow as a required status check, not a pre-commit hook.
+The guide also lists configurations in which the watch will not start: a Bash hook for
+`PreToolUse` or `PermissionRequest` in the project's `.claude/settings.json`, or
+bypass-permissions mode.
+Read that as one tool refusing a configuration it cannot vouch for, not as Claude Code or
+SDK behaviour in general; an SDK agent you run on PRs needs its own equivalent checks.
+
 ## Regenerating
 
 `gen_workflows.py` never overwrites: an existing file is planned as `skip`
@@ -165,3 +181,7 @@ The 2.1.302 unset-mode rule is stated at
 <https://code.claude.com/docs/en/permission-modes#which-mode-a-non-interactive-run-starts-in>
 (and in the CHANGELOG); re-read 2026-10-24 against claude-agent-sdk 0.2.174 /
 Claude Code 2.1.310 docs.
+<https://claude.dev/blog/the-work-after-you-open-a-pr/> ("A practical guide to shipping with Claude Code", 2026-11-24,
+an unattended PR watch runs whatever the base branch contains, its commits skip git hooks so required checks live in CI,
+the configurations it refuses; the Claude Code team's practice, methods only).
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

@@ -68,7 +68,9 @@ last value, not a sum of turns; the trace records `cost_delta_usd` per turn. Run
 with a uuid and reads past results of injected turns (up to three) before taking the cost, so the recorded
 total covers the turn that answered the case's prompt; runner 0.2.7 also writes the matched
 `user_message_uuid`/`user_message_uuids` into the `.result.json` `result` block. A run can end up to 30 s after its
-result on CLI 2.1.328+ (managed-settings plugins fetching), which costs wall time, not tokens.
+result on CLI 2.1.328+ (managed-settings plugins fetching), which costs wall time, not tokens. The runner 0.2.8 drain
+also tolerates the extra turn the 2026-11-28 headless docs describe (a task notification after a result). Claude Code's
+own `/cost` line now reads `Estimated cost` (`costs`, 2026-11-28): every figure here is an estimate too, not a bill.
 `model_usage` also lists models the agent never asked for: measured 2026-10-11
 on SDK 0.2.165 with bundled CLI 2.1.294, the extra row was **`claude-haiku-5-5`**
 (1192 in / 26 out, $0.0001322 — exactly $0.10 and $0.50 per Mtok), where the
@@ -123,7 +125,10 @@ threshold). <https://www.anthropic.com/research/formal-verification> ("LLMs are
 making formal software verification feasible at a much larger scale",
 2026-10-22, three independent attempts at a 5M-token budget per task as the
 worked example); `task_budget` per the claude-agent-sdk 0.2.178 `types.py`
-docstring (`types.py:2893` in 0.2.187). Re-read 2026-11-04 against claude-agent-sdk 0.2.178 / Claude Code 2.1.318 docs.
+docstring (`types.py:2893` in 0.2.187 and 0.2.189). Re-read 2026-11-04 against claude-agent-sdk 0.2.178 / Claude Code 2.1.318 docs.
 Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
 Re-read 2026-11-17 against claude-agent-sdk 0.2.183 / Claude Code 2.1.326 docs.
 Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs (the 2.1.328 late-exit note from the changelog).
+<https://code.claude.com/docs/en/costs> ("Manage costs effectively", 2026-11-28, `Estimated cost`), <https://code.claude.com/docs/en/headless>
+("Run Claude Code programmatically", 2026-11-28, a turn after a result).
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

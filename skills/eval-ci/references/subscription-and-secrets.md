@@ -70,6 +70,12 @@ that sign-in's failures, and managed `enforceAnthropicSignIn` (2.1.329) can requ
 2.1.327 a nested `claude` started with its own token is no longer refused by `forceLoginOrgUUID`,
 and child commands not handed the session's token stop inheriting `CLAUDE_CODE_OAUTH_SCOPES`.
 
+From 2.1.332 (changelog) `claude auth login` **exits 1** when it can't save a claude.ai login (a leftover lock file, a
+full disk) instead of reporting success, so a CI step that logs in can trust its exit code; and on self-hosted runners a
+`CLAUDE_CODE_OAUTH_TOKEN` prefix may end `oat02-` as well as `oat01-`: mask the whole secret, not a prefix pattern.
+Skills shipped by MCP servers are not supported in GitHub Actions, the Agent SDK or `claude -p`, nor behind `apiKeyHelper`,
+`ANTHROPIC_AUTH_TOKEN` or a custom `ANTHROPIC_BASE_URL` (`mcp`, 2026-11-28): an eval job never sees them.
+
 ## The one-person caveat
 
 An OAuth token authenticates *as the person who minted it*. Every eval run in CI
@@ -173,5 +179,6 @@ Enterprise Admin Console sign-in, a `/login`-saved API key and `CI`), <https://c
 ("Error reference", 2026-11-21, `Warning: this sign-in` and the Admin Console rows),
 <https://code.claude.com/docs/en/env-vars> ("Environment variables", 2026-11-21, `CLAUDE_CODE_FULL_SIGN_IN_LINK`),
 <https://code.claude.com/docs/en/settings-reference> ("All settings", 2026-11-21, `enforceAnthropicSignIn`), the
-2.1.327 and 2.1.330 changelog sections.
-Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
+2.1.327 and 2.1.330 changelog sections; <https://code.claude.com/docs/en/mcp> ("Connect Claude Code to tools via MCP",
+2026-11-28, where MCP skills aren't supported), the 2.1.332 changelog section (`claude auth login`, `oat02-`).
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

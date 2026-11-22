@@ -78,7 +78,8 @@ loaded. A case that overrides either gets an informational note in the trace,
 because from that point the result describes the machine it ran on.
 
 `setting_sources=[]` is not total isolation — builtin plugins and their skills
-still load.
+still load, and managed policy settings and the global `~/.claude.json` are still
+read (claude-code-features docs, read 2026-11-28).
 
 ## Grader files
 
@@ -114,4 +115,6 @@ the overridable lists, the isolation defaults, the `llm` body split and the
 `env` form); `lib/agent_sdk_skills/evalcase.py` and `graders.py` (the
 validators and every `EVC` id); `lib/agent_sdk_skills/__init__.py`
 (`OPTION_NAMES`, `RUNNER_OWNED_OPTIONS`, `ISOLATION_DEFAULTS`);
-https://code.claude.com/docs/en/agent-sdk/python (`ClaudeAgentOptions`).
+https://code.claude.com/docs/en/agent-sdk/python (`ClaudeAgentOptions`);
+https://code.claude.com/docs/en/agent-sdk/claude-code-features (read 2026-11-28, what
+still loads with `setting_sources=[]`).

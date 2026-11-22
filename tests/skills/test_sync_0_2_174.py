@@ -34,6 +34,7 @@ LATER_REREAD_NOTES = (
     "re-read 2026-11-14 against claude-agent-sdk 0.2.182 / claude code 2.1.325 docs",
     "re-read 2026-11-17 against claude-agent-sdk 0.2.183 / claude code 2.1.326 docs",
     "re-read 2026-11-21 against claude-agent-sdk 0.2.187 / claude code 2.1.330 docs",
+    "re-read 2026-11-28 against claude-agent-sdk 0.2.189 / claude code 2.1.332 docs",
 )
 
 
@@ -109,6 +110,9 @@ def shift_0_2_187(line: int) -> int:
 
 
 LATER_SHIFTS = (shift_0_2_177, shift_0_2_182, shift_0_2_183, shift_0_2_187)
+#: 0.2.188 and 0.2.189 (measured 2026-11-28): `types.py` byte-identical to 0.2.187,
+#: so the map is the identity and no shift function joins the tuple.
+SHIFT_0_2_189_IS_IDENTITY = True
 
 
 #: A range that ended at the last `ClaudeAgentOptions` field keeps ending there:
@@ -157,6 +161,7 @@ def test_the_later_shift_moves_what_the_measurement_says():
     assert current("types.py:2326-2786") == "types.py:2430-2902"
     assert current(":2563-2573") == ":2669-2679"
     assert current(":840") == ":880" and current(":1126") == ":1177"
+    assert SHIFT_0_2_189_IS_IDENTITY and len(LATER_SHIFTS) == 4, "0.2.189 adds no shift (2026-11-28)"
 
 
 #: The 0.2.168 numbers that moved; written so they cannot match the new ones

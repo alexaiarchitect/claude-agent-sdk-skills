@@ -26,7 +26,7 @@ money rather than plan quota, so it is opt-in on top of `AGENT_SDK_LIVE=1`:
 
     set -a; source ../.env; set +a
     AGENT_SDK_LIVE=1 AGENT_SDK_LIVE_CREDENTIAL=api_key PYTHONPATH=runner \\
-        ../tmp/venvs/casdk-venv-0.2.187/bin/python -m pytest tests/runner/test_live.py -q
+        ../tmp/venvs/casdk-venv-0.2.189/bin/python -m pytest tests/runner/test_live.py -q
 
 The CLI prints one stderr notice on every API-key run ("claude.ai connectors are
 disabled because ANTHROPIC_API_KEY … takes precedence"), which is not a failure.
@@ -157,7 +157,8 @@ def test_the_pr_tier_passes_against_the_real_backend(project, tmp_path_factory):
     # The cost is spread over every model the CLI billed, not just the agent's.
     result = next(e for e in events if e["type"] == "result")
     # Runner 0.2.6 stamps every prompt with a uuid; Claude Code 2.1.326 and 2.1.327
-    # echo it verbatim (measured 2026-11-17), and so does 2.1.330 (2026-11-21), so the
+    # echo it verbatim (measured 2026-11-17), and so do 2.1.330 (2026-11-21) and 2.1.332
+    # (2026-11-28), so the
     # result names the prompt it answers.
     user = next(e for e in events if e["type"] == "user")
     uuid_echoed = bool(user.get("uuid")) and result.get("user_message_uuid") == user.get("uuid")

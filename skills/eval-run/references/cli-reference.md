@@ -70,7 +70,10 @@ case files, before the runner is even reached.
    `default`, but on Claude Code 2.1.285–2.1.301 one that fetches none (gateway,
    telemetry off, first run after an upgrade) starts in `auto`, where broad allow
    rules are dropped, and 2.1.302 starts those in `default` again; an explicit
-   mode in the options or in a case's `overrides` always wins;
+   mode in the options or in a case's `overrides` always wins. (In `default`
+   with no `can_use_tool`, a call that would prompt is denied and the run goes
+   on, measured 2026-11-28 on 2.1.332, so `dontAsk` changes what is deliberate,
+   not what runs);
 3. the model: case override, then config `model` (with `${CLAUDE_MODEL:-...}`
    expansion), then the agent's own; none of these set means a refusal;
 4. the case's `overrides`, validated by name before anything starts;
@@ -101,3 +104,5 @@ claude-agent-sdk 0.2.165 / Claude Code 2.1.296 docs; the `runs` precedence and
 the session arithmetic re-checked 2026-10-13 against `cli.py`; re-read
 2026-10-24 against claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs.
 Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
+`https://code.claude.com/docs/en/hooks` (the `-p` PermissionRequest denial, read 2026-11-28).
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

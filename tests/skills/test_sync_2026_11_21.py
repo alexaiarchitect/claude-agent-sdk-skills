@@ -39,6 +39,10 @@ SKILLS = PLUGIN_ROOT / "skills"
 TRACES = PLUGIN_ROOT / "tests" / "fixtures" / "traces"
 
 NEW_NOTE = "re-read 2026-11-21 against claude-agent-sdk 0.2.187 / claude code 2.1.330 docs"
+#: Footer notes of later syncs that replace NEW_NOTE (a re-read moves the footer forward).
+LATER_REREAD_NOTES = (
+    "re-read 2026-11-28 against claude-agent-sdk 0.2.189 / claude code 2.1.332 docs",
+)
 
 
 def flat(text: str) -> str:
@@ -71,12 +75,13 @@ def _runner():
 # -- 1. pins and version ----------------------------------------------------------
 
 def test_the_pins_moved_to_0_2_187_and_2_1_330():
+    # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     import agent_sdk_skills as plugin
-    assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.187", "2.1.330")
-    assert plugin.DOCS_READ_AT_CLI == "2.1.330"
+    assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.189", "2.1.332")
+    assert plugin.DOCS_READ_AT_CLI == "2.1.332"
     assert plugin.SDK_MIN_SUPPORTED == "0.2.140", "the minimum does not move with the pin"
-    assert 'DOCS_READ_AT_CLI = "2.1.330"' in read("runner/agent_sdk_evals/__init__.py")
-    assert _runner().DOCS_READ_AT_CLI == "2.1.330"
+    assert 'DOCS_READ_AT_CLI = "2.1.332"' in read("runner/agent_sdk_evals/__init__.py")
+    assert _runner().DOCS_READ_AT_CLI == "2.1.332"
 
 
 def test_the_docs_re_read_is_dated_next_to_the_constant():
@@ -86,6 +91,7 @@ def test_the_docs_re_read_is_dated_next_to_the_constant():
 
 
 def test_the_library_records_the_0_2_184_fix_as_shipped():
+    # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     text = flat(read("lib/agent_sdk_skills/__init__.py"))
     assert "0.2.184 (2026-11-18, cli 2.1.327) ships that `permissionupdate` wire fix" in text
     assert "`8ed58af`" in text and "fixed in 0.2.184" in text
@@ -93,51 +99,56 @@ def test_the_library_records_the_0_2_184_fix_as_shipped():
     assert "267 on +38" in text and "checked 2026-11-21" in text
     assert "`claudeagentoptions` 2430, `client_app` 2902" in text
     assert "all of its `updated_permissions` or none" in text
-    assert "claude-agent-sdk 0.2.187, 50 fields" in text, "the OPTION_NAMES comment"
+    assert "claude-agent-sdk 0.2.189, 50 fields" in text, "the OPTION_NAMES comment"
 
 
 def test_the_release_is_0_2_7_everywhere_lane_a_owns():
+    # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     import agent_sdk_skills as plugin
-    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.7"
-    assert _runner().RUNNER_VERSION == "0.2.7"
-    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.7"
-    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.7"
-    assert 'version = "0.2.7"' in read("pyproject.toml")
-    assert read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip() == "0.2.7"
-    assert 'return "0.2.7"' in read("tests/fixtures/bin/fake_sdk.py")
+    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.8"
+    assert _runner().RUNNER_VERSION == "0.2.8"
+    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.8"
+    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.8"
+    assert 'version = "0.2.8"' in read("pyproject.toml")
+    assert read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip() == "0.2.8"
+    assert 'return "0.2.8"' in read("tests/fixtures/bin/fake_sdk.py")
 
 
 def test_the_fixtures_carry_0_2_7_and_the_new_pins():
     """Synthetic fixtures follow the pin; the measured `init_2_1_3xx` traces are history."""
+    # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     for aggregate in (PLUGIN_ROOT / "tests" / "fixtures" / "results").glob("*/aggregate.json"):
         payload = json.loads(aggregate.read_text(encoding="utf-8"))
         assert (payload["runner_version"], payload["sdk_version"], payload["cli_version"]) \
-            == ("0.2.7", "0.2.187", "2.1.330"), aggregate
+            == ("0.2.8", "0.2.189", "2.1.332"), aggregate
     for config in (PLUGIN_ROOT / "tests").rglob("eval_config.json"):
         if "stale_runner" in config.parts:
             continue                       # stale on purpose (0.0.1)
-        assert json.loads(config.read_text(encoding="utf-8"))["runner_version"] == "0.2.7", config
-    assert "claude-agent-sdk==0.2.187" in read("tests/fixtures/agents/ci_ready/requirements.txt")
+        assert json.loads(config.read_text(encoding="utf-8"))["runner_version"] == "0.2.8", config
+    assert "claude-agent-sdk==0.2.189" in read("tests/fixtures/agents/ci_ready/requirements.txt")
 
 
 def test_the_stubs_report_the_new_pins():
+    # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     stub = read("tests/fixtures/stubs/claude_agent_sdk/__init__.py")
-    assert '__version__ = "0.2.187"' in stub and '__cli_version__ = "2.1.330"' in stub
-    assert '__cli_version__ = "2.1.330"' in read("tests/fixtures/stubs/claude_agent_sdk/_cli_version.py")
+    assert '__version__ = "0.2.189"' in stub and '__cli_version__ = "2.1.332"' in stub
+    assert '__cli_version__ = "2.1.332"' in read("tests/fixtures/stubs/claude_agent_sdk/_cli_version.py")
     fake = read("tests/fixtures/bin/fake_sdk.py")
-    assert '"FAKE_SDK_VERSION", "0.2.187"' in fake and '"FAKE_SDK_CLI_VERSION", "2.1.330"' in fake
+    assert '"FAKE_SDK_VERSION", "0.2.189"' in fake and '"FAKE_SDK_CLI_VERSION", "2.1.332"' in fake
 
 
 def test_the_sdk_venv_and_the_live_command_name_the_pin():
+    # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     conftest = read("tests/conftest.py")
-    assert 'SDK_VENV_NAME = "casdk-venv-0.2.187"' in conftest
-    assert 'SDK_VENV_FALLBACK = "casdk-venv-0.2.183"' in conftest, "the previous pin stays a fallback"
-    assert "casdk-venv-0.2.187/bin/python" in read("tests/runner/test_live.py")
+    assert 'SDK_VENV_NAME = "casdk-venv-0.2.189"' in conftest
+    assert 'SDK_VENV_FALLBACK = "casdk-venv-0.2.187"' in conftest, "the previous pin stays a fallback"
+    assert "casdk-venv-0.2.189/bin/python" in read("tests/runner/test_live.py")
 
 
 def test_the_surface_test_measured_the_new_pin():
+    # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     text = read("tests/lib/test_sdk_surface_live.py")
-    assert 'MEASURED_SDK = "0.2.187"' in text and 'MEASURED_CLI = "2.1.330"' in text
+    assert 'MEASURED_SDK = "0.2.189"' in text and 'MEASURED_CLI = "2.1.332"' in text
     assert "Re-run 2026-11-21 against 0.2.187" in text
     assert '"PermissionUpdate": (148, "class PermissionUpdate:")' in text
     assert '"PermissionResultAllow": (296, "class PermissionResultAllow:")' in text
@@ -148,18 +159,21 @@ def test_the_surface_test_measured_the_new_pin():
 
 
 def test_the_runner_stale_rubric_names_0_2_7():  # awaits lane B
-    assert "0.2.7" in read("plugin-evals/runner-stale/graders/criteria.md")
+    # 0.2.7 at this sync; the rubric follows the current runner (0.2.8 from 2026-11-28).
+    from agent_sdk_skills import RUNNER_VERSION
+    assert RUNNER_VERSION in read("plugin-evals/runner-stale/graders/criteria.md")
 
 
 def test_the_source_labels_name_the_new_wheel():
+    # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     assert read("lib/agent_sdk_skills/evalcase.py").count(
-        '_SRC_OPTIONS = "claude_agent_sdk types.py:2430 ClaudeAgentOptions (0.2.187) (50 fields)"') == 1
+        '_SRC_OPTIONS = "claude_agent_sdk types.py:2430 ClaudeAgentOptions (0.2.189) (50 fields)"') == 1
     for relative in ("lib/agent_sdk_skills/budget.py", "lib/agent_sdk_skills/graders.py"):
         assert "types.py:1766 ResultMessage (0.2.187)" in read(relative), relative
     for relative in ("skills/agent-review/scripts/_checks.py", "skills/agent-review/scripts/lint_agent.py",
                      "skills/agent-harness/scripts/lint_harness.py"):
         text = read(relative)
-        assert "claude-agent-sdk 0.2.187 types.py" in text and "claude-agent-sdk 0.2.183" not in text, relative
+        assert "claude-agent-sdk 0.2.189 types.py" in text and "claude-agent-sdk 0.2.183" not in text, relative
     checks = read("skills/agent-review/scripts/_checks.py")
     for label in ("types.py:324 (HookEvent), :766-853 (HookJSONOutput)", "types.py:880 (HookMatcher)",
                   "types.py:2484 (permission_mode)", "types.py:904 (HookMatcher.on_failure)",
@@ -325,8 +339,9 @@ def test_the_2_1_330_result_echoes_the_uuid_the_user_event_carries():
 
 
 def test_the_fixture_is_registered_and_the_tests_read_it():
+    # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     readme = flat(read("tests/fixtures/README.md"))
-    assert "`traces/init_2_1_330.*`" in readme and "11, 13, 14, 15, 19, 20 and 22 `capabilities`" in readme
+    assert "`traces/init_2_1_330.*`" in readme and "11, 13, 14, 15, 19, 20, 22 and 23 `capabilities`" in readme
     assert "**`traces/init_2_1_330.script.jsonl`**" in readme
     assert "init_2_1_330" in read("tests/runner/test_runner_capture.py")
     assert "init_2_1_330" in read("tests/lib/test_trace.py")
@@ -403,8 +418,11 @@ def test_article_46_is_dated_and_framed_wherever_it_is_cited():  # awaits lanes 
 
 def test_the_readme_states_the_new_pins_and_read_date():  # awaits lane B
     text = flat(read("README.md"))
-    assert "0.2.187" in text and "2.1.330" in text and "2026-11-21" in text
-    assert "46 published anthropic articles" in text
+    # 0.2.187 / 2.1.330 / 2026-11-21 and 46 articles at this sync; the README follows the
+    # current pins (0.2.189 / 2.1.332 / 2026-11-28 and 51 from 2026-11-28).
+    from agent_sdk_skills import DOCS_READ_AT_CLI, SDK_TARGET
+    assert SDK_TARGET in text and DOCS_READ_AT_CLI in text
+    assert re.search(r"\b(4[6-9]|[5-9]\d) published anthropic articles", text)
 
 
 # -- 7. lane needles --------------------------------------------------------------
@@ -450,23 +468,24 @@ def test_no_skill_file_presents_the_max_tokens_retry_removal_as_current():  # aw
 
 LANE_PRESENT: tuple[tuple[str, tuple[str, ...]], ...] = (
     # from .dev/lanes/2026-11-21/lane-{B,C}-needles.md; each greps (flattened, lower-cased).
+    # Version-current needles moved to the 2026-11-28 wording (lane-B-needles.md §3, 2026-11-28).
     # Lane B's secure-deployment "the sandbox is off for the session" is left out: the
     # paragraph was trimmed after the needles were written (the footer still names it).
     # lane B
     ('skills/agent-harness/references/permission-model.md',
      ('whole-tool rules in `updated_permissions`, fixed in 0.2.184', 'serialises as `{"toolName": "WebSearch", "ruleContent": null}`', 'omits `ruleContent` when `rule_content` is None, defaults `destination` to `"session"`', 'with **none** applied and a warning logged (`types.py:296-304`)', '`rule_content=""` is still sent as `"ruleContent": ""`', "**Rules you pass add to the files' rules:**", '**Check the parameters Claude sends**', 'in a Bash command Claude Code can analyze', "The first-read prompt for a read outside the working directories doesn't appear in Agent SDK sessions", 'tools marked `_meta["anthropic/requiresUserInteraction"]`. Don\'t rely on it to stop a mod\'s own tool calls', 'a `permissions.ask` match can still run when a `PermissionRequest` hook or a mod allows it', '**2.1.327–2.1.330 (changelog, paraphrased).**', 'moved the boundary of a working directory', "no longer lets a plugin's permission hook override its own deny rules", "`destructiveHint: true` in a custom tool's annotations", '`enforceAnthropicSignIn` (2.1.329, managed only)', 'Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.')),
     ('skills/agent-harness/references/hooks-catalog.md',
-     ('**`return {}` makes no decision**', '**An `updatedInput` replaces the whole input.**', 'from **2.1.328** an `mcp_tool` hook takes it too', "an MCP failure is a server that isn't connected or a tool that returns an error", "**Skill-frontmatter hooks** don't run before the skill is invoked and are removed on exit or at `/clear`/`/resume`", 'a **managed-settings** `PostToolUse` hook also runs after some failed calls', '`behavior: "allow"` can\'t approve what a deny rule refuses unless a mod overrides the rule', '**`PermissionDenied` `reason`**', '`background_tasks` lists a Monitor as `monitor`', "an erroring `PreToolUse` hook stops refusing the script's call", '`CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME=1` in the launch environment', 'The pinned 0.2.187 (bundled CLI 2.1.330) has all of this', '## Claude Code changes that reach hook authors (2.1.299–2.1.330)')),
+     ('**`return {}` makes no decision**', '**An `updatedInput` replaces the whole input.**', 'from **2.1.328** an `mcp_tool` hook takes it too', "an MCP failure is a server that isn't connected or a tool that returns an error", "**Skill-frontmatter hooks** don't run before the skill is invoked and are removed on exit or at `/clear`/`/resume`", 'a **managed-settings** `PostToolUse` hook also runs after some failed calls', '`behavior: "allow"` can\'t approve what a deny rule refuses unless a mod overrides the rule', '**`PermissionDenied` `reason`**', '`background_tasks` lists a Monitor as `monitor`', "an erroring `PreToolUse` hook stops refusing the script's call", '`CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME=1` in the launch environment', 'The pinned 0.2.189 (bundled CLI 2.1.332) has all of this', '## Claude Code changes that reach hook authors (2.1.299–2.1.332)')),
     ('skills/agent-harness/references/subagent-design.md',
      ("listing a tool doesn't pre-approve it", 'with it the subagent also gets Read, Write and Edit', '**Which level a subagent runs at**', 'the spawning subagent waits only for a **foreground** nested subagent', 'subagents also wait for their own subagents by default with `CLAUDE_CODE_FORK_SUBAGENT=0`', '`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS`', '"Don\'t rely on other built-in tools in a background subagent"', '`SubagentHandback` if they report through it', '`propose_skills`', 'The built-in Explore and Plan agents can finish without an agent ID', 'a token count of 100000 or more; the docs dropped the upper bound on 2026-11-21', "a subagent resumed by a sibling follows the session's permission settings")),
     ('skills/agent-harness/references/mcp-patterns.md',
-     ('`claude mcp add-json <name> -` takes the JSON on stdin', "`Can't add to .mcp.json: it lists servers at the top level`", 'or about a day for some servers (`/mcp` shows `retrying`)', '**For a server you write** (docs 2026-11-21)', 'send `pollIntervalMs` 10000–30000 for jobs over a minute, 2000 for shorter ones', 'cloud sessions get tasks only where Anthropic turned them on', 'or a `-p` run with nothing to answer the prompt', "TypeScript diverges, Python doesn't follow (0.2.187)", "deprecates `createSdkMcpServer()` servers in an agent's `mcpServers`")),
+     ('`claude mcp add-json <name> -` takes the JSON on stdin', "`Can't add to .mcp.json: it lists servers at the top level`", 'or about a day for some servers (`/mcp` shows `retrying`)', '**For a server you write** (docs 2026-11-21)', 'send `pollIntervalMs` 10000–30000 for jobs over a minute, 2000 for shorter ones', 'cloud sessions get tasks only where Anthropic turned them on', 'or a `-p` run with nothing to answer the prompt', "TypeScript diverges, Python doesn't follow (0.2.189)", "deprecates `createSdkMcpServer()` servers in an agent's `mcpServers`")),
     ('skills/agent-harness/references/context-and-settings.md',
      ('**Lists merge, single values override**', 'the tool flags `--tools`/`--allowedTools`/`--disallowedTools`', 'skips a deferred tool call on a `-p` resume', '**Run ends and start-up (changelog, paraphrased).**', '**as much as 30 seconds after** its result', '`CLAUDE_CODE_DISABLE_PROXY_SCHEME_REPAIR=1` restores the refusal', 'and 2026-11-21 on 2.1.330: the uuid comes back', 'from 0.2.7 its `.result.json` `result` block carries the', 'a token count of `100000` or more', 'stay relative to the primary working directory after a `cd`')),
     ('skills/agent-review/references/options-reference.md',
-     ('`claude-agent-sdk` 0.2.187 (`ClaudeAgentOptions`, `types.py:2430-2902`', '**Fixed in 0.2.184** (`PermissionUpdate.to_dict()`, `types.py:148-232`)', '"Limits the main agent\'s skills"', 'Its rules **add to** those in the settings files the session loads', '`dontAsk` = "Deny calls that would otherwise prompt"', 'A `PreToolUse` callback returning `{}` makes no decision, so the normal permission flow applies', 'CLI 2.1.330 sends 22 (`get_usage_detached_v1` and `withdrawn_tools_v1` added', '`served_by_anthropic` on 2.1.330', 'Pass `mcp_servers`, `settings`, `tools`, `allowed_tools` and `disallowed_tools` again')),
+     ('`claude-agent-sdk` 0.2.189 (`ClaudeAgentOptions`, `types.py:2430-2902`', '**Fixed in 0.2.184** (`PermissionUpdate.to_dict()`, `types.py:148-232`)', '"Limits the main agent\'s skills"', 'Its rules **add to** those in the settings files the session loads', '`dontAsk` = "Deny calls that would otherwise prompt"', 'A `PreToolUse` callback returning `{}` makes no decision, so the normal permission flow applies', 'CLI 2.1.330 sends 22 (`get_usage_detached_v1` and `withdrawn_tools_v1` added', '`served_by_anthropic` on 2.1.330', 'Pass `mcp_servers`, `settings`, `tools`, `allowed_tools` and `disallowed_tools` again')),
     ('skills/agent-review/references/model-policy.md',
-     ('**As of 2026-11-21**', '`claude-sonnet-4-5-20250929`, `claude-sonnet-4-5`', "`There's an issue with the selected model`", '`Your organization limits effort for <model>`', '`API Error: 400 Invalid effort level`', '**Subagents** take the first of `CLAUDE_CODE_EFFORT_LEVEL`', 'put back in 2.1.330', '`CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT=0` restores the full prompt for all models')),
+     ('**As of 2026-11-28**', '`claude-sonnet-4-5-20250929`, `claude-sonnet-4-5`', "`There's an issue with the selected model`", '`Your organization limits effort for <model>`', '`API Error: 400 Invalid effort level`', '**Subagents** take the first of `CLAUDE_CODE_EFFORT_LEVEL`', 'put back in 2.1.330', '`CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT=0` restores the full prompt for all models')),
     ('skills/agent-review/references/review-checklist.md',
      ('Not flagged: `return {}` — no decision, so the normal permission flow applies', "limits the main agent's skills and adds the enabled ones to `allowed_tools`")),
     ('skills/agent-review/references/load-check.md',
@@ -474,9 +493,9 @@ LANE_PRESENT: tuple[tuple[str, tuple[str, ...]], ...] = (
     ('skills/agent-harness/SKILL.md',
      ('It makes no decision, so the normal permission flow applies',)),
     ('skills/agent-sdk/SKILL.md',
-     ('`claude-agent-sdk` 0.2.187 with bundled Claude Code 2.1.330',)),
+     ('`claude-agent-sdk` 0.2.189 with bundled Claude Code 2.1.332',)),
     ('skills/agent-deploy/references/hosting-options.md',
-     ('**Enterprise Admin Console** can be signed in with `claude auth login`', 'auto mode reaches Opus 4.6 and Sonnet 4.6 on Bedrock, Agent Platform, Foundry and the Claude apps gateway', 'ends the turn when it is closed with a question still open', '`CLAUDE_STREAM_IDLE_TIMEOUT_MS` now extends the five-minute connection cap', '`Sign-in ends: between <date> and <date>`', 'The 2.1.330 bundled with the pinned 0.2.187 carries all of it')),
+     ('**Enterprise Admin Console** can be signed in with `claude auth login`', 'auto mode reaches Opus 4.6 and Sonnet 4.6 on Bedrock, Agent Platform, Foundry and the Claude apps gateway', 'ends the turn when it is closed with a question still open', '`CLAUDE_STREAM_IDLE_TIMEOUT_MS` now extends the five-minute connection cap', '`Sign-in ends: between <date> and <date>`', 'The 2.1.332 bundled with the pinned 0.2.189 carries all of it')),
     ('skills/agent-deploy/references/cost-controls.md',
      ('roughly $125,000 at Fable 5.2 list price', '$3,000–10,000 for a two-week push on a small stack', '`CLAUDE_CODE_SUBAGENT_EFFORT` sets the default effort subagents run at', 'the auto-compact window takes any count of 100000 tokens or more', 'dropped in 2.1.329 and restored in 2.1.330')),
     ('skills/agent-deploy/references/secure-deployment.md',
@@ -490,7 +509,7 @@ LANE_PRESENT: tuple[tuple[str, tuple[str, ...]], ...] = (
     ('skills/agent-debug/references/evidence.md',
      ('from runner 0.2.7 the `.result.json` `result` block carries them too', '`Warning: this sign-in` appears on `-p` text stderr')),
     ('skills/agent-sdk/references/environment.md',
-     ('`claude-agent-sdk` **0.2.187** with its bundled Claude Code **2.1.330**', 'read at Claude Code **2.1.330**', '**0.2.184** (2026-11-18, bundles 2.1.327) ships the `PermissionUpdate` wire fix', '**0.2.185–0.2.187**', '**2.1.330 sends 22**', '`served_by_anthropic: true`', 'The natively installed `claude` on the build machine is **2.1.330**', '**New on 2026-11-21**', '`CLAUDE_CODE_FULL_SIGN_IN_LINK=1`', '`CLAUDE_CODE_SUBAGENT_HISTORY=0`', '`CLAUDE_CODE_STRICT_INLINE_SHELL_RM_PROMPT=1`', '`CLAUDE_CODE_LOOP_KEEPALIVE=1`', '`CLAUDE_CODE_DISABLE_SHELL_HEAD_START=1`', 'Bash in zsh no longer stops at a word starting with `=`', '`CLAUDE_CODE_DISABLE_THINKING=1` now leaves `thinking` out of subagent turns and the compaction summary')),
+     ('`claude-agent-sdk` **0.2.189** with its bundled Claude Code **2.1.332**', 'read at Claude Code **2.1.332**', '**0.2.184** (2026-11-18, bundles 2.1.327) ships the `PermissionUpdate` wire fix', '**0.2.185–0.2.187**', '**2.1.330 sends 22**', '`served_by_anthropic: true`', 'The natively installed `claude` on the build machine is **2.1.332**', '**New on 2026-11-21**', '`CLAUDE_CODE_FULL_SIGN_IN_LINK=1`', '`CLAUDE_CODE_SUBAGENT_HISTORY=0`', '`CLAUDE_CODE_STRICT_INLINE_SHELL_RM_PROMPT=1`', '`CLAUDE_CODE_LOOP_KEEPALIVE=1`', '`CLAUDE_CODE_DISABLE_SHELL_HEAD_START=1`', 'Bash in zsh no longer stops at a word starting with `=`', '`CLAUDE_CODE_DISABLE_THINKING=1` now leaves `thinking` out of subagent turns and the compaction summary')),
     ('skills/agent-sdk/references/glossary.md',
      ('**Chaos loop**', '**Goal drift**', '**No decision**', '**Lists merge**', 'which from 2.1.328 leaves a subagent waiting for its own subagents')),
     ('skills/agent-sdk/references/capability-map.md',
@@ -504,11 +523,11 @@ LANE_PRESENT: tuple[tuple[str, tuple[str, ...]], ...] = (
     ('plugin-evals/README.md',
      ('On 2026-11-21 the local `claude` is **2.1.330**', '`claude plugin eval` now keeps its own deny rules even when the plugin under test ships a permission hook')),
     ('plugin-evals/runner-stale/graders/criteria.md',
-     ('`0.2.7` for the other side of the mismatch',)),
+     ('`0.2.8` for the other side of the mismatch',)),
     ('README.md',
-     ('46 published Anthropic articles', 'documentation read at Claude Code 2.1.330 (2026-11-21)', 'Release 0.2.7, checked against `claude-agent-sdk` 0.2.187', 'From runner 0.2.7 the per-case `.result.json`')),
+     ('51 published Anthropic articles', 'documentation read at Claude Code 2.1.332 (2026-11-28)', 'Release 0.2.8, checked against `claude-agent-sdk` 0.2.189', 'From runner 0.2.7 the per-case `.result.json`')),
     ('THIRD_PARTY_NOTICES.md',
-     ('Snapshot: `3184360` (tag `v0.2.187`', 'Snapshot: `26a5b52` (`main` on 2026-11-21; tag `v2.1.330` = `e791a1c`', 'Snapshot: `8ad5de647d4f0f50c95d74aabc8aa20a3f70cdd3`', 'Snapshot: `e4bb5d9` (2026-11-17, unmoved on 2026-11-21', 'and article 46 on 2026-11-21', '| 46 | "Using a "chaos loop" to harden the Claude Docs launch', 'and on **2026-11-21** at Claude Code **2.1.330**')),
+     ('Snapshot: `6c1b03f` (tag `v0.2.189`', 'Snapshot: `0853251` (`main` on 2026-11-28; tag `v2.1.332` = `eb8e6d2`', 'Snapshot: `8ad5de647d4f0f50c95d74aabc8aa20a3f70cdd3`', 'Snapshot: `e4bb5d9` (2026-11-17, unmoved on 2026-11-21', 'and article 46 on 2026-11-21', '| 46 | "Using a "chaos loop" to harden the Claude Docs launch', 'and on **2026-11-21** at Claude Code **2.1.330**')),
     # lane C
     ("skills/eval-simulation/references/fault-injection.md",
      ("## A scenario menu and two invariants",
@@ -593,7 +612,9 @@ LANE_ABSENT: tuple[tuple[str, tuple[str, ...]], ...] = (
 @pytest.mark.parametrize("relative,needles", LANE_PRESENT, ids=[r for r, _ in LANE_PRESENT])
 def test_lane_facts_are_present(relative, needles):  # awaits lanes B/C
     text = flat(read(relative))
-    missing = [n for n in needles if flat(n) not in text]
+    later = any(note in text for note in LATER_REREAD_NOTES)
+    missing = [n for n in needles if flat(n) not in text
+               and not (later and flat(n).startswith(NEW_NOTE))]
     assert missing == [], f"{relative}: missing {missing}"
 
 

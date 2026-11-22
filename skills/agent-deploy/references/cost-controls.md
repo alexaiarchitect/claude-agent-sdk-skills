@@ -14,11 +14,10 @@ The turn ceiling. Size it as the docs say: count each turn with tool calls, plus
 — without that extra turn the run ends with `error_max_turns` and no final response (measured 2026-10-29:
 `max_turns=1` with one tool call needed gave no answer at all). Two more things to know:
 
-- it is **not** a hard stop on assistant turns. Measured: `max_turns=1`
-  produced `num_turns=2`, `subtype="success"` — a synthetic `StructuredOutput`
-  round-trip counted as a turn without tripping the limit.
-- so assert the limit *fired* with `terminal_reason == "max_turns"` or
-  `subtype == "error_max_turns"`, never with `num_turns <= max_turns`.
+- it is **not** a hard stop on assistant turns. Measured: `max_turns=1` produced `num_turns=2`, `subtype="success"` — a
+  synthetic `StructuredOutput` round-trip counted as a turn without tripping the limit.
+- so assert the limit *fired* with `terminal_reason == "max_turns"` or `subtype == "error_max_turns"`, never with
+  `num_turns <= max_turns`.
 
 For an ephemeral container it is also what makes the container exit rather than loop.
 
@@ -56,8 +55,8 @@ Caveat that matters for reporting: `total_cost_usd` is a **client-side estimate*
 an administrator's `modelPricing` table (managed settings) is in effect; for authoritative billing the cost-tracking
 page now points to `costs#manage-costs-for-your-organization` (docs read 2026-11-04), and says not to bill end users
 from these fields. On a subscription it is an API-equivalent figure, not a bill — the real ceiling there is the plan's
-usage limits. Each `model_usage` row also carries `costBasis` — `list` (the public price list), `managed` (a
-`modelPricing` table) or `unknown`, needing Claude Code **2.1.246+**. It is not on the 0.2.187 `ModelUsage` TypedDict,
+usage limits; Claude Code's own `/cost` line now says `Estimated cost` (`costs`, 2026-11-28). Each `model_usage` row also carries `costBasis` — `list` (the public price list), `managed` (a
+`modelPricing` table) or `unknown`, needing Claude Code **2.1.246+**. It is not on the 0.2.189 `ModelUsage` TypedDict,
 so read it with `.get()`; measured 2026-10-11 on an API key it was `"list"` on every row. A cost figure reported
 without its basis is not comparable between two accounts.
 
@@ -87,7 +86,10 @@ practice, not an SDK figure).
 ## 4. Cache TTL
 
 Prompt caching is automatic; you do not configure it. `usage` reports it as two fields: `cache_creation_input_tokens`
-(charged above standard input) and `cache_read_input_tokens` (charged below).
+(charged above standard input) and `cache_read_input_tokens` (charged below). Measured on 2.1.332 (2026-11-28), the Python
+`ResultMessage.usage` also carries `cache_creation` with `ephemeral_5m_input_tokens` and `ephemeral_1h_input_tokens`
+(`model_usage` rows: `cacheCreationEphemeral5mInputTokens`/`…1h…`; only the TS reference documents them): that split is how
+to check which TTL your writes actually got.
 
 The lever is the TTL. Your own turns default to a **5-minute** TTL when you authenticate with an API key or run on a
 cloud provider. A workload of many short sessions against the same system prompt, more than five minutes apart, pays
@@ -172,7 +174,8 @@ A **background Bash command** has its own ceiling: with `run_in_background` the 
 ceiling above two hours also raises the background limit, so setting them high lengthens how long a background command
 may burn tokens.
 
-**Retries** cost money too. `CLAUDE_CODE_RETRY_WATCHDOG_MAX_WAIT_MS` caps how long the watchdog waits on a stalled
+**Retries** cost money too. `CLAUDE_CODE_MAX_RETRIES` is capped at 15, and the watchdog stops retrying on a spend-limit 429,
+exhausted usage credits or `x-should-retry: false` (2.1.311+, `errors` 2026-11-28). `CLAUDE_CODE_RETRY_WATCHDOG_MAX_WAIT_MS` caps how long the watchdog waits on a stalled
 request; `CLAUDE_CODE_RETRY_WATCHDOG_MAX_USAGE_LIMIT_WAIT_MS` ends a request at a usage limit that resets too far
 away, and `CLAUDE_CODE_RETRY_WATCHDOG_USAGE_LIMIT_RECHECK_MS` (2.1.305, `60000`–`10800000`) sets how often it checks
 whether that limit lifted early; `CLAUDE_CODE_OVERLOADED_RETRY_BASE_DELAY_MS` and
@@ -196,7 +199,8 @@ which can cost more with `opusplan`; in auto mode classifier calls count toward 
 accounts; the auto-compact window takes any count of 100000 tokens or more (docs 2026-11-21; the 1M cap is gone), so a
 larger window means more context resent per turn. The automatic retry after a `max_tokens` error that 2.1.326 added
 was dropped in 2.1.329 and restored in 2.1.330 (`model-policy.md`); 2.1.330 also writes subagent progress summaries
-from short notes in apps-gateway terminal sessions. Raising `max_buffer_size` costs client memory, not tokens.
+from short notes in apps-gateway terminal sessions. Raising `max_buffer_size` costs client memory, not tokens, and
+`CLAUDE_CODE_DISABLE_RESPONSE_COMPRESSION=1` (2.1.331, for a proxy that cuts compressed replies) costs bytes, not tokens.
 
 For the developer's own sessions on a Pro, Max, Ultra, Team or Enterprise plan, `/usage` lists **Recommendations**
 (each with its share of recent usage; `f` applies them) and, from 2.1.311, **large prompt-cache misses**. It is an
@@ -204,24 +208,21 @@ interactive view, not something an SDK agent reads, but its rows name the same a
 many MCP tools) that `setting_sources=[]` removes from an agent, and the same misses that make an SDK agent's
 `cache_creation_input_tokens` jump.
 
----
-
-Sources: <https://code.claude.com/docs/en/agent-sdk/cost-tracking> (token usage, totals, cache tokens, the 1-hour TTL
-and its controls), <https://code.claude.com/docs/en/agent-sdk/agent-loop#turns-and-budget>,
+Sources: <https://code.claude.com/docs/en/agent-sdk/cost-tracking> (token usage, totals, cache tokens, the 1-hour TTL and its
+controls), <https://code.claude.com/docs/en/agent-sdk/agent-loop> (`#turns-and-budget`, `#budget-headroom`),
 <https://code.claude.com/docs/en/agent-sdk/subagents#cap-subagent-depth-concurrency-and-spend>,
-<https://code.claude.com/docs/en/agent-sdk/hosting#cost>, <https://code.claude.com/docs/en/agent-sdk/quickstart> (the
-third-party policy note), <https://code.claude.com/docs/en/costs> (`/usage` recommendations, the fix shortcut, cache
-misses, `modelPricing`), <https://code.claude.com/docs/en/costs#manage-costs-for-your-organization> (the billing
-pointer); `claude-agent-sdk` 0.2.187 `types.py:2509` (`max_turns`), `:2515` (`max_budget_usd`), `:1766-1824`
-(`ResultMessage`), `:1740` (`ModelUsage`), `:1855` (`RateLimitInfo`; `:1849` is `RateLimitType`); the 2026-11-17
-`model-config`, `env-vars` and `permission-modes` pages and the 2.1.326 changelog (plan-mode compaction);
+<https://code.claude.com/docs/en/agent-sdk/hosting#cost>, <https://code.claude.com/docs/en/agent-sdk/quickstart> (the third-party
+policy note), <https://code.claude.com/docs/en/costs> (2026-11-28, `Estimated cost`; `/usage` recommendations, the fix shortcut,
+cache misses, `modelPricing`, `#manage-costs-for-your-organization`), <https://code.claude.com/docs/en/errors> (2026-11-28, the
+retry cap and watchdog stops), <https://code.claude.com/docs/en/agent-sdk/python#bash> (the background-command limit),
+<https://code.claude.com/docs/en/model-config> (effort order and defaults), <https://code.claude.com/docs/en/env-vars>
+("Environment variables", 2026-11-28, `CLAUDE_CODE_DISABLE_RESPONSE_COMPRESSION`; 2026-11-21, `CLAUDE_CODE_SUBAGENT_EFFORT`,
+the auto-compact window), the 2026-11-17 `model-config`, `env-vars` and `permission-modes` pages;
 <https://platform.claude.com/docs/en/about-claude/models/overview> (the cache-read percentages),
-<https://code.claude.com/docs/en/agent-sdk/python#bash> (the background-command limit),
-<https://code.claude.com/docs/en/agent-sdk/agent-loop#budget-headroom>,
-<https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.301, 2.1.305, 2.1.311 and 2.1.312 as named
-above); <https://code.claude.com/docs/en/model-config> (effort order and defaults);
-<https://claude.com/resources/articles/message-threads> ("Make long-running agents faster with message threads",
-2026-11-02, threads as a latency lever with unchanged billing) and
+<https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.301–2.1.332 as named above); `claude-agent-sdk` 0.2.189
+`types.py:2509` (`max_turns`), `:2515` (`max_budget_usd`), `:1766-1824` (`ResultMessage`), `:1740` (`ModelUsage`), `:1855`
+(`RateLimitInfo`; `:1849` is `RateLimitType`); <https://claude.com/resources/articles/message-threads> ("Make long-running
+agents faster with message threads", 2026-11-02, threads as a latency lever with unchanged billing) and
 <https://platform.claude.com/docs/en/build-with-claude/message-threads> (expiry, pricing and rate limits unchanged);
 <https://claude.com/resources/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud>
 ("Manage costs and demonstrate ROI for Claude Code on Google Cloud", 2026-10-27, gateway spend caps, 75 %/95 %
@@ -236,14 +237,12 @@ what higher effort buys); <https://claude.dev/blog/what-a-task-costs-on-opus-5-5
 <https://claude.dev/blog/building-with-claude-sonnet-5-5/> ("Building with Claude Sonnet 5.5", 2026-09-28, per-model
 effort, the API effort/cache rule); <https://claude.dev/blog/which-claude-model-should-you-build-with/> ("Which Claude
 model should you build with? Fable, Opus, Sonnet, or Haiku", 2026-11-09, the cache belongs to the model, switch at a
-natural break, thinking blocks readable downward, price the hardest tasks; names the Agent SDK). The default-model row
-was re-measured with an API key on 2026-11-10. The 17x and 4x figures, the cumulative-cost behaviour, the `max_turns=1
-→ num_turns=2` result and the `RateLimitEvent` shape were measured by this plugin on 2026-09-30 on a Claude Max
-subscription with no API key set; `costBasis` and the $0.20/Mtok cache-read price of the bundled CLI 2.1.294 were
-measured 2026-10-11 with `ANTHROPIC_API_KEY` set, and the $0.10/Mtok of the bundled CLI 2.1.301 on 2026-10-17 and of
-2.1.310 on 2026-10-24; <https://claude.dev/blog/chaos-loop-claude-docs-launch/> ("Using a "chaos loop" to harden the
-Claude Docs launch: 60 server errors across billions of requests", 2026-11-17, the loop's inference cost and the
-small-stack estimate, the only place this plugin repeats them); <https://code.claude.com/docs/en/env-vars>
-("Environment variables", 2026-11-21, `CLAUDE_CODE_SUBAGENT_EFFORT`, the auto-compact window); the 2.1.327–2.1.330
-changelog sections.
-Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
+natural break, thinking blocks readable downward, price the hardest tasks; names the Agent SDK);
+<https://claude.dev/blog/chaos-loop-claude-docs-launch/> ("Using a "chaos loop" to harden the Claude Docs launch: 60 server
+errors across billions of requests", 2026-11-17, the loop's inference cost and the small-stack estimate, the only place
+this plugin repeats them). The default-model row was re-measured with an API key on 2026-11-10. The 17x and 4x figures,
+the cumulative-cost behaviour, the `max_turns=1 → num_turns=2` result and the `RateLimitEvent` shape were measured by this
+plugin on 2026-09-30 on a Claude Max subscription with no API key set; `costBasis` and the $0.20/Mtok cache-read price of
+the bundled CLI 2.1.294 were measured 2026-10-11 with `ANTHROPIC_API_KEY` set, the $0.10/Mtok of the bundled CLI 2.1.301
+on 2026-10-17 and of 2.1.310 on 2026-10-24, and the `usage` cache-creation split on 2026-11-28 (2.1.332).
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

@@ -3,6 +3,76 @@
 The runner is versioned separately from the plugin that ships it; `VERSION` is
 what a project's copy carries and what the plugin's staleness check compares.
 
+## 0.2.8 — 2026-11-22
+
+Re-pinned to `claude-agent-sdk` 0.2.189 with its bundled CLI 2.1.332 (docs
+re-read at Claude Code 2.1.332 on 2026-11-28: 54 pages changed, none new);
+minimum supported SDK stays 0.2.140. 0.2.188 (2026-11-23) and 0.2.189
+(2026-11-25) are CLI-only releases: they move the bundled CLI to 2.1.331 and
+2.1.332 and touch nothing but the version files. `types.py`, `_internal/query.py`,
+`client.py` and `__init__.py` are byte-identical to 0.2.187 (3,024 lines), so the
+line map is the identity and no `types.py:<line>` citation moved. There is still
+no upstream CHANGELOG entry after 0.2.178; see the tag pages (e.g.
+https://github.com/anthropics/claude-agent-sdk-python/releases/tag/v0.2.189) and
+the v0.2.187...v0.2.189 compare. Options (50), modes (6), Python hook events (10),
+`HookSpecificOutput` members (21), exports (159), `ResultMessage` fields (21) and
+`HookMatcher` fields (4) are unchanged. **No runner code changed**; a project copy
+at 0.2.7 is reported as older (`DEP001`) only because the version moved.
+
+- **`init` on 2.1.332 carries 23 `capabilities`**: 2.1.330's 22 plus
+  `mcp_call_soft_error_result_v1`, and one more undeclared key,
+  `sandbox_enabled`. `WebFetch` is no longer in the main tool list
+  (`McpTaskCheck` is new) and `agents` gains `web-fetch`, the built-in helper that
+  now reads pages. `Capture` records capabilities and copies no undeclared key, so
+  nothing else changed. `tests/fixtures/traces/init_2_1_332.{script,trace}.jsonl`
+  hold the measured run. The uuid echo holds on 2.1.332 (measured 2026-11-28), so
+  the drain's matching rule and the result file's uuid fields stand.
+- **A result need not be the last message.** The headless docs read on
+  2026-11-28 say a message such as a task notification can arrive after a
+  `result` and start another turn. `session.py` documents why the runner already
+  copes: `receive_response()` stops at the first `ResultMessage`, the prompt uuid
+  decides whether it is ours, and a later turn is drained as foreign (at most
+  `MAX_FOREIGN_RESULTS`) or left unread when the client closes.
+- **What a 0.2.7 copy should know** (Claude Code 2.1.331-2.1.332 changelogs and
+  the docs read on 2026-11-28, paraphrased):
+  - `PreSkillShellCommand` (2.1.332) is a hook event for settings files and
+    plugins only. It fires before a skill's injected shell command, after the
+    permission check, and its only decision is to block. The Python `HookEvent`
+    literal does not have it, so `hooks={"PreSkillShellCommand": ...}` is ignored;
+    `HOK020`'s fix now says where it belongs.
+  - Skills served by MCP servers (beta, `<server>:<skill>`) are not available in
+    the Agent SDK or `claude -p`, per the docs; nothing in the runner uses them.
+  - A call that needs approval in a `-p` or SDK run with no `can_use_tool`
+    callback and no `--permission-prompt-tool` is denied, not left waiting.
+    Measured on 2.1.332 in default mode (a Write outside the working directory):
+    a `SystemMessage` with `subtype="permission_denied"` (`decision_reason_type`
+    `"workingDir"`), an error tool result saying the permission was not granted,
+    and a `success` result whose `permission_denials` lists the call; exit 0.
+    The runner forces `dontAsk`, which denies such a call anyway.
+  - A managed `fileCheckpointing: false` is honoured in `-p` and SDK sessions
+    from 2.1.331; otherwise that setting is ignored there.
+  - `--bare` also skips hook callbacks an SDK app registers (docs 2026-11-28).
+    The runner does not pass `--bare`.
+  - Opus 4.5 (`claude-opus-4-5-20251101` and the dateless `claude-opus-4-5`) was
+    deprecated on 2026-11-23 and retires on 2027-01-22; the replacement is
+    `claude-opus-5-5`. Both ids join `DEPRECATED_MODELS` with that date, so a
+    case or judge that names one is graded `deprecated` and the message carries
+    the date.
+  - From 2.1.332 a message an SDK or `-p` host injects mid-turn counts as the
+    user's own where feature flags are not fetched (Opus 4.8 and later), so text
+    the host merely relays should be marked `isSynthetic: true`. The runner
+    injects nothing mid-turn.
+  - `CLAUDE_CODE_MAX_RETRIES` is capped at 15, and the retry watchdog gives up
+    on a spend limit, exhausted credits or `x-should-retry: false`.
+  - OpenTelemetry `claude_code.llm_request` spans gain three attribute groups,
+    `gen_ai.operation.name`, the token counts under `gen_ai.usage.*` (input
+    includes cache tokens) and `gen_ai.response.model` (2.1.331).
+  - The stream-json `result` line has one more key than the JSON output,
+    `model_usage_since_last_result` (27 against 26, measured on 2.1.332).
+  - Auto mode's fallback to billed classifier requests is still only announced
+    for removal; neither changelog nor docs record it as done.
+- `DOCS_READ_AT_CLI = "2.1.332"`.
+
 ## 0.2.7 — 2026-11-21
 
 Re-pinned to `claude-agent-sdk` 0.2.187 with its bundled CLI 2.1.330 (docs

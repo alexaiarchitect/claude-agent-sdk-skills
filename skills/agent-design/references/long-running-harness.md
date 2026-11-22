@@ -160,6 +160,39 @@ service; in the Agent SDK, the transferable parts are:
   `on_failure`: with `"block"` a timeout would block the compaction itself);
 - keep credentials out of the sandbox (`/agent-sdk:agent-deploy`).
 
+## Always-on: inbox, timers, outbox
+
+*Building always-on agents* (William Hu, 2026-11-13, article #48; Anthropic's architecture
+guidance, no Agent SDK mention) treats being always on as an experience, not a process: the agent sleeps, wakes
+for an event, does one **run** inside a session, saves what it learned and sleeps again.
+
+- **Events go to an inbox, never straight to a run.** Webhooks, schedules and user messages
+  are written to a durable table that a worker reads; "The inbox should be the source of
+  truth", so an event a dead worker held is picked up by the next one.
+- **One active worker per inbox** (start with one inbox per user). Dedupe on the source's
+  own id, batch pending events into one run, and decide per kind whether an event that
+  arrives mid-run waits for the next run, is folded into this one, or interrupts it.
+- **A reply continues; anything else starts fresh.** A continuation event (the user
+  answering) resumes the existing session; other events open a new one.
+- **Timers write events, they never run.** Follow-ups the agent sets and recurring schedules
+  live in their own store; a scheduler turns a due one into an inbox event.
+- **The outbox ends a run** with a message, a decision that nothing needs sending, or a
+  deferred tool call. Start quiet and tune message volume with evals
+  (`/agent-sdk:eval-criteria`, `budgets-and-efficiency.md`).
+
+**Our mapping to the SDK.** A run is one `query()` call or one `ClaudeSDKClient` turn; a
+continuation passes `resume=<session_id>`; the worker treats the run as done only after it
+has drained the response, since a task notification may arrive after a result and open another
+turn (headless docs, 2026-11-28). The app's memory store is its own folder or database,
+separate from Claude Code auto memory, which still reaches SDK sessions unless
+`CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` is set (article #30; this plugin's runner sets it in
+`RUN_ENV_DEFAULTS`; [memory-design.md](memory-design.md)). A deferred call in SDK terms is a
+`PreToolUse` `"defer"`: `-p`/SDK runs only, one tool call in the turn, the result carries
+`stop_reason: "tool_deferred"` and `deferred_tool_use`; the app resumes that session when the
+answer arrives, so the inbox event that carries it is a continuation. With
+`CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME=1` in the launch environment (2.1.328) a resume skips
+the pending call instead (`/agent-sdk:agent-harness`, `hooks-catalog.md`).
+
 ## Mapping to the Agent SDK
 
 | Need | SDK mechanism |
@@ -178,4 +211,4 @@ service; in the Agent SDK, the transferable parts are:
 - `/agent-sdk:eval-criteria` for an `llm` grader as the separate evaluator;
   `/agent-sdk:agent-deploy` for hosting, session storage and sandboxing.
 
-Sources: https://claude.dev/blog/safely-scaling-multi-agent-teams-with-fable-5-2/ ("Safely scaling multi-agent teams with Claude Fable 5.2", 2026-11-09, time-remaining reminders, giving up early; no Agent SDK mention); https://www.anthropic.com/research/effective-harnesses-for-long-running-agents ("Effective harnesses for long-running agents", 2025-11-26, initializer and coding sessions, JSON feature list, progress file, git, one feature per session, session-start routine, end-to-end testing, the failure-mode table); https://www.anthropic.com/research/harness-design-long-running-apps ("Harness design for long-running apps", 2026-03-24, generator/evaluator split, gradable criteria, few-shot calibration, sprint contract, harness components as assumptions, reported costs and times); https://www.anthropic.com/research/managed-agents ("Scaling Managed Agents with stable interfaces", 2026-04-08, the session log outside the context window, a stateless harness); https://code.claude.com/docs/en/agent-sdk/agent-loop (read 2026-10-29, turns and budget, automatic compaction, `PreCompact`); https://code.claude.com/docs/en/env-vars (read 2026-10-29, re-read 2026-11-21, `CLAUDE_CODE_AUTO_COMPACT_WINDOW` minimum, no upper bound); https://code.claude.com/docs/en/agent-sdk/sessions (read 2026-10-29, resume); https://code.claude.com/docs/en/agent-sdk/session-storage (read 2026-10-29, `session_store`); https://www.anthropic.com/research/building-c-compiler ("Building a C compiler with parallel Claudes", 2026-02-05, small grep-friendly console output, a deterministic fast test sample, READMEs and progress files kept current). https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails (read 2026-11-04, `on_failure` and the `PreCompact` timeout rule); https://claude.dev/blog/building-effective-agent-automations/ ("Building effective agent automations", 2026-10-08, per-source bookmarks, a reporting ledger, destination-confirmed completion and idempotent re-runs).; https://www.anthropic.com/research/components-of-agent-memory ("The components of agent memory", 2026-11-06, memory notes for later sessions as distinct from a task's progress file). Written 2026-10-29 against claude-agent-sdk 0.2.174 / Claude Code 2.1.312 docs. Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
+Sources: https://claude.dev/blog/safely-scaling-multi-agent-teams-with-fable-5-2/ ("Safely scaling multi-agent teams with Claude Fable 5.2", 2026-11-09, time-remaining reminders, giving up early; no Agent SDK mention); https://www.anthropic.com/research/effective-harnesses-for-long-running-agents ("Effective harnesses for long-running agents", 2025-11-26, initializer and coding sessions, JSON feature list, progress file, git, one feature per session, session-start routine, end-to-end testing, the failure-mode table); https://www.anthropic.com/research/harness-design-long-running-apps ("Harness design for long-running apps", 2026-03-24, generator/evaluator split, gradable criteria, few-shot calibration, sprint contract, harness components as assumptions, reported costs and times); https://www.anthropic.com/research/managed-agents ("Scaling Managed Agents with stable interfaces", 2026-04-08, the session log outside the context window, a stateless harness); https://code.claude.com/docs/en/agent-sdk/agent-loop (read 2026-10-29, turns and budget, automatic compaction, `PreCompact`); https://code.claude.com/docs/en/env-vars (read 2026-10-29, re-read 2026-11-21, `CLAUDE_CODE_AUTO_COMPACT_WINDOW` minimum, no upper bound); https://code.claude.com/docs/en/agent-sdk/sessions (read 2026-10-29, resume); https://code.claude.com/docs/en/agent-sdk/session-storage (read 2026-10-29, `session_store`); https://www.anthropic.com/research/building-c-compiler ("Building a C compiler with parallel Claudes", 2026-02-05, small grep-friendly console output, a deterministic fast test sample, READMEs and progress files kept current). https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails (read 2026-11-04, `on_failure` and the `PreCompact` timeout rule); https://claude.dev/blog/building-effective-agent-automations/ ("Building effective agent automations", 2026-10-08, per-source bookmarks, a reporting ledger, destination-confirmed completion and idempotent re-runs).; https://www.anthropic.com/research/components-of-agent-memory ("The components of agent memory", 2026-11-06, memory notes for later sessions as distinct from a task's progress file); https://claude.com/resources/articles/building-always-on-agents ("Building always-on agents", 2026-11-13, an event inbox as the source of truth with one active worker, dedupe and batching, continuation events, timers that only write events, an outbox that starts quiet; Anthropic's architecture guidance, no Agent SDK mention); https://code.claude.com/docs/en/headless (read 2026-11-28, a task notification can follow a result); https://code.claude.com/docs/en/hooks#defer-a-tool-call-for-later (read 2026-11-28, `"defer"` in `-p` runs with one tool call). Written 2026-10-29 against claude-agent-sdk 0.2.174 / Claude Code 2.1.312 docs. Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs. Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

@@ -90,6 +90,23 @@ carry it. Defaults differ by surface and model: Claude Code runs Fable 5.2, Opus
 Sonnet 5.5 and Haiku 5.5 at `medium` when nothing sets effort, while the API default for
 Fable 5.2 and Sonnet 5.5 is `high` (docs read 2026-11-14) — one more reason to set it.
 
+## A passing suite is not parity
+
+Anthropic's Rust port of its Messages API (2026-11-25, article #47; engineering practice,
+no Agent SDK mention) is a warning for any suite that changes along with the code it
+judges. Tests that had run the old implementation in-process had to be ported, and an
+audit of the ported tests found what the team calls "more than 100 weakened assertions"
+— a pass could mean the check had been loosened. And in April about 98 % of its tests
+passed while only about a quarter of production inputs gave matching output, because
+real traffic hit cases the tests never covered and weighs a common bug by how often it
+fires. For a suite here:
+
+- when a change touches graders or cases as well as the agent, **diff the graders** and
+  read every loosened pattern, removed grader or widened budget before reading the
+  pass rate (`/agent-sdk:eval-criteria`, `grader-catalog.md`);
+- **treat the pass rate as coverage-bound**: compare it with something drawn from real
+  use (imported sessions, a production sample) before calling two versions equivalent.
+
 ## Keeping a change: train and held-out both improve
 
 Hillclimbing on an eval (edit, re-run, keep or revert) overfits unless the method
@@ -124,6 +141,11 @@ team's code-review eval (2026-10-15, article #27):
   next change would only fit the tuning set;
 - **prune** checks, verification steps and written rules on a routine, not only
   when they break.
+- **earn a rule, and keep the verifier trustworthy**: the team's PR-follow-up guide
+  (2026-11-24, article #50) writes a review rule only after a pattern repeats on at
+  least two PRs, has a person approve the change that adds it, and deletes rules that
+  stop paying; it also has Claude run a verify step a few times and fixes the flakes
+  first, because "People ignore verification they don't trust."
 
 ## Where the samples come from
 
@@ -154,5 +176,11 @@ SDK's `effort`).
 Code team thinks about verification", 2026-11-16, reverts, rejections and size-matched clean
 controls, recall per stage, severity tags, tuning set apart from the test set, pruning rules;
 the Claude Code team's practice, no Agent SDK mention); <https://claude.dev/blog/solving-code-review-at-anthropic/>
-("How the Claude Code team does code review", 2026-10-15, the answer-key eval it builds on).
+("How the Claude Code team does code review", 2026-10-15, the answer-key eval it builds on);
+<https://www.anthropic.com/research/migrating-api-to-rust> ("Migrating our Messages API to Rust", 2026-11-25,
+an audit of ported tests for weakened assertions, a high test pass rate beside low production parity; Anthropic's
+engineering practice, no Agent SDK mention);
+<https://claude.dev/blog/the-work-after-you-open-a-pr/> ("A practical guide to shipping with Claude Code", 2026-11-24, a rule only after a pattern repeats on two PRs, a person approves it,
+rules deleted, flaky verification fixed first; the Claude Code team's practice, no Agent SDK mention).
 Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

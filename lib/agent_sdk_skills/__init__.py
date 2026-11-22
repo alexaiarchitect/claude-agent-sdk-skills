@@ -11,11 +11,11 @@ Every constant below that describes the SDK was read from the installed wheel
 named in `.dev/VERIFIED-FACTS.md` and is re-pinned at each upstream sync.
 """
 
-__version__ = "0.2.7"
+__version__ = "0.2.8"
 
 #: The runner package version this plugin ships under `runner/agent_sdk_evals/`.
 #: A project's copy carries its own `VERSION`; `runner_version.py` compares them.
-RUNNER_VERSION = "0.2.7"
+RUNNER_VERSION = "0.2.8"
 
 #: The `claude-agent-sdk` release the rules were checked against, and the
 #: oldest release the runner is known to work with (`ResultError` and the
@@ -58,9 +58,13 @@ RUNNER_VERSION = "0.2.7"
 #: renumbered again (`PermissionUpdate` 148, `ResultMessage` 1766,
 #: `ClaudeAgentOptions` 2430, `client_app` 2902; checked 2026-11-21). No
 #: CHANGELOG entry for 0.2.184-0.2.187; cite the release pages.
-SDK_TARGET = "0.2.187"
+#: 0.2.188 (2026-11-23) and 0.2.189 (2026-11-25) bump the bundled CLI to
+#: 2.1.331/2.1.332 and change nothing else; `types.py` is identical to 0.2.187
+#: (3024 lines, the line map is the identity), so no citation is renumbered
+#: (checked 2026-11-28). No CHANGELOG entry; cite the tag and compare pages.
+SDK_TARGET = "0.2.189"
 SDK_MIN_SUPPORTED = "0.2.140"
-CLI_BUNDLED_WITH_TARGET = "2.1.330"
+CLI_BUNDLED_WITH_TARGET = "2.1.332"
 #: The Claude Code version whose documentation the references were read against
 #: (docs and changelog re-read 2026-11-04).
 #: docs re-read 2026-11-05 (lastmod 2026-11-04), no CLI release.
@@ -68,7 +72,8 @@ CLI_BUNDLED_WITH_TARGET = "2.1.330"
 #: docs re-read 2026-11-14 (lastmod 2026-11-12/13/14), CLI 2.1.325.
 #: docs re-read 2026-11-17 (47 pages changed, 1 new), CLI 2.1.326.
 #: docs re-read 2026-11-21 (53 pages changed, 0 new), CLI 2.1.330.
-DOCS_READ_AT_CLI = "2.1.330"
+#: docs re-read 2026-11-28 (54 pages changed, 0 new), CLI 2.1.332.
+DOCS_READ_AT_CLI = "2.1.332"
 
 #: Model policy. Ids from platform.claude.com/docs/en/models/overview and
 #: .../about-claude/model-deprecations (read 2026-10-11, re-read 2026-11-14:
@@ -93,10 +98,12 @@ CURRENT_MODELS = (
 DEPRECATED_MODELS = {
     "claude-sonnet-4-5-20250929": "2026-11-30",   # deprecated 2026-09-30
     "claude-sonnet-4-5": "2026-11-30",            # the dateless alias retires with it (deprecations page, 2026-11-21)
+    "claude-opus-4-5-20251101": "2027-01-22",     # deprecated 2026-11-23; replacement claude-opus-5-5 (deprecations page, 2026-11-28)
+    "claude-opus-4-5": "2027-01-22",              # the dateless alias retires with it; the API then answers 404 not_found_error
 }
 RETIRING_MODELS = (
     "claude-haiku-4-5-20251001",    # retirement not sooner than 2026-10-15
-    "claude-opus-4-5-20251101",     # retirement not sooner than 2026-11-24
+    "claude-opus-4-5-20251101",     # retires 2027-01-22 (deprecated 2026-11-23), within 60 days of 2026-11-28
 )
 RETIRED_MODELS = (
     "claude-opus-4-1-20250805", "claude-opus-4-20250514", "claude-sonnet-4-20250514",
@@ -108,7 +115,7 @@ RETIRED_MODELS = (
 ALIAS_MODELS = ("sonnet", "opus", "haiku", "fable", "best", "default", "opusplan")
 
 #: `ClaudeAgentOptions` field names in declaration order (`types.py:2430` of
-#: claude-agent-sdk 0.2.187, 50 fields). "Is this even an option?" (EVC003).
+#: claude-agent-sdk 0.2.189, 50 fields). "Is this even an option?" (EVC003).
 OPTION_NAMES = (
     "tools", "allowed_tools", "system_prompt", "mcp_servers", "strict_mcp_config",
     "permission_mode", "continue_conversation", "resume", "session_id", "max_turns",

@@ -65,8 +65,9 @@ measured cost of the same case was 17x. The runner therefore forces
 `setting_sources=[]` and `strict_mcp_config=True` unless a case explicitly
 overrides them, and records the choice in the trace's `init` event.
 
-This is not full isolation. Builtin plugins and their skills still load; a case
-that depends on one is still machine-dependent. What it buys is that two
+This is not full isolation. Builtin plugins and their skills still load, and so do
+managed policy settings and the global `~/.claude.json` (claude-code-features docs,
+read 2026-11-28); a case that depends on one is still machine-dependent. What it buys is that two
 developers running the same suite compare the same thing.
 
 ## 5. A pinned model
@@ -137,6 +138,8 @@ types in `.dev/CONTRACTS.md` and `eval-criteria/references/grader-catalog.md`;
 experts' judgment calls", 2026-10-27, best case for each option and asking the
 user's view before recommending);
 <https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails>
-(`on_failure`). Re-read 2026-11-04 against claude-agent-sdk 0.2.178 / Claude Code
+(`on_failure`); <https://code.claude.com/docs/en/agent-sdk/claude-code-features> (read 2026-11-28,
+managed policy and `~/.claude.json` still read with no setting sources). Re-read 2026-11-04 against claude-agent-sdk 0.2.178 / Claude Code
 2.1.318 docs.
 Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

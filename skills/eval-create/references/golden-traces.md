@@ -125,3 +125,4 @@ usage); <https://claude.dev/blog/solving-code-review-at-anthropic/> ("How the Cl
 Code team does code review", 2026-10-15, incident and revert pull requests as an eval
 set). Re-read 2026-11-05 against claude-agent-sdk 0.2.178 / Claude Code 2.1.318 docs.
 Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

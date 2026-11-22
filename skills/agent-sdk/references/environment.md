@@ -113,15 +113,15 @@ python3 ${CLAUDE_SKILL_DIR}/scripts/check_env.py <project-dir>
 
 reports the credential and its source, the cost basis, the interpreter and SDK version, and the model with its policy
 grade, and exits 1 with the blockers listed when a run would fail. It also prints which versions the plugin was checked
-against — `claude-agent-sdk` **0.2.187** with its bundled Claude Code **2.1.330** — and raises **`ENV003`** at info
+against — `claude-agent-sdk` **0.2.189** with its bundled Claude Code **2.1.332** — and raises **`ENV003`** at info
 level when the installed SDK is *newer* than that target. `ENV003` is never an error: a newer SDK is expected to work,
 and the note exists so a surprising behaviour can be attributed to the version gap instead of to the agent. The minimum
-supported SDK stays 0.2.140. The documentation behind this plugin's references was read at Claude Code **2.1.330** (docs
-re-read 2026-11-21, 53 pages changed by content; before that at 2.1.326 on 2026-11-17, 2.1.325 on 2026-11-14, 2.1.319 on
-2026-11-08, 2.1.318 on 2026-11-04 and read again on 2026-11-05 with docs lastmod 2026-11-04 and no CLI release, 2.1.316 on 2026-11-02, 2.1.312 on 2026-10-29), the same build 0.2.187
-bundles. The natively installed `claude` on the build machine is **2.1.330** too (npm `latest`, published 2026-11-20;
-the npm `stable` tag is 2.1.323). 0.2.177 is the first SDK API change since 0.2.166 (`HookMatcher.on_failure`);
-**0.2.181 and 0.2.182** add the `client_app` option (the 50th field, `types.py:2902` in 0.2.187;
+supported SDK stays 0.2.140. The documentation behind this plugin's references was read at Claude Code **2.1.332** (docs
+re-read 2026-11-28, 54 pages changed by content and none removed; before that at 2.1.330 on 2026-11-21, 2.1.326 on 2026-11-17, 2.1.325 on 2026-11-14, 2.1.319 on
+2026-11-08, 2.1.318 on 2026-11-04 and read again on 2026-11-05 with docs lastmod 2026-11-04 and no CLI release, 2.1.316 on 2026-11-02, 2.1.312 on 2026-10-29), the same build 0.2.189
+bundles. The natively installed `claude` on the build machine is **2.1.332** too (npm `latest`, published 2026-11-24;
+the npm `stable` tag is 2.1.326). 0.2.177 is the first SDK API change since 0.2.166 (`HookMatcher.on_failure`);
+**0.2.181 and 0.2.182** add the `client_app` option (the 50th field, `types.py:2902` in 0.2.187 and 0.2.189;
 `agent-review/references/options-reference.md`), read the CLI version from its `init` message and make settings that
 cannot be loaded raise `CLIConnectionError`; **0.2.183** (2026-11-16) adds `user_message_uuid` and `user_message_uuids`
 to `AssistantMessage`, `ResultMessage` (21 fields) and `StreamEvent`
@@ -131,8 +131,11 @@ Claude Code rejected; 0.2.184 omits `ruleContent` when `rule_content` is None, s
 unset, raises `ValueError` on a missing `rules`/`behavior`/`mode`/`directories` or an unknown `type`, and sends an
 allow's updates all or none (`agent-harness/references/permission-model.md`); `types.py` grew by 38 lines (2,986 →
 3,024), so every line citation moved again. **0.2.185–0.2.187** (2026-11-19 to 2026-11-20) only bump the bundled CLI to
-2.1.328, 2.1.329 and 2.1.330; SDK `main` equals the v0.2.187 tag. No release since 0.2.178 has a changelog entry (see
-the GitHub release pages). The **Ultra** plan appears in every docs list of subscription plans.
+2.1.328, 2.1.329 and 2.1.330. **0.2.188 and 0.2.189** (2026-11-23 and 2026-11-25) do the same for 2.1.331 and 2.1.332:
+`types.py`, `_internal/query.py`, `client.py` and `__init__.py` are byte-identical to 0.2.187, so no citation moved, and
+SDK `main` equals the v0.2.189 tag. No release since 0.2.178 has a changelog entry (see the GitHub release pages). The
+TypeScript SDK 0.3.332's `setPermissionMode()` now resolves `{ mode }`; Python's `set_permission_mode()` still returns
+`None`. The **Ultra** plan appears in every docs list of subscription plans.
 
 A `claude -p` (or SDK) child that cannot start fails loudly: from 2.1.314 `-p` prints the error and exits 1 (it used to
 exit 0), and this plugin measured on 2026-11-02 six bad flags or configs that each exited 1 on 2.1.310 and 2.1.316, the
@@ -142,7 +145,10 @@ SDK raising `ProcessError` (`exit_code=1`). **`init` capabilities** (read them a
 `original_cwd`/`additional_directories` dropped); **2.1.326 and 2.1.327 send 20** (adding `silent_resend_files_v1`; 29
 keys, 30 with `user_message_uuids` after a uuid-stamped first prompt); **2.1.330 sends 22** (adding
 `get_usage_detached_v1` and `withdrawn_tools_v1`) and a new undeclared `served_by_anthropic: true` key (31 keys with a
-uuid prompt), the uuid still echoed and the `-p` JSON still 26 keys (measured 2026-11-21). From 2.1.317 `claude -p`
+uuid prompt), the uuid still echoed and the `-p` JSON still 26 keys (measured 2026-11-21); **2.1.332 sends 23** (adding
+`mcp_call_soft_error_result_v1`) and a new undeclared `sandbox_enabled: false` (32 keys with a uuid prompt), its `tools`
+list drops `WebFetch` and adds `McpTaskCheck`, and `agents` gains `web-fetch` (Claude reads pages through that subagent;
+`agent-harness/references/subagent-design.md`), the uuid still echoed and the `-p` JSON still 26 keys (measured 2026-11-28). From 2.1.317 `claude -p`
 exits 1 when a full disk loses its transcript or `~/.claude.json` writes, and from 2.1.330 also when its output file sat on a full disk. A stored claude.ai sign-in: `claude auth status --text` prints `Sign-in ends: between … and …`
 and a `-p` text run warns on stderr (`Warning: this sign-in`) when the later date is under 10 days away (absent with an
 API key, measured 2026-11-21). The `errors` page adds that a `claude -p` start exits 1 while `~/.claude.json` is broken,
@@ -174,10 +180,20 @@ bare `host:port` proxy when there is no terminal), `CLAUDE_CODE_FULL_SIGN_IN_LIN
 launch environment only), `CLAUDE_CODE_LOOP_KEEPALIVE=1`, `OTEL_RESOURCE_INCLUDE_HOST` (now documented, 2.1.326+;
 `agent-deploy/references/observability-otel.md`); `CLAUDE_CODE_MAX_OUTPUT_TOKENS` (changelog 2.1.329: set it behind a
 gateway with a smaller output limit), `CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT=0` (changelog 2.1.330: the full system prompt
-for unrecognised names) and `CLAUDE_CODE_DISABLE_SHELL_HEAD_START=1` (changelog-only, 2.1.327: shell start-up files no
-longer run before the first Bash command is approved). `CLAUDE_CODE_DISABLE_THINKING=1` now leaves `thinking` out of
+for unrecognised names) and `CLAUDE_CODE_DISABLE_SHELL_HEAD_START=1` (2.1.327: shell start-up files no longer run before the
+first Bash command is approved; on the env-vars page from 2026-11-28). `CLAUDE_CODE_DISABLE_THINKING=1` now leaves `thinking` out of
 subagent turns and the compaction summary too. From 2.1.328 Bash in zsh no longer stops at a word starting with `=`
 (`echo ====`, `[ a == b ]`), so quoting such words is no longer required, though harmless.
+
+**New on 2026-11-28** (env-vars page read 2026-11-28 unless marked changelog): `CLAUDE_CODE_DISABLE_RESPONSE_COMPRESSION=1`
+(2.1.331; uncompressed model responses for a proxy that cuts compressed ones; ignored in project and local settings),
+`CLAUDE_CODE_DISABLE_SHIP=1` (2.1.331), `VERTEX_REGION_CLAUDE_5_5_SONNET` (changelog 2.1.332: the region `sonnet` and
+background requests use on Agent Platform), `OTEL_LOG_ASSISTANT_RESPONSES=1` (changelog 2.1.332: full text sent through
+`SendUserMessage` in OTel `tool_input`), `CLAUDE_GATEWAY_IDP_CONNECT_BY_HOSTNAME` (changelog 2.1.331, Claude apps gateway).
+`CLAUDE_CODE_MAX_RETRIES` is now documented as capped at 15 (`errors`), `DISABLE_COMPACT` also turns off the rewind menu's
+summarize options, and on self-hosted runners a `CLAUDE_CODE_OAUTH_TOKEN` prefix can end `oat02-` as well as `oat01-`
+(changelog 2.1.332): update scrubbers that match only `oat01-`. `CLAUDE_CODE_SYNC_SKILLS` is not new; the skills page now
+names it.
 
 ---
 
@@ -204,5 +220,9 @@ the 2.1.319–2.1.325 changelogs (the variables above);
 `https://code.claude.com/docs/en/env-vars` and `.../claude-models-on-google-cloud-anthropic-managed` (read 2026-11-17).
 <https://code.claude.com/docs/en/env-vars> ("Environment variables", 2026-11-21, the variables above),
 <https://code.claude.com/docs/en/authentication> ("Authentication", 2026-11-21, `Sign-in ends`), the 2.1.327–2.1.330
-changelog sections; the 2.1.330 init, uuid echo and `-p` JSON keys measured 2026-11-21; npm dist-tags read 2026-11-21.
-Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
+changelog sections; the 2.1.330 init, uuid echo and `-p` JSON keys measured 2026-11-21; npm dist-tags read 2026-11-21;
+<https://github.com/anthropics/claude-agent-sdk-python/compare/v0.2.187...v0.2.189> (version and CLI bumps only),
+<https://code.claude.com/docs/en/env-vars> ("Environment variables", 2026-11-28, the variables above), the 2.1.331–2.1.332
+changelog sections, the TypeScript SDK `CHANGELOG.md` 0.3.332; the 2.1.332 init, uuid echo and `-p` JSON keys measured
+2026-11-28; npm dist-tags read 2026-11-28.
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

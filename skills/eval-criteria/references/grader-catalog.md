@@ -151,6 +151,18 @@ here executes code, so run those checks in the project's own tests against the r
 output files, or seed the oracle's output as a fixture and compare it with `regex` or
 `final_text`.
 
+**One model output, replayed into both versions.** Anthropic's Rust port of its Messages
+API (2026-11-25, article #47; Anthropic's engineering practice, no Agent SDK mention)
+takes the oracle to a live system whose answers vary: the team "ran the model once and
+replayed the model output to Rust", so sampling could neither hide a difference nor fake
+one. Both versions were compared at fixed checkpoints, so the first step that differed
+pointed at the code, and only the shape of a difference was kept (step, piece, first
+differing byte, the two lengths) as a **fingerprint**; one bug leaves the same fingerprint
+on every request it reaches, so failures were triaged by grouping on it. Our mapping: to
+compare two harness versions, feed both the same recorded turn (your own wiring; see
+`/agent-sdk:eval-run`, `replay.md`), and group failing cases by the first grader that
+fails and its reason before reading them one at a time.
+
 **A flaky grader trains retries.** The article's point about flaky tests, that they
 teach the agent to run them again, holds for whoever iterates against a suite, person or
 hillclimbing agent. Fix a flaky grader or delete it with a note saying why; never add
@@ -188,10 +200,13 @@ verification", 2026-11-16, checks out of reach of the change they judge, end-to-
 differential tests, flaky tests fixed or deleted with a note; the Claude Code team's practice, no Agent SDK mention);
 https://claude.dev/blog/chaos-loop-claude-docs-launch/ ("Using a "chaos loop" to harden the Claude Docs launch: 60 server errors across billions of requests", 2026-11-17,
 invariants written before a fault run and held by every fix; the Claude Docs team's Claude Code practice, no Agent SDK
-mention). `costBasis: "list"` was measured by this plugin on 2026-10-11 against
+mention); https://www.anthropic.com/research/migrating-api-to-rust ("Migrating our Messages API to Rust", 2026-11-25,
+one model output replayed into both versions, checkpoint comparison, shape-only fingerprints grouped to triage; Anthropic's
+engineering practice, no Agent SDK mention). `costBasis: "list"` was measured by this plugin on 2026-10-11 against
 SDK 0.2.165 with bundled CLI 2.1.294. Re-read 2026-10-11 against
 claude-agent-sdk 0.2.165 / Claude Code 2.1.296 docs.
 Re-read 2026-10-24 against claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs.
 Re-read 2026-11-04 against claude-agent-sdk 0.2.178 / Claude Code 2.1.318 docs.
 Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
 Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
