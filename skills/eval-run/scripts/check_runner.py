@@ -30,10 +30,14 @@ from agent_sdk_skills.sdk_subprocess import run_project_runner  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("project", nargs="?", default=".")
     parser.add_argument("--json", action="store_true")
-    parser.add_argument("--no-probe", action="store_true", help="do not run the copy's `version` command")
+    parser.add_argument(
+        "--no-probe", action="store_true", help="do not run the copy's `version` command"
+    )
     args = parser.parse_args(argv)
 
     project = Path(args.project).expanduser().resolve()
@@ -54,10 +58,16 @@ def main(argv: list[str] | None = None) -> int:
         else:
             probe_error = runner.note
 
-    payload = {"copy": copy.to_dict(), "plugin_version": RUNNER_VERSION,
-               "findings": [f.to_dict() for f in findings], "reported": reported, "probe_error": probe_error}
-    if any(f.id in ("DEP002", "DEP003") for f in findings) or (reported is None and probe_error and copy.present
-                                                                and "No interpreter" not in probe_error):
+    payload = {
+        "copy": copy.to_dict(),
+        "plugin_version": RUNNER_VERSION,
+        "findings": [f.to_dict() for f in findings],
+        "reported": reported,
+        "probe_error": probe_error,
+    }
+    if any(f.id in ("DEP002", "DEP003") for f in findings) or (
+        reported is None and probe_error and copy.present and "No interpreter" not in probe_error
+    ):
         code = EXIT_USAGE
     elif findings:
         code = EXIT_FINDINGS
@@ -67,10 +77,14 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(payload, indent=2))
     else:
         print(f"# check_runner: {project}\n")
-        print(f"- copy: {'present' if copy.present else 'missing'} version={copy.version} status={copy.status}")
+        print(
+            f"- copy: {'present' if copy.present else 'missing'} version={copy.version} status={copy.status}"
+        )
         print(f"- plugin ships: {RUNNER_VERSION}")
         if reported:
-            print(f"- copy reports: runner {reported.get('runner_version')} on sdk {reported.get('sdk_version')}")
+            print(
+                f"- copy reports: runner {reported.get('runner_version')} on sdk {reported.get('sdk_version')}"
+            )
         if probe_error:
             print(f"- probe: {probe_error}")
         for finding in findings:

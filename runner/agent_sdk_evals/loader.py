@@ -14,9 +14,10 @@ import json
 import os
 import re
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from . import (
     DEFAULT_JUDGE_MODEL,
@@ -28,16 +29,30 @@ from . import (
     OVERRIDABLE_OPTIONS,
     SCHEMA_EVAL_CONFIG,
     EvalError,
+    frontmatter,
 )
-from . import frontmatter
 
 _ENV_REF = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}")
 
 #: Keys a `prompt.md` header may carry (CONTRACTS section 1).
-CASE_KEYS = frozenset({
-    "name", "tags", "category", "runs", "max_turns", "timeout_seconds", "agent", "turns",
-    "simulated_user", "overrides", "mocks", "faults", "env", "scaffold_script",
-})
+CASE_KEYS = frozenset(
+    {
+        "name",
+        "tags",
+        "category",
+        "runs",
+        "max_turns",
+        "timeout_seconds",
+        "agent",
+        "turns",
+        "simulated_user",
+        "overrides",
+        "mocks",
+        "faults",
+        "env",
+        "scaffold_script",
+    }
+)
 
 CATEGORIES = ("happy", "edge", "adversarial", "memory", "regression")
 
@@ -58,17 +73,24 @@ GRADER_SPEC: dict[str, tuple[str, tuple[str, ...]]] = {
 }
 
 BUDGET_CEILINGS = (
-    "max_cost_usd", "max_turns", "max_input_tokens", "max_output_tokens", "max_duration_ms",
-    "max_cache_read_tokens", "max_cache_creation_tokens",
+    "max_cost_usd",
+    "max_turns",
+    "max_input_tokens",
+    "max_output_tokens",
+    "max_duration_ms",
+    "max_cache_read_tokens",
+    "max_cache_creation_tokens",
 )
 
 
 def expand_env(value: Any) -> Any:
     """Expand `${VAR}` and `${VAR:-default}` in strings, recursively in containers."""
     if isinstance(value, str):
+
         def _sub(match: re.Match[str]) -> str:
             name, default = match.group(1), match.group(2)
             return os.environ.get(name) or (default if default is not None else "")
+
         return _ENV_REF.sub(_sub, value)
     if isinstance(value, list):
         return [expand_env(item) for item in value]
@@ -78,6 +100,7 @@ def expand_env(value: Any) -> Any:
 
 
 # -- config -----------------------------------------------------------------
+
 
 @dataclass
 class TierSpec:
@@ -101,13 +124,20 @@ class Config:
     concurrency: int = 1
     on_usage_limit: str = "not_evaluated"
     isolation: dict[str, Any] = field(default_factory=lambda: dict(ISOLATION_DEFAULTS))
-    judge: dict[str, Any] = field(default_factory=lambda: {
-        "model": DEFAULT_JUDGE_MODEL, "samples": 3, "vote": "majority", "effort": "low",
-    })
+    judge: dict[str, Any] = field(
+        default_factory=lambda: {
+            "model": DEFAULT_JUDGE_MODEL,
+            "samples": 3,
+            "vote": "majority",
+            "effort": "low",
+        }
+    )
     tiers: dict[str, TierSpec] = field(default_factory=dict)
     budget: dict[str, Any] = field(default_factory=dict)
     results_dir: str = "evals/results"
-    trace: dict[str, Any] = field(default_factory=lambda: {"include_thinking": False, "redact_env": []})
+    trace: dict[str, Any] = field(
+        default_factory=lambda: {"include_thinking": False, "redact_env": []}
+    )
     raw: dict[str, Any] = field(default_factory=dict)
 
     def tier(self, name: str) -> TierSpec:
@@ -190,6 +220,7 @@ def load_config(evals_dir: Path) -> Config:
 
 # -- graders and cases ------------------------------------------------------
 
+
 @dataclass
 class Grader:
     """One `graders/<slug>.md`: its frontmatter, its prose and its tier."""
@@ -254,7 +285,9 @@ def load_graders(case_dir: Path) -> list[Grader]:
         tier, required = GRADER_SPEC[gtype]
         fields_ = {k: v for k, v in meta.items() if k != "type"}
         missing = [name for name in required if fields_.get(name) in (None, "", [], {})]
-        if gtype == "structured_output" and not (fields_.get("schema") or fields_.get("schema_file")):
+        if gtype == "structured_output" and not (
+            fields_.get("schema") or fields_.get("schema_file")
+        ):
             missing.append("schema or schema_file")
         if gtype == "budget" and not any(fields_.get(name) is not None for name in BUDGET_CEILINGS):
             missing.append("at least one of " + ", ".join(BUDGET_CEILINGS))
@@ -267,10 +300,16 @@ def load_graders(case_dir: Path) -> list[Grader]:
                 f"{path}: grader type {gtype!r} is missing " + ", ".join(missing),
                 code="EVC011",
             )
-        out.append(Grader(
-            name=meta.get("name") or path.stem, type=gtype, fields=fields_,
-            body=doc.body, path=path, tier=tier,
-        ))
+        out.append(
+            Grader(
+                name=meta.get("name") or path.stem,
+                type=gtype,
+                fields=fields_,
+                body=doc.body,
+                path=path,
+                tier=tier,
+            )
+        )
     return out
 
 
@@ -293,15 +332,21 @@ def load_case(case_dir: Path) -> Case:
     turns = [str(t) for t in (meta.get("turns") or [])]
     simulated = meta.get("simulated_user")
     if turns and simulated:
-        raise EvalError(f"{path}: `turns` and `simulated_user` are mutually exclusive", code="EVC001")
+        raise EvalError(
+            f"{path}: `turns` and `simulated_user` are mutually exclusive", code="EVC001"
+        )
     body = doc.body.strip()
     if not body and not turns and not simulated:
-        raise EvalError(f"{path}: no prompt body, no `turns` and no `simulated_user`", code="EVC001")
+        raise EvalError(
+            f"{path}: no prompt body, no `turns` and no `simulated_user`", code="EVC001"
+        )
 
     env = {str(k): str(v) for k, v in (meta.get("env") or {}).items()}
     bad_env = sorted(k for k in env if not k.startswith("EVAL_"))
     if bad_env:
-        raise EvalError(f"{path}: env keys must start with EVAL_ ({', '.join(bad_env)})", code="EVC002")
+        raise EvalError(
+            f"{path}: env keys must start with EVAL_ ({', '.join(bad_env)})", code="EVC002"
+        )
 
     case = Case(
         name=str(meta.get("name") or Path(case_dir).name),
@@ -332,8 +377,9 @@ def load_case(case_dir: Path) -> Case:
     return case
 
 
-def discover_cases(evals_dir: Path, *, case_glob: str | None = None,
-                   tag: str | None = None) -> list[Case]:
+def discover_cases(
+    evals_dir: Path, *, case_glob: str | None = None, tag: str | None = None
+) -> list[Case]:
     root = Path(evals_dir)
     if not root.is_dir():
         raise EvalError(f"no evals directory at {root}", code="CFG001")
@@ -354,6 +400,7 @@ def discover_cases(evals_dir: Path, *, case_glob: str | None = None,
 
 
 # -- overrides --------------------------------------------------------------
+
 
 @dataclass
 class OverrideCheck:
@@ -386,9 +433,7 @@ def validate_overrides(overrides: dict[str, Any], live_fields: Any = None) -> Ov
         if not in_embedded and known_live is None:
             # Nothing to check against but the pinned list, so an unknown name is
             # a typo, not evidence of a newer SDK.
-            check.errors.append(
-                f"EVC003: `overrides.{name}` is not a ClaudeAgentOptions field"
-            )
+            check.errors.append(f"EVC003: `overrides.{name}` is not a ClaudeAgentOptions field")
             continue
         if not in_embedded:
             check.warnings.append(
@@ -408,7 +453,7 @@ def validate_overrides(overrides: dict[str, Any], live_fields: Any = None) -> Ov
             )
         if name == "allowed_tools" and isinstance(value, list) and "Skill" in value:
             check.warnings.append(
-                "EVC003: `allowed_tools` containing \"Skill\" is deprecated; use `skills` instead"
+                'EVC003: `allowed_tools` containing "Skill" is deprecated; use `skills` instead'
             )
     return check
 
@@ -442,7 +487,9 @@ def resolve_permission_mode(options: Any) -> tuple[Any, str]:
 
 
 def apply_overrides(
-    options: Any, overrides: dict[str, Any], isolation: dict[str, Any],
+    options: Any,
+    overrides: dict[str, Any],
+    isolation: dict[str, Any],
 ) -> tuple[Any, dict[str, Any], str]:
     """Return (new options, the isolation actually applied, the mode's source).
 
@@ -463,6 +510,7 @@ def apply_overrides(
 
 
 # -- the agent under test ---------------------------------------------------
+
 
 def import_entry(entry: str, project_dir: Path | None = None) -> Callable[[], Any]:
     """Import `module:function` and return it, without calling it."""

@@ -53,6 +53,7 @@ def skill_files():
 
 # -- 1. the twelve renumbered citations --------------------------------------
 
+
 def shift_0_2_177(line: int) -> int:
     """0.2.177 added `HookMatcher.on_failure` (13 lines): lines up to 854 stay,
     855-2320 move by 11, 2321 on by 13 (measured 2026-11-04 against 0.2.178)."""
@@ -101,8 +102,16 @@ def shift_0_2_187(line: int) -> int:
     `PermissionUpdate` wire fix replaced, which no 0.2.174 citation points into)."""
     if line <= 142:
         return line
-    for low, high, by in ((143, 161, 2), (162, 163, 5), (165, 166, 20), (167, 168, 21),
-                          (186, 187, 23), (191, 191, 26), (197, 197, 27), (198, 266, 35)):
+    for low, high, by in (
+        (143, 161, 2),
+        (162, 163, 5),
+        (165, 166, 20),
+        (167, 168, 21),
+        (186, 187, 23),
+        (191, 191, 26),
+        (197, 197, 27),
+        (198, 266, 35),
+    ):
         if low <= line <= high:
             return line + by
     if line >= 267:
@@ -130,6 +139,7 @@ def current(citation: str) -> str:
         for shift in LATER_SHIFTS:
             line = shift(line)
         return str(line)
+
     return re.sub(r"\d+", _shift, citation)
 
 
@@ -151,49 +161,71 @@ RENUMBERED = (
 )
 
 
-@pytest.mark.parametrize("relative, citation, times", RENUMBERED,
-                         ids=[f"{Path(r).name}{c}" for r, c, _ in RENUMBERED])
+@pytest.mark.parametrize(
+    "relative, citation, times", RENUMBERED, ids=[f"{Path(r).name}{c}" for r, c, _ in RENUMBERED]
+)
 def test_each_moved_citation_carries_its_0_2_174_line(relative, citation, times):
     expected = current(citation)
-    assert read(relative).count(expected) >= times, f"{relative}: expected {expected} (was {citation})"
+    assert read(relative).count(expected) >= times, (
+        f"{relative}: expected {expected} (was {citation})"
+    )
 
 
 def test_the_later_shift_moves_what_the_measurement_says():
     assert current("types.py:2326-2786") == "types.py:2430-2902"
     assert current(":2563-2573") == ":2669-2679"
     assert current(":840") == ":880" and current(":1126") == ":1177"
-    assert SHIFT_0_2_189_IS_IDENTITY and len(LATER_SHIFTS) == 4, "0.2.189 adds no shift (2026-11-28)"
+    assert SHIFT_0_2_189_IS_IDENTITY and len(LATER_SHIFTS) == 4, (
+        "0.2.189 adds no shift (2026-11-28)"
+    )
 
 
 #: The 0.2.168 numbers that moved; written so they cannot match the new ones
 #: (`:2326-2785` vs `:2326-2786`, `:2562-2572` vs `:2563-2573`).
 # `types.py:2664` (0.2.168's `agents`) is left out: it is 0.2.182's `agents` line.
-STALE = ("types.py:2646", "types.py:2652", "types.py:2705",
-         ":2705`", ":2727`", ":2758`", ":2562-2572", ":2326-2785")
+STALE = (
+    "types.py:2646",
+    "types.py:2652",
+    "types.py:2705",
+    ":2705`",
+    ":2727`",
+    ":2758`",
+    ":2562-2572",
+    ":2326-2785",
+)
 
 
 def test_no_moved_citation_is_left_at_its_0_2_168_value():
-    offenders = [f"{p.relative_to(PLUGIN_ROOT)}: {old}"
-                 for p in skill_files() for old in STALE
-                 if old in p.read_text(encoding="utf-8")]
+    offenders = [
+        f"{p.relative_to(PLUGIN_ROOT)}: {old}"
+        for p in skill_files()
+        for old in STALE
+        if old in p.read_text(encoding="utf-8")
+    ]
     assert offenders == []
 
 
 def test_every_types_py_citation_is_labelled_0_2_174_not_0_2_168():
     pattern = re.compile(r"0\.2\.168`?\s+`?types\.py")
-    offenders = [str(p.relative_to(PLUGIN_ROOT)) for p in skill_files()
-                 if pattern.search(p.read_text(encoding="utf-8"))]
+    offenders = [
+        str(p.relative_to(PLUGIN_ROOT))
+        for p in skill_files()
+        if pattern.search(p.read_text(encoding="utf-8"))
+    ]
     assert offenders == []
 
 
 def test_the_scripts_cite_the_0_2_174_wheel():
-    for relative in ("skills/agent-review/scripts/_checks.py",
-                     "skills/agent-review/scripts/lint_agent.py",
-                     "skills/agent-harness/scripts/lint_harness.py"):
+    for relative in (
+        "skills/agent-review/scripts/_checks.py",
+        "skills/agent-review/scripts/lint_agent.py",
+        "skills/agent-harness/scripts/lint_harness.py",
+    ):
         text = read(relative)
         assert "claude-agent-sdk 0.2.168" not in text, relative
         # 0.2.174 at this sync; the label follows the pin from 0.2.178 (2026-11-04).
         from agent_sdk_skills import SDK_TARGET
+
         assert f"claude-agent-sdk {SDK_TARGET}" in text, relative
 
 
@@ -228,8 +260,9 @@ def test_no_reference_names_2_1_302_docs_without_the_2_1_310_re_read():
     offenders = []
     for path in SKILLS.rglob("*.md"):
         text = flat(path.read_text(encoding="utf-8"))
-        if ("2.1.302 docs" in text or "read at 2.1.302" in text) \
-                and not any(v in text for v in ("2.1.310", "2.1.312", "2.1.316", "2.1.318")):
+        if ("2.1.302 docs" in text or "read at 2.1.302" in text) and not any(
+            v in text for v in ("2.1.310", "2.1.312", "2.1.316", "2.1.318")
+        ):
             offenders.append(str(path.relative_to(PLUGIN_ROOT)))
     assert offenders == []
 
@@ -238,6 +271,7 @@ def test_the_readme_states_the_new_pin():
     text = flat(read("README.md"))
     # 0.2.174 / 2.1.310 at this sync; follows the current pin from 0.2.176 on.
     from agent_sdk_skills import CLI_BUNDLED_WITH_TARGET, SDK_TARGET
+
     assert SDK_TARGET in text and CLI_BUNDLED_WITH_TARGET in text
     assert "checked against `claude-agent-sdk` 0.2.168" not in text
     assert "documentation read at 2.1.302" not in text
@@ -245,8 +279,11 @@ def test_the_readme_states_the_new_pin():
 
 # -- 3. new facts ------------------------------------------------------------
 
+
 def test_the_otel_reference_names_the_safety_event():
-    assert "claude_code.safety_event" in read("skills/agent-deploy/references/observability-otel.md")
+    assert "claude_code.safety_event" in read(
+        "skills/agent-deploy/references/observability-otel.md"
+    )
 
 
 def test_the_subagent_reference_covers_forked_subagents():
@@ -274,49 +311,68 @@ def test_the_model_policy_names_the_api_version_that_removed_sampling_params():
 
 
 def test_allow_nested_user_namespaces_is_documented_as_a_security_boundary():
-    for relative in ("skills/agent-harness/references/context-and-settings.md",
-                     "skills/agent-deploy/references/secure-deployment.md"):
+    for relative in (
+        "skills/agent-harness/references/context-and-settings.md",
+        "skills/agent-deploy/references/secure-deployment.md",
+    ):
         assert "allowNestedUserNamespaces" in read(relative), relative
 
 
 #: New env vars (docs env-vars page, 2.1.310) and the reference each belongs in.
 NEW_ENV_VARS = (
     ("CLAUDE_CODE_AUTO_MODE_MODEL", "skills/agent-harness/references/permission-model.md"),
-    ("CLAUDE_CODE_DISABLE_MOUNTED_DRIVE_RM_PROMPT",
-     "skills/agent-harness/references/permission-model.md"),
-    ("CLAUDE_CODE_DISABLE_MOUNTED_DRIVE_RM_PROMPT",
-     "skills/agent-deploy/references/secure-deployment.md"),
+    (
+        "CLAUDE_CODE_DISABLE_MOUNTED_DRIVE_RM_PROMPT",
+        "skills/agent-harness/references/permission-model.md",
+    ),
+    (
+        "CLAUDE_CODE_DISABLE_MOUNTED_DRIVE_RM_PROMPT",
+        "skills/agent-deploy/references/secure-deployment.md",
+    ),
     ("CLAUDE_CODE_WARN_DISK_FREE_GIB", "skills/agent-deploy/references/secure-deployment.md"),
     ("CLAUDE_CODE_WARN_MEMORY_FREE_GIB", "skills/agent-deploy/references/secure-deployment.md"),
-    ("CLAUDE_CODE_RETRY_WATCHDOG_USAGE_LIMIT_RECHECK_MS",
-     "skills/agent-deploy/references/cost-controls.md"),
+    (
+        "CLAUDE_CODE_RETRY_WATCHDOG_USAGE_LIMIT_RECHECK_MS",
+        "skills/agent-deploy/references/cost-controls.md",
+    ),
 )
 
 
-@pytest.mark.parametrize("variable, relative", NEW_ENV_VARS,
-                         ids=[f"{v}@{Path(r).name}" for v, r in NEW_ENV_VARS])
+@pytest.mark.parametrize(
+    "variable, relative", NEW_ENV_VARS, ids=[f"{v}@{Path(r).name}" for v, r in NEW_ENV_VARS]
+)
 def test_each_new_env_var_is_documented_where_it_applies(variable, relative):
     assert variable in read(relative)
 
 
 #: The eight variables the 2.1.310 env-vars page no longer lists.
 REMOVED_ENV_VARS = (
-    "CLAUDE_AFK_COUNTDOWN_MS", "CLAUDE_AFK_TIMEOUT_MS", "CLAUDE_CODE_DISABLE_ADMIN_ENV_UNION",
-    "CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY", "CLAUDE_CODE_TEAM_TEARDOWN_PARK_TIMEOUT_MS",
-    "CLAUDE_CODE_USE_NATIVE_FILE_SEARCH", "CLAUDE_DISABLE_ADOPT", "FALLBACK_FOR_ALL_PRIMARY_MODELS",
+    "CLAUDE_AFK_COUNTDOWN_MS",
+    "CLAUDE_AFK_TIMEOUT_MS",
+    "CLAUDE_CODE_DISABLE_ADMIN_ENV_UNION",
+    "CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY",
+    "CLAUDE_CODE_TEAM_TEARDOWN_PARK_TIMEOUT_MS",
+    "CLAUDE_CODE_USE_NATIVE_FILE_SEARCH",
+    "CLAUDE_DISABLE_ADOPT",
+    "FALLBACK_FOR_ALL_PRIMARY_MODELS",
 )
 
 
 def test_no_removed_env_var_is_cited():
     sources = skill_files() + [PLUGIN_ROOT / "README.md"]
-    offenders = [f"{p.relative_to(PLUGIN_ROOT)}: {v}" for p in sources
-                 for v in REMOVED_ENV_VARS if v in p.read_text(encoding="utf-8")]
+    offenders = [
+        f"{p.relative_to(PLUGIN_ROOT)}: {v}"
+        for p in sources
+        for v in REMOVED_ENV_VARS
+        if v in p.read_text(encoding="utf-8")
+    ]
     assert offenders == []
 
 
 def test_the_runner_stale_rubric_names_the_new_runner_version():
     # 0.1.4 at this sync; follows the current RUNNER_VERSION from 0.2.0 on.
     from agent_sdk_skills import RUNNER_VERSION
+
     assert RUNNER_VERSION in read("plugin-evals/runner-stale/graders/criteria.md")
 
 
@@ -324,35 +380,83 @@ def test_the_runner_stale_rubric_names_the_new_runner_version():
 # Every needle is compared lower-cased against the whitespace-flattened file.
 
 LANE_B_PRESENT = (
-    ("skills/agent-review/scripts/_checks.py",
-     ("#which-mode-a-non-interactive-run-starts-in", "in claude code v2.1.302")),
-    ("skills/agent-review/references/review-checklist.md",
-     ("read by hand", 'e.data.get("stop_reason") == "refusal"', "tool_deferred_unavailable")),
-    ("skills/agent-review/references/options-reference.md",
-     ('e.data.get("stop_reason") == "refusal"', "api_timeout_ms", "15 s",
-      "allownestedusernamespaces")),
-    ("skills/agent-harness/references/permission-model.md",
-     ("in claude code v2.1.302 or later", "before v2.1.302, these runs could start in auto mode",
-      "claude sonnet 5", "can miss some commands", "dangerous rm operation on mounted drive path",
-      "still runs in plan mode", "denywrite", "never match")),
-    ("skills/agent-harness/references/hooks-catalog.md",
-     ("1,024", "16,384", "requires non-interactive mode with the `-p` flag",
-      "tool_deferred_unavailable", "powershell")),
-    ("skills/agent-harness/references/subagent-design.md",
-     ('subagent_type: "fork"', "async_launched", "first 32 distinct names",
-      "before python sdk v0.2.169")),
-    ("skills/agent-harness/references/context-and-settings.md",
-     ("claude_code_auto_compact_window", "200k", "sshhostcommands", "skill list")),
-    ("skills/agent-harness/references/mcp-patterns.md", ("setmcpservers", "idempotent", "elicitation")),
-    ("skills/agent-deploy/references/observability-otel.md",
-     ("sent_back", "parent_agent_id", "otel_exporter_otlp_headers", "safety_stops")),
+    (
+        "skills/agent-review/scripts/_checks.py",
+        ("#which-mode-a-non-interactive-run-starts-in", "in claude code v2.1.302"),
+    ),
+    (
+        "skills/agent-review/references/review-checklist.md",
+        ("read by hand", 'e.data.get("stop_reason") == "refusal"', "tool_deferred_unavailable"),
+    ),
+    (
+        "skills/agent-review/references/options-reference.md",
+        (
+            'e.data.get("stop_reason") == "refusal"',
+            "api_timeout_ms",
+            "15 s",
+            "allownestedusernamespaces",
+        ),
+    ),
+    (
+        "skills/agent-harness/references/permission-model.md",
+        (
+            "in claude code v2.1.302 or later",
+            "before v2.1.302, these runs could start in auto mode",
+            "claude sonnet 5",
+            "can miss some commands",
+            "dangerous rm operation on mounted drive path",
+            "still runs in plan mode",
+            "denywrite",
+            "never match",
+        ),
+    ),
+    (
+        "skills/agent-harness/references/hooks-catalog.md",
+        (
+            "1,024",
+            "16,384",
+            "requires non-interactive mode with the `-p` flag",
+            "tool_deferred_unavailable",
+            "powershell",
+        ),
+    ),
+    (
+        "skills/agent-harness/references/subagent-design.md",
+        (
+            'subagent_type: "fork"',
+            "async_launched",
+            "first 32 distinct names",
+            "before python sdk v0.2.169",
+        ),
+    ),
+    (
+        "skills/agent-harness/references/context-and-settings.md",
+        ("claude_code_auto_compact_window", "200k", "sshhostcommands", "skill list"),
+    ),
+    (
+        "skills/agent-harness/references/mcp-patterns.md",
+        ("setmcpservers", "idempotent", "elicitation"),
+    ),
+    (
+        "skills/agent-deploy/references/observability-otel.md",
+        ("sent_back", "parent_agent_id", "otel_exporter_otlp_headers", "safety_stops"),
+    ),
     ("skills/agent-deploy/references/cost-controls.md", ("/usage", "recommendations")),
     ("skills/agent-deploy/references/hosting-options.md", ("2.1.310", "less memory")),
-    ("skills/agent-review/references/model-policy.md", ("between_tools",)),  # "as of" date moves each sync
+    (
+        "skills/agent-review/references/model-policy.md",
+        ("between_tools",),
+    ),  # "as of" date moves each sync
     ("README.md", ("before v2.1.302, these runs could start in auto mode",)),
-    ("THIRD_PARTY_NOTICES.md",
-     ("0e89b298e771259378a6cd3734e00d323dff5703", "318b7e6ac4e726e88a4ad326214866a93c373b1b",
-      "0.2.174 wheel", "2026-10-24")),
+    (
+        "THIRD_PARTY_NOTICES.md",
+        (
+            "0e89b298e771259378a6cd3734e00d323dff5703",
+            "318b7e6ac4e726e88a4ad326214866a93c373b1b",
+            "0.2.174 wheel",
+            "2026-10-24",
+        ),
+    ),
     ("skills/eval-criteria/references/grader-catalog.md", ("tool_deferred_unavailable",)),
     ("skills/eval-analyze/references/result-schema.md", ("tool_deferred_unavailable",)),
     ("skills/eval-simulation/references/fault-injection.md", ("tool_deferred_unavailable",)),
@@ -366,8 +470,7 @@ LANE_B_PRESENT = (
 )
 
 
-@pytest.mark.parametrize("relative, needles", LANE_B_PRESENT,
-                         ids=[r for r, _ in LANE_B_PRESENT])
+@pytest.mark.parametrize("relative, needles", LANE_B_PRESENT, ids=[r for r, _ in LANE_B_PRESENT])
 def test_lane_b_facts_are_present(relative, needles):
     text = flat(read(relative))
     missing = [n for n in needles if n.lower() not in text]
@@ -377,16 +480,19 @@ def test_lane_b_facts_are_present(relative, needles):
 LANE_B_ABSENT = (
     ("skills/agent-harness/references/context-and-settings.md", ("startdirectory", "`unshare`")),
     ("skills/agent-review/references/model-policy.md", ("as of 2026-10-17",)),
-    ("skills/eval-criteria/references/grader-catalog.md",
-     ("assert it with `terminal` on `stop_reason`",)),
-    ("skills/eval-simulation/references/fault-injection.md",
-     ("a `terminal` grader on `stop_reason`",)),
+    (
+        "skills/eval-criteria/references/grader-catalog.md",
+        ("assert it with `terminal` on `stop_reason`",),
+    ),
+    (
+        "skills/eval-simulation/references/fault-injection.md",
+        ("a `terminal` grader on `stop_reason`",),
+    ),
     ("skills/agent-harness/references/mcp-patterns.md", ("set_mcp_servers()",)),
 )
 
 
-@pytest.mark.parametrize("relative, needles", LANE_B_ABSENT,
-                         ids=[r for r, _ in LANE_B_ABSENT])
+@pytest.mark.parametrize("relative, needles", LANE_B_ABSENT, ids=[r for r, _ in LANE_B_ABSENT])
 def test_lane_b_retired_wording_is_gone(relative, needles):
     text = flat(read(relative))
     present = [n for n in needles if n.lower() in text]
@@ -394,9 +500,14 @@ def test_lane_b_retired_wording_is_gone(relative, needles):
 
 
 def test_no_reference_says_the_docs_have_not_caught_up_with_2_1_302():
-    pattern = re.compile(r"(?i)starting-mode table|has not caught up with 2\.1\.302|does not show yet")
-    offenders = [str(p.relative_to(PLUGIN_ROOT)) for p in SKILLS.rglob("*.md")
-                 if pattern.search(p.read_text(encoding="utf-8"))]
+    pattern = re.compile(
+        r"(?i)starting-mode table|has not caught up with 2\.1\.302|does not show yet"
+    )
+    offenders = [
+        str(p.relative_to(PLUGIN_ROOT))
+        for p in SKILLS.rglob("*.md")
+        if pattern.search(p.read_text(encoding="utf-8"))
+    ]
     assert offenders == []
 
 
@@ -404,10 +515,19 @@ def test_opt013_cites_the_docs_sentence_on_the_headless_default():
     import json
     import subprocess
     import sys
+
     lint = SKILLS / "agent-review" / "scripts" / "lint_agent.py"
-    proc = subprocess.run([sys.executable, str(lint), str(PLUGIN_ROOT / "tests" / "fixtures" / "agents"
-                                                          / "ci_ready"), "--json"],
-                          capture_output=True, text=True, timeout=120)
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(lint),
+            str(PLUGIN_ROOT / "tests" / "fixtures" / "agents" / "ci_ready"),
+            "--json",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
     assert proc.stdout, proc.stderr
     opt013 = [f for f in json.loads(proc.stdout)["findings"] if f["id"] == "OPT013"]
     assert len(opt013) == 1

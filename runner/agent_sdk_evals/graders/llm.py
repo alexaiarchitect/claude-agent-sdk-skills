@@ -44,9 +44,12 @@ async def grade_llm(grader: Any, evidence: Evidence, judge: Any) -> GraderResult
     if text is None:
         return not_evaluated(grader, why)
     if not text.strip():
-        return not_evaluated(grader, "the evidence for this grader is empty, so there is nothing to judge")
+        return not_evaluated(
+            grader, "the evidence for this grader is empty, so there is nothing to judge"
+        )
     outcome = await judge.run(
-        criteria, text,
+        criteria,
+        text,
         focus=grader.get("focus"),
         samples=grader.get("samples"),
         model=grader.get("model"),
@@ -55,8 +58,12 @@ async def grade_llm(grader: Any, evidence: Evidence, judge: Any) -> GraderResult
     if grader.get("informational") and status == PASSED:
         status = INFORMATIONAL
     return GraderResult(
-        name=grader.name, type=grader.type, status=status,
+        name=grader.name,
+        type=grader.type,
+        status=status,
         score=1.0 if status == PASSED else 0.0,
-        reason=outcome.reason, votes=outcome.votes or None,
-        tier="judge", cost_usd=outcome.cost_usd,
+        reason=outcome.reason,
+        votes=outcome.votes or None,
+        tier="judge",
+        cost_usd=outcome.cost_usd,
     )

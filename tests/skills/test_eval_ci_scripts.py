@@ -27,13 +27,15 @@ def make_project(tmp_path: Path, *, cases=CASES, runner=True, config=None) -> Pa
     (project / "evals").mkdir(parents=True)
     (project / "agent.py").write_text(
         "from claude_agent_sdk import ClaudeAgentOptions\n"
-        "def build_options():\n    return ClaudeAgentOptions()\n")
+        "def build_options():\n    return ClaudeAgentOptions()\n"
+    )
     (project / "requirements.txt").write_text("claude-agent-sdk\n")
     for case in cases:
         (project / "evals" / case / "graders").mkdir(parents=True)
         (project / "evals" / case / "prompt.md").write_text("---\ncategory: happy\n---\nhi\n")
         (project / "evals" / case / "graders" / "ok.md").write_text(
-            "---\ntype: regex\npattern: .\n---\n")
+            "---\ntype: regex\npattern: .\n---\n"
+        )
     if runner:
         package = project / "evals" / "runner" / "agent_sdk_evals"
         package.mkdir(parents=True)
@@ -49,26 +51,54 @@ def stage_results(project: Path, stamp: str, *, cases=CASES, runs=1, status="PAS
     directory = project / "evals" / "results" / stamp
     directory.mkdir(parents=True)
     for case in cases:
-        (directory / f"{case}.result.json").write_text(json.dumps({
-            "schema": "agent-sdk-skills.result/1",
-            "case": case,
-            "category": "happy",
-            "runs": [
-                {"run": index, "status": status,
-                 "graders": [{"name": "ok", "type": "regex", "status": status}],
-                 "result": {"total_cost_usd": 0.02, "num_turns": 3, "subtype": "success"}}
-                for index in range(1, runs + 1)
-            ],
-        }, indent=2))
-    (directory / "aggregate.json").write_text(json.dumps({
-        "schema": "agent-sdk-skills.aggregate/1",
-        "tier": "pr", "started": stamp, "finished": stamp,
-        "cases": [{"case": c, "pass_rate": 1.0, "cost": 0.02, "not_evaluated": 0} for c in cases],
-        "totals": {"cases": len(cases), "runs": len(cases) * runs,
-                   "passed": len(cases) * runs, "failed": 0, "not_evaluated": 0,
-                   "cost_usd": 0.04, "cost_basis": "subscription"},
-        "exit_code": 0, "runner_version": "0.2.9",
-    }, indent=2))
+        (directory / f"{case}.result.json").write_text(
+            json.dumps(
+                {
+                    "schema": "agent-sdk-skills.result/1",
+                    "case": case,
+                    "category": "happy",
+                    "runs": [
+                        {
+                            "run": index,
+                            "status": status,
+                            "graders": [{"name": "ok", "type": "regex", "status": status}],
+                            "result": {
+                                "total_cost_usd": 0.02,
+                                "num_turns": 3,
+                                "subtype": "success",
+                            },
+                        }
+                        for index in range(1, runs + 1)
+                    ],
+                },
+                indent=2,
+            )
+        )
+    (directory / "aggregate.json").write_text(
+        json.dumps(
+            {
+                "schema": "agent-sdk-skills.aggregate/1",
+                "tier": "pr",
+                "started": stamp,
+                "finished": stamp,
+                "cases": [
+                    {"case": c, "pass_rate": 1.0, "cost": 0.02, "not_evaluated": 0} for c in cases
+                ],
+                "totals": {
+                    "cases": len(cases),
+                    "runs": len(cases) * runs,
+                    "passed": len(cases) * runs,
+                    "failed": 0,
+                    "not_evaluated": 0,
+                    "cost_usd": 0.04,
+                    "cost_basis": "subscription",
+                },
+                "exit_code": 0,
+                "runner_version": "0.2.9",
+            },
+            indent=2,
+        )
+    )
     return directory
 
 
@@ -85,6 +115,7 @@ TWO_TIER_CONFIG = {
 
 
 # -- gen_workflows ---------------------------------------------------------
+
 
 def test_a_dry_run_prints_the_plan_and_writes_nothing(run_script, tmp_path):
     project = make_project(tmp_path)
@@ -143,7 +174,9 @@ def test_no_placeholder_survives_rendering(run_script, tmp_path):
     project = make_project(tmp_path)
     run_script(GEN, project, "--tier", "both", "--pytest-gate", "--readme")
     rendered = list((project / ".github/workflows").glob("*.yml")) + [
-        project / "tests/test_evals.py", project / "docs/ci-evals.md"]
+        project / "tests/test_evals.py",
+        project / "docs/ci-evals.md",
+    ]
     for path in rendered:
         left = UNFILLED.findall(path.read_text())
         assert left == [], f"{path.name} still holds {left}"
@@ -158,6 +191,7 @@ def test_a_project_without_cases_or_a_runner_copy_is_generated_with_warnings(run
 
 
 # -- lint_workflows --------------------------------------------------------
+
 
 def ids_for(result, workflow: str | None = None) -> set[str]:
     findings = result.json()["findings"]
@@ -179,7 +213,13 @@ def test_the_good_fixture_workflow_has_no_findings_and_the_bad_one_has_them(run_
     result = run_script(LINT, project, "--json")
     assert ids_for(result, "agent-evals-pr.yml") == set()
     assert ids_for(result, "agent-evals-broken.yml") == {
-        "CI010", "CI020", "CI022", "CI030", "CI040", "CI050"}
+        "CI010",
+        "CI020",
+        "CI022",
+        "CI030",
+        "CI040",
+        "CI050",
+    }
     assert result.returncode == 1, "a credential literal and a broken PYTHONPATH are errors"
 
 
@@ -211,7 +251,10 @@ def test_judge_graders_in_the_pr_tier_are_flagged_from_the_config(run_script, tm
 
 def test_a_per_change_job_running_the_nightly_tier_is_flagged(run_script, tmp_path):
     project = make_project(tmp_path)
-    write_workflow(project, "nightly-on-pr.yml", """\
+    write_workflow(
+        project,
+        "nightly-on-pr.yml",
+        """\
 name: evals
 on:
   pull_request:
@@ -228,13 +271,17 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           path: evals/results/
-""")
+""",
+    )
     assert "CI011" in ids_for(run_script(LINT, project, "--json"), "nightly-on-pr.yml")
 
 
 def test_a_runner_step_with_no_credential_is_an_error(run_script, tmp_path):
     project = make_project(tmp_path)
-    write_workflow(project, "bare.yml", """\
+    write_workflow(
+        project,
+        "bare.yml",
+        """\
 name: evals
 on:
   pull_request:
@@ -250,14 +297,18 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           path: evals/results/
-""")
+""",
+    )
     result = run_script(LINT, project, "--json")
     assert ids_for(result, "bare.yml") == {"CI021"} and result.returncode == 1
 
 
 def test_the_action_shape_is_reported_as_non_deterministic(run_script, tmp_path):
     project = make_project(tmp_path)
-    write_workflow(project, "claude.yml", """\
+    write_workflow(
+        project,
+        "claude.yml",
+        """\
 name: Claude
 on:
   pull_request:
@@ -269,14 +320,18 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: "/agent-sdk:eval-run"
-""")
+""",
+    )
     ids = ids_for(run_script(LINT, project, "--json"))
     assert "CI060" in ids and "CI001" in ids, "an agent deciding what to run is not a gate"
 
 
 def test_a_credential_literal_in_an_action_input_is_an_error(run_script, tmp_path):
     project = make_project(tmp_path)
-    write_workflow(project, "claude.yml", """\
+    write_workflow(
+        project,
+        "claude.yml",
+        """\
 name: Claude
 on:
   pull_request:
@@ -287,7 +342,8 @@ jobs:
       - uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: a-literal-value-committed-to-the-repository
-""")
+""",
+    )
     assert "CI020" in ids_for(run_script(LINT, project, "--json"), "claude.yml")
 
 
@@ -300,6 +356,7 @@ def write_workflow(project: Path, name: str, text: str) -> Path:
 
 
 # -- assess_maturity -------------------------------------------------------
+
 
 def level_of(run_script, project) -> dict:
     result = run_script(MATURITY, project, "--json")

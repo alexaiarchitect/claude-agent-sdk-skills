@@ -27,8 +27,9 @@ quota rather than dollars.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any
 
 RELIABLE = 0.95
 MARGINAL = 0.70
@@ -51,7 +52,7 @@ def pass_at_k(n: int, c: int, k: int) -> float:
 
 def pass_power_k(rate: float, k: int) -> float:
     """The chance that all `k` independent attempts pass."""
-    return rate ** k if k > 0 else 0.0
+    return rate**k if k > 0 else 0.0
 
 
 def classify(rate: float) -> str:
@@ -86,8 +87,10 @@ def pooled_warning(pooled: Sequence[Mapping[str, Any]]) -> str | None:
         differ.append("case sets")
     if not differ:
         return None
-    return (f"pooled {len(pooled)} directories with different {' and '.join(differ)}; "
-            "these are not repeats of one suite — pass `--last` or a single directory")
+    return (
+        f"pooled {len(pooled)} directories with different {' and '.join(differ)}; "
+        "these are not repeats of one suite — pass `--last` or a single directory"
+    )
 
 
 def resolution_warning(n: int) -> str | None:
@@ -133,12 +136,19 @@ class CaseReliability:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "case": self.case, "runs": self.runs, "passes": self.passes,
-            "pass_rate": round(self.pass_rate, 4), "tag": self.tag, "flaky": self.flaky,
+            "case": self.case,
+            "runs": self.runs,
+            "passes": self.passes,
+            "pass_rate": round(self.pass_rate, 4),
+            "tag": self.tag,
+            "flaky": self.flaky,
             "not_evaluated": self.not_evaluated,
             "pass_at": {str(k): round(v, 4) for k, v in sorted(self.pass_at.items())},
-            "pass_power": {str(k): round(pass_power_k(self.pass_rate, k), 4) for k in sorted(self.pass_at)},
-            "fragility": self.fragility, "statuses": self.statuses,
+            "pass_power": {
+                str(k): round(pass_power_k(self.pass_rate, k), 4) for k in sorted(self.pass_at)
+            },
+            "fragility": self.fragility,
+            "statuses": self.statuses,
         }
 
 
@@ -179,12 +189,16 @@ class PassKReport:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "suite": self.suite, "runs": self.runs, "sources": self.sources, "ks": self.ks,
+            "suite": self.suite,
+            "runs": self.runs,
+            "sources": self.sources,
+            "ks": self.ks,
             "thresholds": {"reliable": RELIABLE, "marginal": MARGINAL},
             "perfect_runs": self.perfect_runs,
             "suite_pass_at": {str(k): round(v, 4) for k, v in self.suite_pass_at.items()},
             "cases": [case.to_dict() for case in self.weakest],
-            "all_reliable": self.all_reliable, "warning": self.warning,
+            "all_reliable": self.all_reliable,
+            "warning": self.warning,
             "warnings": list(self.warnings),
         }
 
@@ -198,22 +212,35 @@ class PassKReport:
         lines.append(header + " | pass^3 | fragility | verdict |")
         lines.append("|---" * (5 + max(0, len(self.ks) - 1)) + "|---|")
         for case in self.weakest:
-            cells = [f"`{case.case}`", f"{case.passes}/{case.runs}", f"{case.pass_at.get(1, 0.0):.2f}"]
+            cells = [
+                f"`{case.case}`",
+                f"{case.passes}/{case.runs}",
+                f"{case.pass_at.get(1, 0.0):.2f}",
+            ]
             cells.extend(f"{case.pass_at.get(k, 0.0):.2f}" for k in self.ks if k != 1)
             cells.append(f"{pass_power_k(case.pass_rate, 3):.2f}")
             cells.append(f"{case.fragility:+.2f}")
             cells.append(case.tag)
             lines.append("| " + " | ".join(cells) + " |")
         suite = self.suite_pass_at
-        lines.extend(["", f"Whole-suite: {self.perfect_runs}/{self.runs} runs had every case pass "
-                          f"(suite pass@1 {suite.get(1, 0.0):.2f})."])
+        lines.extend(
+            [
+                "",
+                f"Whole-suite: {self.perfect_runs}/{self.runs} runs had every case pass "
+                f"(suite pass@1 {suite.get(1, 0.0):.2f}).",
+            ]
+        )
         flaky = [case for case in self.cases if case.flaky]
         if flaky:
-            lines.append("Flaky case(s) to investigate first: " + ", ".join(f"`{c.case}`" for c in flaky))
+            lines.append(
+                "Flaky case(s) to investigate first: " + ", ".join(f"`{c.case}`" for c in flaky)
+            )
         never = [case for case in self.cases if case.not_evaluated]
         if never:
-            lines.append("Case(s) with never-evaluated runs (excluded from passes, counted in runs): "
-                         + ", ".join(f"`{c.case}` ({c.not_evaluated})" for c in never))
+            lines.append(
+                "Case(s) with never-evaluated runs (excluded from passes, counted in runs): "
+                + ", ".join(f"`{c.case}` ({c.not_evaluated})" for c in never)
+            )
         return "\n".join(lines)
 
 
@@ -249,12 +276,16 @@ def aggregate(
 
     for case, statuses in sorted(by_case.items()):
         passes = sum(1 for status in statuses if status == "PASSED")
-        reliability = CaseReliability(case=case, runs=len(statuses), passes=passes, statuses=statuses)
+        reliability = CaseReliability(
+            case=case, runs=len(statuses), passes=passes, statuses=statuses
+        )
         reliability.pass_at = {k: pass_at_k(reliability.runs, passes, k) for k in k_values}
         report.cases.append(reliability)
 
     missing = [case.case for case in report.cases if case.runs != report.runs]
     if missing:
-        report.warn("case(s) missing from some runs (a case was added between runs, "
-                    "or a run stopped early): " + ", ".join(missing[:5]))
+        report.warn(
+            "case(s) missing from some runs (a case was added between runs, "
+            "or a run stopped early): " + ", ".join(missing[:5])
+        )
     return report

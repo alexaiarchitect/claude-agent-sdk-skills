@@ -163,6 +163,17 @@ Scripts are exercised as subprocesses, the way a skill runs them. SDK-backed
 paths run against a fake interpreter in `tests/fixtures/bin/`, so the suite
 needs no network and no credentials.
 
+## CI
+
+`.github/workflows/ci.yml` calls four reusable workflows from
+[alexaiarchitect/plugin-ci](https://github.com/alexaiarchitect/plugin-ci), pinned
+by commit SHA: `plugin-test` (pytest on Linux and macOS, then
+`claude plugin validate . --strict`), `lint` (shellcheck, shfmt, ruff,
+actionlint, zizmor, pre-commit), `skill-scan` (Cisco skill-scanner) and
+`secret-scan` (gitleaks). Code scanning receives the skill-scanner and gitleaks
+SARIF. For the same checks locally, run
+`pip install pre-commit pytest && pre-commit install`.
+
 ## Attribution
 
 SDK behaviour is cited from `anthropics/claude-agent-sdk-python` (MIT) and the

@@ -55,7 +55,7 @@ def split(text: str) -> tuple[list[str] | None, str]:
         return None, text
     for index in range(1, len(lines)):
         if lines[index].strip() == DELIMITER:
-            body = "\n".join(lines[index + 1:])
+            body = "\n".join(lines[index + 1 :])
             return lines[1:index], body.lstrip("\n")
     raise FrontmatterError("frontmatter opened with --- but never closed", len(lines))
 
@@ -131,7 +131,7 @@ def _strip_comment(line: str) -> str:
 
 def parse_mapping(lines: list[str], *, offset: int = 2) -> dict[str, Any]:
     """Parse header lines into a dict. `offset` is the file line of lines[0]."""
-    entries: list[tuple[int, int, str]] = []          # (indent, line number, text)
+    entries: list[tuple[int, int, str]] = []  # (indent, line number, text)
     for number, raw in enumerate(lines, start=offset):
         if "\t" in raw[: len(raw) - len(raw.lstrip())]:
             raise FrontmatterError("tabs are not allowed for indentation", number)
@@ -169,7 +169,9 @@ def _parse_block(entries: list[tuple[int, int, str]], start: int, indent: int) -
                 value = None
         else:
             if raw_value.strip() in ("|", ">", "|-", ">-"):
-                raise FrontmatterError("block scalars are not supported; put long text in the body", number)
+                raise FrontmatterError(
+                    "block scalars are not supported; put long text in the body", number
+                )
             value = parse_scalar(raw_value)
         if key in mapping:
             raise FrontmatterError(f"duplicate key {key!r}", number)
@@ -177,7 +179,9 @@ def _parse_block(entries: list[tuple[int, int, str]], start: int, indent: int) -
     return mapping, index
 
 
-def _parse_block_list(entries: list[tuple[int, int, str]], start: int, indent: int) -> tuple[list[Any], int]:
+def _parse_block_list(
+    entries: list[tuple[int, int, str]], start: int, indent: int
+) -> tuple[list[Any], int]:
     items: list[Any] = []
     index = start
     while index < len(entries):
@@ -193,7 +197,11 @@ def _parse_block_list(entries: list[tuple[int, int, str]], start: int, indent: i
             key_match = _KEY.match(payload)
             first = {key_match.group(1): parse_scalar(key_match.group(2) or "")}
             nested_indent = indent + 2
-            if index < len(entries) and entries[index][0] >= nested_indent and not entries[index][2].startswith("- "):
+            if (
+                index < len(entries)
+                and entries[index][0] >= nested_indent
+                and not entries[index][2].startswith("- ")
+            ):
                 rest, index = _parse_block(entries, index, entries[index][0])
                 first.update(rest)
             items.append(first)
@@ -236,7 +244,11 @@ def _dump_scalar(value: Any) -> str:
     if isinstance(value, (int, float)):
         return str(value)
     text = str(value)
-    if text == "" or re.search(r'[:#\[\]{},"\']|^\s|\s$', text) or text in ("true", "false", "null"):
+    if (
+        text == ""
+        or re.search(r'[:#\[\]{},"\']|^\s|\s$', text)
+        or text in ("true", "false", "null")
+    ):
         return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
     return text
 

@@ -160,17 +160,16 @@ def _gitignore_item(project: Path) -> WriteItem | None:
     """Merge the two lines in, or create the file. Never replace it."""
     path = project / ".gitignore"
     if not path.is_file():
-        body = ("# Secrets and eval output.\n"
-                + "\n".join(GITIGNORE_LINES) + "\n__pycache__/\n")
-        return WriteItem(str(path), body, action="create",
-                         reason="no .gitignore yet")
+        body = "# Secrets and eval output.\n" + "\n".join(GITIGNORE_LINES) + "\n__pycache__/\n"
+        return WriteItem(str(path), body, action="create", reason="no .gitignore yet")
     try:
         existing = path.read_text(encoding="utf-8")
     except OSError as exc:
         return WriteItem(str(path), "", action="skip", reason=f"unreadable: {exc}")
     present = {line.strip() for line in existing.splitlines()}
-    missing = [line for line in GITIGNORE_LINES
-               if line not in present and line.rstrip("/") not in present]
+    missing = [
+        line for line in GITIGNORE_LINES if line not in present and line.rstrip("/") not in present
+    ]
     if not missing:
         return None
     body = existing
@@ -178,34 +177,56 @@ def _gitignore_item(project: Path) -> WriteItem | None:
         body += "\n"
     body += "\n# Added by /agent-sdk:agent-create — secrets and eval output.\n"
     body += "\n".join(missing) + "\n"
-    return WriteItem(str(path), body, action="merge",
-                     reason=f"appends {', '.join(missing)}; nothing existing is removed")
+    return WriteItem(
+        str(path),
+        body,
+        action="merge",
+        reason=f"appends {', '.join(missing)}; nothing existing is removed",
+    )
 
 
-def build_plan(project: Path, *, model: str | None, judge_model: str | None,
-               force: bool, entry: str) -> tuple[WritePlan, list[str]]:
+def build_plan(
+    project: Path, *, model: str | None, judge_model: str | None, force: bool, entry: str
+) -> tuple[WritePlan, list[str]]:
     plan = WritePlan()
     warnings: list[str] = []
     evals = project / "evals"
 
     config = default_config(model=model, judge_model=judge_model, agent=entry)
-    plan.add(evals / "eval_config.json", dumps_json(config), force=force,
-             reason="pins the model, the isolation defaults, the judge and the two tiers")
-    plan.add(evals / "smoke" / "prompt.md", SMOKE_PROMPT, force=force,
-             reason="starter case; the body is a TODO only the author can fill in")
+    plan.add(
+        evals / "eval_config.json",
+        dumps_json(config),
+        force=force,
+        reason="pins the model, the isolation defaults, the judge and the two tiers",
+    )
+    plan.add(
+        evals / "smoke" / "prompt.md",
+        SMOKE_PROMPT,
+        force=force,
+        reason="starter case; the body is a TODO only the author can fill in",
+    )
     plan.add(evals / "smoke" / "graders" / "ends_cleanly.md", TERMINAL_GRADER, force=force)
     plan.add(evals / "smoke" / "graders" / "no_traceback.md", REGEX_GRADER, force=force)
     plan.add(evals / "mocks" / "README.md", MOCKS_README, force=force)
-    plan.add(project / ".env.example", ENV_EXAMPLE, force=force,
-             reason="documentation, not secrets: every value here is a name or a default")
+    plan.add(
+        project / ".env.example",
+        ENV_EXAMPLE,
+        force=force,
+        reason="documentation, not secrets: every value here is a name or a default",
+    )
 
     template = TEMPLATES / "test_evals.py.tmpl"
     if template.is_file():
-        rendered = render_file(template, {
-            "PROJECT_NAME": project.name, "TIER": "pr", "MAX_COST": "5.00"})
-        plan.add(project / "tests" / "test_evals.py", rendered, force=force,
-                 reason="pytest gate over the pr tier; marked `evals` so `-m 'not evals'` skips it")
-    else:                                    # pragma: no cover - the template ships with the plugin
+        rendered = render_file(
+            template, {"PROJECT_NAME": project.name, "TIER": "pr", "MAX_COST": "5.00"}
+        )
+        plan.add(
+            project / "tests" / "test_evals.py",
+            rendered,
+            force=force,
+            reason="pytest gate over the pr tier; marked `evals` so `-m 'not evals'` skips it",
+        )
+    else:  # pragma: no cover - the template ships with the plugin
         warnings.append(f"the eval-ci template is missing ({template}); no pytest gate written")
 
     item = _gitignore_item(project)
@@ -217,9 +238,12 @@ def build_plan(project: Path, *, model: str | None, judge_model: str | None,
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("project", nargs="?", default=".")
-    parser.add_argument("--model", help=f"agent model (default: ${{{MODEL_ENV_VAR}:-{DEFAULT_MODEL}}})")
+    parser.add_argument(
+        "--model", help=f"agent model (default: ${{{MODEL_ENV_VAR}:-{DEFAULT_MODEL}}})"
+    )
     parser.add_argument("--judge-model", help="judge model for `llm` graders")
     parser.add_argument("--force", action="store_true", help="replace files that already exist")
     parser.add_argument("--dry-run", action="store_true", help="print the plan and write nothing")
@@ -238,15 +262,17 @@ def main(argv: list[str] | None = None) -> int:
     if not layout.is_agent:
         warnings.append(
             "no agent module found here: the config will name `agent:build_options`, which "
-            "nothing implements yet. This skill wraps an agent; it does not write one.")
+            "nothing implements yet. This skill wraps an agent; it does not write one."
+        )
     elif not layout.entry_spec:
         warnings.append(
             "no `build_options()` entry point: the runner cannot obtain the options to "
-            "override them (AGT003). Expose one, or set `agent` in evals/eval_config.json.")
+            "override them (AGT003). Expose one, or set `agent` in evals/eval_config.json."
+        )
 
     plan, template_warnings = build_plan(
-        project, model=args.model, judge_model=args.judge_model,
-        force=args.force, entry=entry)
+        project, model=args.model, judge_model=args.judge_model, force=args.force, entry=entry
+    )
     warnings.extend(template_warnings)
 
     written = [] if args.dry_run else plan.apply()
@@ -254,7 +280,8 @@ def main(argv: list[str] | None = None) -> int:
     if skipped and not args.force:
         warnings.append(
             f"{len(skipped)} file(s) already existed and were left alone; pass --force to "
-            "replace them, or edit them by hand")
+            "replace them, or edit them by hand"
+        )
 
     payload = {
         "project": str(project),

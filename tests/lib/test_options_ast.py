@@ -9,10 +9,16 @@ from __future__ import annotations
 import textwrap
 
 import pytest
-
 from agent_sdk_skills.options_ast import (
-    DYNAMIC, ENV, LITERAL, SANDBOX_DECLARED_KEYS, SANDBOX_FORWARDED_KEYS, extract_module,
-    extract_project, resolve, sandbox_problems,
+    DYNAMIC,
+    ENV,
+    LITERAL,
+    SANDBOX_DECLARED_KEYS,
+    SANDBOX_FORWARDED_KEYS,
+    extract_module,
+    extract_project,
+    resolve,
+    sandbox_problems,
 )
 
 
@@ -26,12 +32,14 @@ def facts(agent_dir):
 
 # -- values ---------------------------------------------------------------
 
+
 def test_a_literal_is_read_exactly(facts):
     primary = facts("good").primary
     assert primary.get("max_turns").kind == LITERAL
     assert primary.get("max_turns").value == 6
     assert primary.get("allowed_tools").as_str_list() == [
-        "mcp__library__lookup_book", "mcp__library__reserve_book",
+        "mcp__library__lookup_book",
+        "mcp__library__reserve_book",
         "mcp__library__cancel_reservation",
     ]
 
@@ -46,12 +54,14 @@ def test_an_env_read_keeps_its_variable_and_its_default(facts):
 
 def test_a_computed_value_is_marked_dynamic_and_keeps_its_expression(tmp_path):
     module = tmp_path / "a.py"
-    module.write_text(textwrap.dedent('''
+    module.write_text(
+        textwrap.dedent("""
         from claude_agent_sdk import ClaudeAgentOptions
 
         def build_options():
             return ClaudeAgentOptions(model=pick_model(), max_turns=turns() + 1)
-    '''))
+    """)
+    )
     call = extract_module(module).options_calls[0]
     assert call.get("model").kind == DYNAMIC
     assert call.get("model").expr == "pick_model()"
@@ -59,24 +69,29 @@ def test_a_computed_value_is_marked_dynamic_and_keeps_its_expression(tmp_path):
 
 def test_a_partly_computed_list_keeps_the_names_it_knows(tmp_path):
     module = tmp_path / "a.py"
-    module.write_text(textwrap.dedent('''
+    module.write_text(
+        textwrap.dedent("""
         from claude_agent_sdk import ClaudeAgentOptions
 
         def build_options():
             return ClaudeAgentOptions(allowed_tools=["Read", extra_tool()])
-    '''))
+    """)
+    )
     value = extract_module(module).options_calls[0].get("allowed_tools")
     assert value.as_str_list() == ["Read"]
     assert {"__dynamic__": "extra_tool()"} in value.value
 
 
-@pytest.mark.parametrize("source,expected", [
-    ('os.environ["X"]', ENV),
-    ('os.environ.get("X", "d")', ENV),
-    ('os.getenv("X")', ENV),
-    ('"plain"', LITERAL),
-    ('f"{a}-b"', DYNAMIC),
-])
+@pytest.mark.parametrize(
+    "source,expected",
+    [
+        ('os.environ["X"]', ENV),
+        ('os.environ.get("X", "d")', ENV),
+        ('os.getenv("X")', ENV),
+        ('"plain"', LITERAL),
+        ('f"{a}-b"', DYNAMIC),
+    ],
+)
 def test_resolve_grades_each_shape(source, expected, tmp_path):
     import ast
 
@@ -84,6 +99,7 @@ def test_resolve_grades_each_shape(source, expected, tmp_path):
 
 
 # -- where the options are built -----------------------------------------
+
 
 def test_the_convention_builder_is_preferred_as_primary(facts):
     primary = facts("good").primary
@@ -112,6 +128,7 @@ def test_the_legacy_options_class_is_recorded_as_legacy(facts):
 
 # -- tools and servers ----------------------------------------------------
 
+
 def test_tool_decorators_give_name_description_and_schema(facts):
     tools = {t.tool_name: t for t in facts("good").tools}
     assert set(tools) == {"lookup_book", "reserve_book", "cancel_reservation"}
@@ -126,7 +143,8 @@ def test_the_server_name_and_its_tools_compose_the_names_the_model_sees(facts):
     project = facts("good")
     assert [s.name for s in project.sdk_servers] == ["library"]
     assert project.tool_names() == [
-        "mcp__library__cancel_reservation", "mcp__library__lookup_book",
+        "mcp__library__cancel_reservation",
+        "mcp__library__lookup_book",
         "mcp__library__reserve_book",
     ]
 
@@ -146,6 +164,7 @@ def test_an_in_process_server_passed_by_variable_is_recognised(facts):
 
 
 # -- hooks ----------------------------------------------------------------
+
 
 def test_every_hook_registration_is_read_with_its_matcher_and_callbacks(facts):
     hooks = facts("hooks_bad").hooks
@@ -179,7 +198,8 @@ def test_a_return_of_common_fields_only_is_well_formed(tmp_path):
     """`{"continue_": False, "stopReason": ...}` is how a hook halts a turn, and
     it is accepted on every event. It must not look like a malformed return."""
     module = tmp_path / "a.py"
-    module.write_text(textwrap.dedent("""
+    module.write_text(
+        textwrap.dedent("""
         async def halt(input_data, tool_use_id, context):
             return {
                 "continue_": False,
@@ -189,7 +209,8 @@ def test_a_return_of_common_fields_only_is_well_formed(tmp_path):
 
         async def block(input_data, tool_use_id, context):
             return {"decision": "block", "reason": "not finished"}
-    """))
+    """)
+    )
     facts = extract_module(module)
     for name in ("halt", "block"):
         callback = facts.function(name)
@@ -214,7 +235,7 @@ def test_an_empty_dict_return_is_not_mistaken_for_a_malformed_one(facts):
 
 # -- HookMatcher.on_failure (claude-agent-sdk 0.2.177+, `types.py:904`) ------
 
-ON_FAILURE_MODULE = '''
+ON_FAILURE_MODULE = """
     from claude_agent_sdk import ClaudeAgentOptions, HookMatcher
 
     MODE = "block"
@@ -236,7 +257,7 @@ ON_FAILURE_MODULE = '''
                 HookMatcher(matcher="Task", hooks=[guard], on_failure="Block"),
             ],
         })
-'''
+"""
 
 
 @pytest.fixture
@@ -287,7 +308,8 @@ def test_on_failure_is_part_of_the_json_shape(on_failure_hooks):
 
 def test_a_dict_matcher_has_no_on_failure(tmp_path):
     module = tmp_path / "agent.py"
-    module.write_text(textwrap.dedent('''
+    module.write_text(
+        textwrap.dedent("""
         from claude_agent_sdk import ClaudeAgentOptions
 
         async def guard(input_data, tool_use_id, context):
@@ -295,13 +317,15 @@ def test_a_dict_matcher_has_no_on_failure(tmp_path):
 
         def build_options():
             return ClaudeAgentOptions(hooks={"PreToolUse": [{"matcher": "Bash", "hooks": [guard]}]})
-    '''))
+    """)
+    )
     (registration,) = extract_module(module).options_calls[0].hooks
     assert not registration.uses_hook_matcher
     assert registration.on_failure is None and not registration.on_failure_dynamic
 
 
 # -- agents ---------------------------------------------------------------
+
 
 def test_agent_definitions_are_read_with_tools_model_and_turns(facts):
     agents = {a.name: a for a in facts("subagents").agents}
@@ -315,7 +339,8 @@ def test_agent_definitions_are_read_with_tools_model_and_turns(facts):
 
 def test_a_camelcase_and_a_snake_case_turn_limit_are_both_found(tmp_path):
     module = tmp_path / "a.py"
-    module.write_text(textwrap.dedent('''
+    module.write_text(
+        textwrap.dedent("""
         from claude_agent_sdk import AgentDefinition, ClaudeAgentOptions
 
         def build_options():
@@ -323,13 +348,15 @@ def test_a_camelcase_and_a_snake_case_turn_limit_are_both_found(tmp_path):
                 "a": AgentDefinition(description="d", prompt="p", maxTurns=2),
                 "b": AgentDefinition(description="d", prompt="p", max_turns=3),
             })
-    '''))
+    """)
+    )
     agents = {a.name: a for a in extract_module(module).options_calls[0].agents}
     assert agents["a"].max_turns.value == 2
     assert agents["b"].max_turns.value == 3
 
 
 # -- prompt, output format, secrets, models ------------------------------
+
 
 def test_a_prompt_held_in_a_module_constant_is_still_a_string(facts):
     assert facts("good").primary.system_prompt_kind == "string"
@@ -339,12 +366,15 @@ def test_an_absent_prompt_is_distinguished_from_a_computed_one(facts):
     assert facts("drift").primary.system_prompt_kind == "absent"
 
 
-@pytest.mark.parametrize("value,kind,append", [
-    ('{"type": "preset", "preset": "claude_code"}', "preset", False),
-    ('{"type": "preset", "preset": "claude_code", "append": "extra"}', "preset", True),
-    ('{"type": "file", "path": "p.md"}', "file", False),
-    ('"a string"', "string", False),
-])
+@pytest.mark.parametrize(
+    "value,kind,append",
+    [
+        ('{"type": "preset", "preset": "claude_code"}', "preset", False),
+        ('{"type": "preset", "preset": "claude_code", "append": "extra"}', "preset", True),
+        ('{"type": "file", "path": "p.md"}', "file", False),
+        ('"a string"', "string", False),
+    ],
+)
 def test_system_prompt_kinds(value, kind, append, tmp_path):
     module = tmp_path / "a.py"
     module.write_text(
@@ -357,7 +387,8 @@ def test_system_prompt_kinds(value, kind, append, tmp_path):
 
 def test_output_format_is_judged_against_the_one_shape_the_cli_acts_on(tmp_path):
     module = tmp_path / "a.py"
-    module.write_text(textwrap.dedent('''
+    module.write_text(
+        textwrap.dedent("""
         from claude_agent_sdk import ClaudeAgentOptions
 
         def good():
@@ -366,7 +397,8 @@ def test_output_format_is_judged_against_the_one_shape_the_cli_acts_on(tmp_path)
 
         def bad():
             return ClaudeAgentOptions(output_format={"type": "json", "schema": {}})
-    '''))
+    """)
+    )
     good, bad = extract_module(module).options_calls
     assert good.output_format.is_json_schema
     assert not bad.output_format.is_json_schema
@@ -404,9 +436,9 @@ def test_a_subagent_model_is_attributed_to_the_agent(facts):
 
 # -- query calls and project shape ---------------------------------------
 
+
 def test_a_bare_query_without_options_is_recorded(facts):
-    bare = [c for c in facts("external_mcp").query_calls
-            if c.call == "query" and not c.has_options]
+    bare = [c for c in facts("external_mcp").query_calls if c.call == "query" and not c.has_options]
     assert len(bare) == 1
 
 
@@ -433,19 +465,30 @@ def test_a_syntax_error_is_reported_rather_than_raised(tmp_path):
 def test_to_dict_is_json_serialisable_for_every_fixture(agent_dir):
     import json
 
-    for name in ("good", "drift", "no_evals", "inline_main", "entry_env",
-                 "external_mcp", "subagents", "hooks_bad", "deploy_ready"):
+    for name in (
+        "good",
+        "drift",
+        "no_evals",
+        "inline_main",
+        "entry_env",
+        "external_mcp",
+        "subagents",
+        "hooks_bad",
+        "deploy_ready",
+    ):
         payload = extract_project(agent_dir(name)).to_dict()
         assert json.loads(json.dumps(payload))["summary"]["agent_modules"] >= 1
 
 
 # -- sandbox (0.2.168 shape, unchanged in 0.2.174) -------------------------
 
+
 def test_a_sandbox_with_the_released_ignore_violations_shape_is_accepted(tmp_path):
     """`ignoreViolations` is `dict[str, list[str]]` from SDK 0.2.166; `failIfUnavailable`
     and `filesystem` are forwarded without being declared, and are accepted too."""
     module = tmp_path / "a.py"
-    module.write_text(textwrap.dedent('''
+    module.write_text(
+        textwrap.dedent("""
         from claude_agent_sdk import ClaudeAgentOptions
         options = ClaudeAgentOptions(sandbox={
             "enabled": True,
@@ -453,18 +496,22 @@ def test_a_sandbox_with_the_released_ignore_violations_shape_is_accepted(tmp_pat
             "failIfUnavailable": True,
             "filesystem": {"denyWrite": ["~/.ssh"]},
         })
-    '''))
+    """)
+    )
     sandbox = extract_module(module).options_calls[0].kwargs["sandbox"]
     assert sandbox.kind == LITERAL
     assert sandbox_problems(sandbox.value) == []
 
 
-@pytest.mark.parametrize("sandbox, needle", [
-    ({"ignoreViolations": ["file"]}, "dict[str, list[str]]"),
-    ({"ignoreViolations": {"*": "network"}}, "ignoreViolations['*']"),
-    ({"filesystem": ["~/.ssh"]}, "`filesystem` must be a dict"),
-    ({"denyWrite": ["~/.ssh"]}, "'denyWrite'"),
-])
+@pytest.mark.parametrize(
+    "sandbox, needle",
+    [
+        ({"ignoreViolations": ["file"]}, "dict[str, list[str]]"),
+        ({"ignoreViolations": {"*": "network"}}, "ignoreViolations['*']"),
+        ({"filesystem": ["~/.ssh"]}, "`filesystem` must be a dict"),
+        ({"denyWrite": ["~/.ssh"]}, "'denyWrite'"),
+    ],
+)
 def test_a_sandbox_of_the_wrong_shape_is_named(sandbox, needle):
     problems = sandbox_problems(sandbox)
     assert len(problems) == 1 and needle in problems[0]

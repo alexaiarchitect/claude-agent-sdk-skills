@@ -132,17 +132,26 @@ REQUIREMENTS = """claude-agent-sdk>={minimum}
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("project", nargs="?", default=".", help="where to write")
-    parser.add_argument("--python", default="3.12", choices=SUPPORTED_PYTHON,
-                        help="base image tag (the SDK needs 3.10+)")
+    parser.add_argument(
+        "--python",
+        default="3.12",
+        choices=SUPPORTED_PYTHON,
+        help="base image tag (the SDK needs 3.10+)",
+    )
     parser.add_argument("--entry", default="agent.py", help="the module the image runs")
     parser.add_argument("--out", help="Dockerfile path (default: <project>/Dockerfile)")
-    parser.add_argument("--no-dockerignore", action="store_true",
-                        help="do not also write .dockerignore (which is what keeps .env out)")
-    parser.add_argument("--dry-run", action="store_true",
-                        help="print the write plan and the file; write nothing")
+    parser.add_argument(
+        "--no-dockerignore",
+        action="store_true",
+        help="do not also write .dockerignore (which is what keeps .env out)",
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="print the write plan and the file; write nothing"
+    )
     parser.add_argument("--force", action="store_true", help="replace existing files")
     parser.add_argument("--json", action="store_true", help="print the plan as JSON")
     args = parser.parse_args(argv)
@@ -156,24 +165,40 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_USAGE
 
     content = DOCKERFILE.format(
-        python=args.python, entry=args.entry, module=Path(args.entry).stem,
+        python=args.python,
+        entry=args.entry,
+        module=Path(args.entry).stem,
     )
     out = Path(args.out) if args.out else root / "Dockerfile"
 
     plan = WritePlan()
-    plan.add(out, content, force=args.force,
-             reason=f"python:{args.python}-slim, non-root, no credentials, auto memory off")
+    plan.add(
+        out,
+        content,
+        force=args.force,
+        reason=f"python:{args.python}-slim, non-root, no credentials, auto memory off",
+    )
     if not args.no_dockerignore:
-        plan.add(root / ".dockerignore", DOCKERIGNORE, force=args.force,
-                 reason="keeps .env, .git and results out of the build context")
+        plan.add(
+            root / ".dockerignore",
+            DOCKERIGNORE,
+            force=args.force,
+            reason="keeps .env, .git and results out of the build context",
+        )
     if not (root / "requirements.txt").is_file():
-        plan.add(root / "requirements.txt",
-                 REQUIREMENTS.format(minimum=SDK_MIN_SUPPORTED), force=args.force,
-                 reason="the Dockerfile installs from it")
+        plan.add(
+            root / "requirements.txt",
+            REQUIREMENTS.format(minimum=SDK_MIN_SUPPORTED),
+            force=args.force,
+            reason="the Dockerfile installs from it",
+        )
 
     payload = {
-        "python": args.python, "entry": args.entry, "out": str(out),
-        "dry_run": args.dry_run, "plan": plan.to_dict(),
+        "python": args.python,
+        "entry": args.entry,
+        "out": str(out),
+        "dry_run": args.dry_run,
+        "plan": plan.to_dict(),
     }
     if args.json:
         print(json.dumps(payload, indent=2))
@@ -194,8 +219,10 @@ def main(argv: list[str] | None = None) -> int:
     if not args.json:
         for path in written:
             print(f"wrote {path}")
-        print("Supply the credential at run time. Check the result with "
-              "deploy_check.py before you build.")
+        print(
+            "Supply the credential at run time. Check the result with "
+            "deploy_check.py before you build."
+        )
     return EXIT_OK
 
 

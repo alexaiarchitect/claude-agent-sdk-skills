@@ -43,7 +43,8 @@ def grade_hook_event(grader: Any, evidence: Evidence) -> GraderResult:
     matcher = grader.get("matcher")
     if matcher:
         records = [
-            r for r in records
+            r
+            for r in records
             if r.get("matcher") == matcher or name_matches(str(r.get("tool") or ""), str(matcher))
         ]
     decision = grader.get("decision")

@@ -31,9 +31,11 @@ from ..capture import result_outcome
 from . import Evidence, GraderResult, not_evaluated, verdict
 
 #: Kept word for word equal to `agent_sdk_skills.budget.MAX_TURNS_PLUS_ONE` (a test checks).
-MAX_TURNS_PLUS_ONE = ("count each turn with tool calls plus one for the final text-only "
-                      "response; without that extra turn the run ends `error_max_turns` with "
-                      "no final response (docs agent-loop, read 2026-10-29)")
+MAX_TURNS_PLUS_ONE = (
+    "count each turn with tool calls plus one for the final text-only "
+    "response; without that extra turn the run ends `error_max_turns` with "
+    "no final response (docs agent-loop, read 2026-10-29)"
+)
 
 
 def grade_terminal(grader: Any, evidence: Evidence) -> GraderResult:
@@ -55,7 +57,10 @@ def grade_terminal(grader: Any, evidence: Evidence) -> GraderResult:
 
     wanted_subtype = grader.get("subtype")
     if wanted_subtype is not None:
-        allowed = [str(s) for s in (wanted_subtype if isinstance(wanted_subtype, list) else [wanted_subtype])]
+        allowed = [
+            str(s)
+            for s in (wanted_subtype if isinstance(wanted_subtype, list) else [wanted_subtype])
+        ]
         actual = result.get("subtype")
         observed.append(f"subtype={actual!r}")
         if str(actual) not in allowed:
@@ -63,7 +68,9 @@ def grade_terminal(grader: Any, evidence: Evidence) -> GraderResult:
 
     wanted_reason = grader.get("terminal_reason")
     if wanted_reason is not None:
-        allowed = [str(s) for s in (wanted_reason if isinstance(wanted_reason, list) else [wanted_reason])]
+        allowed = [
+            str(s) for s in (wanted_reason if isinstance(wanted_reason, list) else [wanted_reason])
+        ]
         actual = result.get("terminal_reason")
         observed.append(f"terminal_reason={actual!r}")
         if actual is None:
@@ -78,16 +85,26 @@ def grade_terminal(grader: Any, evidence: Evidence) -> GraderResult:
     if not grader.get("allow_error") and result.get("is_error"):
         outcome = result_outcome(result.get("subtype"), True, result.get("stop_reason"))
         if outcome == "refusal":
-            problems.append("the model refused (is_error with stop_reason 'refusal', not an API "
-                            "error) and the grader does not set allow_error")
+            problems.append(
+                "the model refused (is_error with stop_reason 'refusal', not an API "
+                "error) and the grader does not set allow_error"
+            )
         elif outcome == "tool_deferred":
-            problems.append("a deferred tool was unavailable on resume (is_error with stop_reason "
-                            "'tool_deferred_unavailable') and the grader does not set allow_error")
+            problems.append(
+                "a deferred tool was unavailable on resume (is_error with stop_reason "
+                "'tool_deferred_unavailable') and the grader does not set allow_error"
+            )
         else:
-            problems.append("the result is flagged is_error and the grader does not set allow_error")
+            problems.append(
+                "the result is flagged is_error and the grader does not set allow_error"
+            )
         observed.append("is_error=True")
 
-    reason = ("; ".join(problems)) if problems else "terminal state as expected (" + ", ".join(observed) + ")"
+    reason = (
+        ("; ".join(problems))
+        if problems
+        else "terminal state as expected (" + ", ".join(observed) + ")"
+    )
     if result.get("subtype") == "error_max_turns" or result.get("terminal_reason") == "max_turns":
         reason += "; the turn limit ended this run: when sizing max_turns, " + MAX_TURNS_PLUS_ONE
     return verdict(grader, not problems, reason)

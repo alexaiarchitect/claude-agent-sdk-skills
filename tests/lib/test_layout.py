@@ -37,7 +37,9 @@ def test_custom_builder_is_named_as_module_function(tmp_path):
 
 
 def test_evals_dir_and_runner_copy_are_scanned(tmp_path):
-    (tmp_path / "agent.py").write_text("from claude_agent_sdk import ClaudeAgentOptions\ndef build_options():\n    return ClaudeAgentOptions()\n")
+    (tmp_path / "agent.py").write_text(
+        "from claude_agent_sdk import ClaudeAgentOptions\ndef build_options():\n    return ClaudeAgentOptions()\n"
+    )
     evals = tmp_path / "evals"
     (evals / "happy" / "graders").mkdir(parents=True)
     (evals / "happy" / "prompt.md").write_text("---\n---\nhi")
@@ -47,7 +49,7 @@ def test_evals_dir_and_runner_copy_are_scanned(tmp_path):
     (evals / "eval_config.json").write_text("{}")
     (evals / "runner" / "agent_sdk_evals").mkdir(parents=True)
     (evals / "mocks" / "library").mkdir(parents=True)
-    layout = detect_layout(evals)         # the evals dir resolves to its parent
+    layout = detect_layout(evals)  # the evals dir resolves to its parent
     assert layout.project_root == str(tmp_path)
     info = layout.evals
     assert info.case_count == 2 and info.config and info.runner_dir
@@ -65,6 +67,8 @@ def test_scan_never_raises_on_broken_source(tmp_path):
 
 def test_collection_needs_an_explicit_entry(tmp_path):
     for name in ("a", "b"):
-        (tmp_path / f"{name}.py").write_text("from claude_agent_sdk import query\nasync def m():\n    async for x in query(prompt='p'): pass\n")
+        (tmp_path / f"{name}.py").write_text(
+            "from claude_agent_sdk import query\nasync def m():\n    async for x in query(prompt='p'): pass\n"
+        )
     layout = detect_layout(tmp_path)
     assert layout.style == "collection" and layout.entry_spec is None

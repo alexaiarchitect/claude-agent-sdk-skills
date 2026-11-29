@@ -45,7 +45,11 @@ from agent_sdk_skills import rubrics  # noqa: E402
 from agent_sdk_skills.frontmatter import dump  # noqa: E402
 from agent_sdk_skills.graders import GRADER_CATALOG, spec_for, validate_grader  # noqa: E402
 from agent_sdk_skills.report import (  # noqa: E402
-    EXIT_FINDINGS, EXIT_OK, EXIT_USAGE, Finding, GapReport,
+    EXIT_FINDINGS,
+    EXIT_OK,
+    EXIT_USAGE,
+    Finding,
+    GapReport,
 )
 from agent_sdk_skills.templating import WritePlan  # noqa: E402
 
@@ -55,11 +59,13 @@ TODO_TEXT = "TODO"
 
 def _note(spec) -> str:
     """The prose every grader file carries: the claim, then the limit."""
-    return (f"Proves: {spec.description}.\n\n"
-            f"It does not prove {spec.not_proven}.\n\n"
-            "TODO: replace both paragraphs with what this check means in *this* case. "
-            "The second one is the useful half — it is what tells the next reader which "
-            "other grader has to exist beside this one.")
+    return (
+        f"Proves: {spec.description}.\n\n"
+        f"It does not prove {spec.not_proven}.\n\n"
+        "TODO: replace both paragraphs with what this check means in *this* case. "
+        "The second one is the useful half — it is what tells the next reader which "
+        "other grader has to exist beside this one."
+    )
 
 
 def build_grader(grader_type: str, args) -> tuple[str, dict, str]:
@@ -73,19 +79,29 @@ def build_grader(grader_type: str, args) -> tuple[str, dict, str]:
     if grader_type == "llm":
         criteria = args.criteria or (
             f"(TODO) one claim about {tool if args.tool else 'the agent'}, phrased so a "
-            "reader of the evidence can answer it yes or no")
+            "reader of the evidence can answer it yes or no"
+        )
         text = rubrics.build_positive_rubric(
             criteria,
             evidence="the final reply",
-            fail_clause="the evidence does not show it, or shows it only by implication")
+            fail_clause="the evidence does not show it, or shows it only by implication",
+        )
         slug = args.name or rubrics.suggest_grader_slug(text)
-        return slug, {}, rubrics.grader_file(
-            slug, text, focus=args.focus, samples=args.samples,
-            body_note="Proves the judge's one question about this run.\n\n"
-                      "It does not prove that another sample would agree: a judge verdict is a "
-                      "distribution, so majority voting over an odd number of samples is what "
-                      "keeps a borderline reply from flipping the case. And it reads text, so "
-                      "it cannot prove what the agent did — a trace-level grader has to.")
+        return (
+            slug,
+            {},
+            rubrics.grader_file(
+                slug,
+                text,
+                focus=args.focus,
+                samples=args.samples,
+                body_note="Proves the judge's one question about this run.\n\n"
+                "It does not prove that another sample would agree: a judge verdict is a "
+                "distribution, so majority voting over an odd number of samples is what "
+                "keeps a borderline reply from flipping the case. And it reads text, so "
+                "it cannot prove what the agent did — a trace-level grader has to.",
+            ),
+        )
 
     if grader_type == "regex":
         meta["pattern"] = args.pattern or f"{TODO_TEXT}: the expression to look for"
@@ -104,8 +120,11 @@ def build_grader(grader_type: str, args) -> tuple[str, dict, str]:
         meta["args_match"] = args.args_match or "subset"
         meta["expected"] = [{"tool": tool}]
     elif grader_type == "structured_output":
-        meta["schema"] = {"type": "object", "required": [f"{TODO_TEXT}_field"],
-                          "properties": {f"{TODO_TEXT}_field": {"type": "string"}}}
+        meta["schema"] = {
+            "type": "object",
+            "required": [f"{TODO_TEXT}_field"],
+            "properties": {f"{TODO_TEXT}_field": {"type": "string"}},
+        }
     elif grader_type == "budget":
         if args.max_cost_usd is not None:
             meta["max_cost_usd"] = args.max_cost_usd
@@ -130,7 +149,8 @@ def build_grader(grader_type: str, args) -> tuple[str, dict, str]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("case_dir", help="the case directory (graders/ is created under it)")
     parser.add_argument("--type", dest="grader_type", required=True, choices=tuple(GRADER_CATALOG))
     parser.add_argument("--name", help="grader name and filename stem")
@@ -160,13 +180,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {case_dir} is not a directory", file=sys.stderr)
         return EXIT_USAGE
     if not (case_dir / "prompt.md").is_file():
-        print(f"error: {case_dir} has no prompt.md, so it is not a case directory",
-              file=sys.stderr)
+        print(f"error: {case_dir} has no prompt.md, so it is not a case directory", file=sys.stderr)
         return EXIT_USAGE
 
     slug, meta, body = build_grader(args.grader_type, args)
     if args.grader_type == "llm":
-        text = body                       # rubrics.grader_file already wrote the whole file
+        text = body  # rubrics.grader_file already wrote the whole file
     else:
         text = dump(meta, body)
 
@@ -180,51 +199,75 @@ def main(argv: list[str] | None = None) -> int:
 
     document = parse(text)
     findings: list[Finding] = validate_grader(
-        document.meta, body=document.body, path=str(path), name=slug)
+        document.meta, body=document.body, path=str(path), name=slug
+    )
 
     critiques: list[str] = []
     if args.grader_type == "llm":
         criteria, _ = rubrics.split_criteria(document.body)
         critiques = rubrics.lint_criteria(criteria)
         for critique in critiques:
-            findings.append(Finding(
-                id="EVC050", severity=rubrics.severity_of([critique]), area="grader",
-                message=critique, path=str(path),
-                fix="rewrite the criterion: one claim, an explicit FAIL clause naming the "
+            findings.append(
+                Finding(
+                    id="EVC050",
+                    severity=rubrics.severity_of([critique]),
+                    area="grader",
+                    message=critique,
+                    path=str(path),
+                    fix="rewrite the criterion: one claim, an explicit FAIL clause naming the "
                     "near-misses, and nothing a reader of the evidence cannot check",
-                source="skills/eval-criteria/references/rubric-authoring.md"))
+                    source="skills/eval-criteria/references/rubric-authoring.md",
+                )
+            )
 
     #: A placeholder is not a validation error — the file parses and every
     #: required field is present — but a grader left this way asserts nothing,
     #: so it still has to reach the exit code. Only the *assertion* counts: the
     #: prose note always asks to be rewritten, and that is advice, not a defect.
     assertion = json.dumps(document.meta) + (
-        rubrics.split_criteria(document.body)[0] if args.grader_type == "llm" else "")
+        rubrics.split_criteria(document.body)[0] if args.grader_type == "llm" else ""
+    )
     has_todo = TODO_TEXT in assertion or TODO_TOOL in assertion
 
     written = [] if args.dry_run else plan.apply()
     report = GapReport(subject=str(path), skill="eval-criteria")
     report.extend(findings)
-    report.discovered = {"type": args.grader_type, "name": slug,
-                         "tier": (spec_for(args.grader_type) or None).tier,
-                         "fields": sorted(document.meta)}
+    report.discovered = {
+        "type": args.grader_type,
+        "name": slug,
+        "tier": (spec_for(args.grader_type) or None).tier,
+        "fields": sorted(document.meta),
+    }
 
-    payload = {"case_dir": str(case_dir), "path": str(path), "type": args.grader_type,
-               "name": slug, "dry_run": args.dry_run, "plan": plan.to_dict(),
-               "written": written, "findings": [f.to_dict() for f in findings],
-               "critiques": critiques, "has_placeholders": has_todo}
+    payload = {
+        "case_dir": str(case_dir),
+        "path": str(path),
+        "type": args.grader_type,
+        "name": slug,
+        "dry_run": args.dry_run,
+        "plan": plan.to_dict(),
+        "written": written,
+        "findings": [f.to_dict() for f in findings],
+        "critiques": critiques,
+        "has_placeholders": has_todo,
+    }
     if args.json:
         print(json.dumps(payload, indent=2))
     else:
         print(report.to_md())
         print()
         print(plan.to_md())
-        print("\n_Dry run: nothing was written._" if args.dry_run
-              else f"\n_Wrote {len(written)} file(s)._")
+        print(
+            "\n_Dry run: nothing was written._"
+            if args.dry_run
+            else f"\n_Wrote {len(written)} file(s)._"
+        )
         if has_todo:
-            print("\n- this grader carries TODO placeholders. Fill them in before running the "
-                  "suite: a grader with a placeholder tool name asserts nothing (EVC020), and "
-                  "a placeholder pattern matches nothing.")
+            print(
+                "\n- this grader carries TODO placeholders. Fill them in before running the "
+                "suite: a grader with a placeholder tool name asserts nothing (EVC020), and "
+                "a placeholder pattern matches nothing."
+            )
     return EXIT_FINDINGS if (findings or has_todo) else EXIT_OK
 
 

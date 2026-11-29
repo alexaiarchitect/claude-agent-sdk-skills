@@ -39,7 +39,7 @@ class RunnerCopy:
     package_dir: str | None = None
     present: bool = False
     version: str | None = None
-    status: str = "missing"          # missing | older | same | newer | unknown
+    status: str = "missing"  # missing | older | same | newer | unknown
     manifest_present: bool = False
     modified: list[str] = field(default_factory=list)
     missing_files: list[str] = field(default_factory=list)
@@ -126,39 +126,68 @@ def findings_for(copy: RunnerCopy, *, path: str | None = None) -> list[Finding]:
     where = path or copy.runner_dir
     out: list[Finding] = []
     if not copy.present:
-        out.append(Finding(
-            "DEP003", "error", "runner", "no eval runner copy in this project",
-            path=where, fix="run `/agent-sdk:agent-create` and choose 'install the runner', "
-            "which copies `agent_sdk_evals` into evals/runner/ with a VERSION and MANIFEST",
-            source=source,
-        ))
+        out.append(
+            Finding(
+                "DEP003",
+                "error",
+                "runner",
+                "no eval runner copy in this project",
+                path=where,
+                fix="run `/agent-sdk:agent-create` and choose 'install the runner', "
+                "which copies `agent_sdk_evals` into evals/runner/ with a VERSION and MANIFEST",
+                source=source,
+            )
+        )
         return out
     if copy.status == "older":
-        out.append(Finding(
-            "DEP001", "warn", "runner",
-            f"runner copy is {copy.version}, this plugin ships {RUNNER_VERSION}",
-            path=where, fix="run `install_runner.py --upgrade` (a write plan and a diff are shown first)",
-            source=source,
-        ))
+        out.append(
+            Finding(
+                "DEP001",
+                "warn",
+                "runner",
+                f"runner copy is {copy.version}, this plugin ships {RUNNER_VERSION}",
+                path=where,
+                fix="run `install_runner.py --upgrade` (a write plan and a diff are shown first)",
+                source=source,
+            )
+        )
     elif copy.status == "newer":
-        out.append(Finding(
-            "DEP002", "error", "runner",
-            f"runner copy is {copy.version}, newer than this plugin's {RUNNER_VERSION}",
-            path=where, fix="update the plugin before touching this project's evals; "
-            "the copy may write result files this plugin cannot read", source=source,
-        ))
+        out.append(
+            Finding(
+                "DEP002",
+                "error",
+                "runner",
+                f"runner copy is {copy.version}, newer than this plugin's {RUNNER_VERSION}",
+                path=where,
+                fix="update the plugin before touching this project's evals; "
+                "the copy may write result files this plugin cannot read",
+                source=source,
+            )
+        )
     elif copy.status == "unknown":
-        out.append(Finding(
-            "DEP001", "warn", "runner", "runner copy has no VERSION file",
-            path=where, fix="run `install_runner.py --upgrade` to replace it with a stamped copy",
-            source=source,
-        ))
+        out.append(
+            Finding(
+                "DEP001",
+                "warn",
+                "runner",
+                "runner copy has no VERSION file",
+                path=where,
+                fix="run `install_runner.py --upgrade` to replace it with a stamped copy",
+                source=source,
+            )
+        )
     if copy.modified or copy.missing_files:
         detail = ", ".join(copy.modified[:5] + [f"missing {m}" for m in copy.missing_files[:5]])
-        out.append(Finding(
-            "DEP004", "warn", "runner", f"runner copy differs from its manifest: {detail}",
-            path=where, fix="an upgrade would overwrite these edits; move project-specific "
-            "graders into evals/graders_local/ (loaded by the runner) before upgrading",
-            source=source,
-        ))
+        out.append(
+            Finding(
+                "DEP004",
+                "warn",
+                "runner",
+                f"runner copy differs from its manifest: {detail}",
+                path=where,
+                fix="an upgrade would overwrite these edits; move project-specific "
+                "graders into evals/graders_local/ (loaded by the runner) before upgrading",
+                source=source,
+            )
+        )
     return out

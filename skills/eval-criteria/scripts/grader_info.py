@@ -34,8 +34,15 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 
 from agent_sdk_skills.graders import (  # noqa: E402
-    FREE_TYPES, GRADER_CATALOG, JUDGE_TYPES, RESULT_SHAPED_TYPES, TOOL_SHAPED_TYPES,
-    catalog_rows, catalog_table, semantics_lines, spec_for,
+    FREE_TYPES,
+    GRADER_CATALOG,
+    JUDGE_TYPES,
+    RESULT_SHAPED_TYPES,
+    TOOL_SHAPED_TYPES,
+    catalog_rows,
+    catalog_table,
+    semantics_lines,
+    spec_for,
 )
 from agent_sdk_skills.report import EXIT_OK, EXIT_USAGE  # noqa: E402
 
@@ -49,29 +56,37 @@ def _one(name: str) -> str:
     if spec.required:
         lines.append(f"- required: {', '.join(f'`{f}`' for f in spec.required)}")
     for group in spec.one_of:
-        lines.append("- required, at least one of: "
-                     + ", ".join(f"`{f}`" for f in group))
+        lines.append("- required, at least one of: " + ", ".join(f"`{f}`" for f in group))
     if spec.body_is:
-        lines.append(f"- the file **body** is `{spec.body_is}`; for `llm` the text above a "
-                     "bare `---` line is sent to the judge and everything below it is a note "
-                     "for the next reader")
+        lines.append(
+            f"- the file **body** is `{spec.body_is}`; for `llm` the text above a "
+            "bare `---` line is sent to the judge and everything below it is a note "
+            "for the next reader"
+        )
     lines.append(f"- optional: {', '.join(f'`{f}`' for f in spec.optional) or '—'}")
-    lines.append(f"- targets: {', '.join(f'`{t}`' for t in spec.targets) or '—'}"
-                 + (f" (default `{spec.default_target}`)" if spec.default_target else ""))
+    lines.append(
+        f"- targets: {', '.join(f'`{t}`' for t in spec.targets) or '—'}"
+        + (f" (default `{spec.default_target}`)" if spec.default_target else "")
+    )
     if spec.tool_shaped:
-        lines.append("- reads the tool-call sequence, so it skips synthetic tools "
-                     "(`StructuredOutput`, `ToolSearch`) unless one is named explicitly, and "
-                     "treats `Task` and `Agent` as the same tool")
+        lines.append(
+            "- reads the tool-call sequence, so it skips synthetic tools "
+            "(`StructuredOutput`, `ToolSearch`) unless one is named explicitly, and "
+            "treats `Task` and `Agent` as the same tool"
+        )
     if spec.type in RESULT_SHAPED_TYPES:
-        lines.append("- reads the `result` event, so it reports NOT_EVALUATED on an imported "
-                     "session that carries no result line")
+        lines.append(
+            "- reads the `result` event, so it reports NOT_EVALUATED on an imported "
+            "session that carries no result line"
+        )
     lines.append(f"- source: {spec.source}")
     return "\n".join(lines)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--type", dest="grader_type", help="one grader type, in detail")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
@@ -79,8 +94,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.grader_type:
         spec = spec_for(args.grader_type)
         if spec is None:
-            print(f"error: unknown grader type {args.grader_type!r}; known: "
-                  + ", ".join(GRADER_CATALOG), file=sys.stderr)
+            print(
+                f"error: unknown grader type {args.grader_type!r}; known: "
+                + ", ".join(GRADER_CATALOG),
+                file=sys.stderr,
+            )
             return EXIT_USAGE
         if args.json:
             print(json.dumps(spec.to_dict(), indent=2))
@@ -89,14 +107,19 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_OK
 
     if args.json:
-        print(json.dumps({
-            "types": catalog_rows(),
-            "free": list(FREE_TYPES),
-            "judge": list(JUDGE_TYPES),
-            "tool_shaped": list(TOOL_SHAPED_TYPES),
-            "result_shaped": list(RESULT_SHAPED_TYPES),
-            "semantics": semantics_lines(),
-        }, indent=2))
+        print(
+            json.dumps(
+                {
+                    "types": catalog_rows(),
+                    "free": list(FREE_TYPES),
+                    "judge": list(JUDGE_TYPES),
+                    "tool_shaped": list(TOOL_SHAPED_TYPES),
+                    "result_shaped": list(RESULT_SHAPED_TYPES),
+                    "semantics": semantics_lines(),
+                },
+                indent=2,
+            )
+        )
         return EXIT_OK
 
     print("# Grader catalog\n")

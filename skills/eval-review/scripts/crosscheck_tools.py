@@ -47,7 +47,10 @@ from agent_sdk_skills.graders import normalize_tool_name  # noqa: E402
 from agent_sdk_skills.layout import detect_layout  # noqa: E402
 from agent_sdk_skills.mocks import mock_server_names, mock_tool_names  # noqa: E402
 from agent_sdk_skills.report import (  # noqa: E402
-    EXIT_FINDINGS, EXIT_OK, EXIT_USAGE, GapReport,
+    EXIT_FINDINGS,
+    EXIT_OK,
+    EXIT_USAGE,
+    GapReport,
 )
 
 # The sibling script holds the AST tool reader both of these need. No
@@ -67,11 +70,13 @@ def _server_of(name: str) -> str | None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("project", nargs="?", default=".")
     parser.add_argument("--agent-dir", help="where the agent modules live, if not the project root")
-    parser.add_argument("--strict", action="store_true",
-                        help="an untested tool counts towards the exit code too")
+    parser.add_argument(
+        "--strict", action="store_true", help="an untested tool counts towards the exit code too"
+    )
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
 
@@ -96,9 +101,12 @@ def main(argv: list[str] | None = None) -> int:
     if agent_tools is None:
         report.discovered = {"agent_tools": "(undetermined)", "reason": tools_source}
         report.add_gap(
-            "agent-tools", "the agent's tool list could not be read statically", tools_source,
+            "agent-tools",
+            "the agent's tool list could not be read statically",
+            tools_source,
             "run `/agent-sdk:agent-review` (load_agent.py) to read the tools from a live "
-            "import, or pass --agent-dir")
+            "import, or pass --agent-dir",
+        )
         print(report.to_json() if args.json else report.to_md())
         return EXIT_USAGE
 
@@ -117,47 +125,70 @@ def main(argv: list[str] | None = None) -> int:
         where = ", ".join(sorted(set(users)))
         qualified = sorted(t for t in known if t.endswith(f"__{tool}"))
         if qualified:
-            report.add("EVC020", "warn", "grader",
-                       f"{tool!r} is an unqualified name; the agent exposes {qualified[0]!r}",
-                       path=str(evals), locator=where,
-                       fix=f"write `{qualified[0]}`: the model sees the qualified form and the "
-                           "trace records it, so the bare name matches only by suffix",
-                       source=_SRC)
+            report.add(
+                "EVC020",
+                "warn",
+                "grader",
+                f"{tool!r} is an unqualified name; the agent exposes {qualified[0]!r}",
+                path=str(evals),
+                locator=where,
+                fix=f"write `{qualified[0]}`: the model sees the qualified form and the "
+                "trace records it, so the bare name matches only by suffix",
+                source=_SRC,
+            )
             continue
         server = _server_of(tool)
         if server and server not in agent_servers and server not in mock_servers:
-            report.add("EVC020", "warn", "grader",
-                       f"{tool!r} names server {server!r}, which is neither the agent's nor a mock",
-                       path=str(evals), locator=where,
-                       fix="add the server to the agent, add a mock under "
-                           f"mocks/{server}/, or fix the name",
-                       source=_SRC)
+            report.add(
+                "EVC020",
+                "warn",
+                "grader",
+                f"{tool!r} names server {server!r}, which is neither the agent's nor a mock",
+                path=str(evals),
+                locator=where,
+                fix="add the server to the agent, add a mock under "
+                f"mocks/{server}/, or fix the name",
+                source=_SRC,
+            )
             continue
-        report.add("EVC020", "warn", "grader",
-                   f"{tool!r} is neither an agent tool nor a mock",
-                   path=str(evals), locator=where,
-                   fix="known tools: " + ", ".join(sorted(known)[:8])
-                       + ("…" if len(known) > 8 else ""),
-                   source=_SRC)
+        report.add(
+            "EVC020",
+            "warn",
+            "grader",
+            f"{tool!r} is neither an agent tool nor a mock",
+            path=str(evals),
+            locator=where,
+            fix="known tools: " + ", ".join(sorted(known)[:8]) + ("…" if len(known) > 8 else ""),
+            source=_SRC,
+        )
 
     for server in sorted(mock_servers - agent_servers):
-        report.add("MCP020", "warn", "mocks",
-                   f"mock server {server!r} is not among the agent's MCP servers",
-                   path=str(evals / "mocks" / server),
-                   fix="the agent may have renamed or dropped it. A case naming a mock the "
-                       "agent does not have cannot load, and one that does not name it runs "
-                       "against the real server.",
-                   source=_SRC)
+        report.add(
+            "MCP020",
+            "warn",
+            "mocks",
+            f"mock server {server!r} is not among the agent's MCP servers",
+            path=str(evals / "mocks" / server),
+            fix="the agent may have renamed or dropped it. A case naming a mock the "
+            "agent does not have cannot load, and one that does not name it runs "
+            "against the real server.",
+            source=_SRC,
+        )
 
-    untested = sorted(t for t in {normalize_tool_name(t) for t in agent_tools}
-                      if t not in grader_tools and t not in free_names)
+    untested = sorted(
+        t
+        for t in {normalize_tool_name(t) for t in agent_tools}
+        if t not in grader_tools and t not in free_names
+    )
     for tool in untested:
         report.add_gap(
-            f"untested-{tool}", f"no grader mentions `{tool}`",
+            f"untested-{tool}",
+            f"no grader mentions `{tool}`",
             "a tool no case asserts about can be removed, renamed or broken without any case "
             "noticing — and the agent's behaviour around it is unspecified",
             "add a `tool_used` grader to the case that should call it, or a `no_tool` grader "
-            "to a case that must not")
+            "to a case that must not",
+        )
 
     report.discovered = {
         "agent_tools": sorted(normalize_tool_name(t) for t in agent_tools),

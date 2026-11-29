@@ -66,22 +66,37 @@ PIP_CACHE_LINE = "          cache: pip"
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("project", nargs="?", default=".")
     parser.add_argument("--tier", choices=("pr", "nightly", "both"), default="both")
-    parser.add_argument("--auth", choices=("oauth", "api-key"), default="oauth",
-                        help="oauth: CLAUDE_CODE_OAUTH_TOKEN active (default)")
+    parser.add_argument(
+        "--auth",
+        choices=("oauth", "api-key"),
+        default="oauth",
+        help="oauth: CLAUDE_CODE_OAUTH_TOKEN active (default)",
+    )
     parser.add_argument("--python", default="3.12", help="python-version for setup-python")
     parser.add_argument("--runs", type=int, default=3, help="runs per case in the nightly tier")
-    parser.add_argument("--max-cost-usd", type=float, default=5.0,
-                        help="pr-tier ceiling; the nightly tier gets runs x this")
+    parser.add_argument(
+        "--max-cost-usd",
+        type=float,
+        default=5.0,
+        help="pr-tier ceiling; the nightly tier gets runs x this",
+    )
     parser.add_argument("--cron", default="0 3 * * *")
     parser.add_argument("--timeout-minutes", type=int, default=30)
     parser.add_argument("--out-dir", default=".github/workflows")
-    parser.add_argument("--pytest-gate", action="store_true",
-                        help="also write tests/test_evals.py, for a project that runs pytest in CI")
-    parser.add_argument("--readme", action="store_true",
-                        help="also write docs/ci-evals.md, a README section on the secret and the gate")
+    parser.add_argument(
+        "--pytest-gate",
+        action="store_true",
+        help="also write tests/test_evals.py, for a project that runs pytest in CI",
+    )
+    parser.add_argument(
+        "--readme",
+        action="store_true",
+        help="also write docs/ci-evals.md, a README section on the secret and the gate",
+    )
     parser.add_argument("--force", action="store_true", help="replace files that already exist")
     parser.add_argument("--dry-run", action="store_true", help="print the plan and write nothing")
     parser.add_argument("--json", action="store_true")
@@ -103,20 +118,23 @@ def main(argv: list[str] | None = None) -> int:
     if cases == 0:
         warnings.append(
             "no eval cases under evals/: the workflow will run and find nothing to score. "
-            "Write cases with /agent-sdk:eval-create before relying on the gate.")
+            "Write cases with /agent-sdk:eval-create before relying on the gate."
+        )
 
     copy = inspect_runner_copy(project / "evals" / "runner")
     if not copy.present:
         warnings.append(
             "no runner copy under evals/runner/agent_sdk_evals: the step will fail at "
-            "`import agent_sdk_evals`. Install one with /agent-sdk:agent-create.")
+            "`import agent_sdk_evals`. Install one with /agent-sdk:agent-create."
+        )
 
     config = load_config(project / "evals" / "eval_config.json")
     if config.ok and "judge" in tier_graders(config, "pr"):
         warnings.append(
             "the pr tier in evals/eval_config.json lists `judge` graders, so the "
             "per-pull-request job will pay for judge calls. Move them to the nightly tier "
-            "(/agent-sdk:eval-criteria).")
+            "(/agent-sdk:eval-criteria)."
+        )
 
     requirements = [name for name in layout.requirements if name.startswith("requirements")]
     if requirements:
@@ -127,13 +145,15 @@ def main(argv: list[str] | None = None) -> int:
         pip_cache = ""
         warnings.append(
             "no requirements.txt: the workflow installs the project itself "
-            "(`pip install .`). Check that it declares claude-agent-sdk.")
+            "(`pip install .`). Check that it declares claude-agent-sdk."
+        )
     else:
         install = "python -m pip install claude-agent-sdk"
         pip_cache = ""
         warnings.append(
             "no requirements file: the workflow installs `claude-agent-sdk` unpinned. "
-            "Pin it in a requirements.txt so the gate does not change behaviour on its own.")
+            "Pin it in a requirements.txt so the gate does not change behaviour on its own."
+        )
 
     mapping = {
         "PROJECT_NAME": project.name,
@@ -154,28 +174,41 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = project / args.out_dir
     plan = WritePlan()
     if args.tier in ("pr", "both"):
-        plan.add(out_dir / "agent-evals-pr.yml",
-                 render_file(TEMPLATES / "workflows" / "agent-evals-pr.yml.tmpl", mapping),
-                 force=args.force)
+        plan.add(
+            out_dir / "agent-evals-pr.yml",
+            render_file(TEMPLATES / "workflows" / "agent-evals-pr.yml.tmpl", mapping),
+            force=args.force,
+        )
     if args.tier in ("nightly", "both"):
-        plan.add(out_dir / "agent-evals-nightly.yml",
-                 render_file(TEMPLATES / "workflows" / "agent-evals-nightly.yml.tmpl", mapping),
-                 force=args.force)
+        plan.add(
+            out_dir / "agent-evals-nightly.yml",
+            render_file(TEMPLATES / "workflows" / "agent-evals-nightly.yml.tmpl", mapping),
+            force=args.force,
+        )
     if args.pytest_gate:
-        plan.add(project / "tests" / "test_evals.py",
-                 render_file(TEMPLATES / "test_evals.py.tmpl", mapping), force=args.force)
+        plan.add(
+            project / "tests" / "test_evals.py",
+            render_file(TEMPLATES / "test_evals.py.tmpl", mapping),
+            force=args.force,
+        )
     if args.readme:
-        plan.add(project / "docs" / "ci-evals.md",
-                 render_file(TEMPLATES / "ci-readme.md.tmpl", mapping), force=args.force)
+        plan.add(
+            project / "docs" / "ci-evals.md",
+            render_file(TEMPLATES / "ci-readme.md.tmpl", mapping),
+            force=args.force,
+        )
 
     secret = "CLAUDE_CODE_OAUTH_TOKEN" if args.auth == "oauth" else "ANTHROPIC_API_KEY"
     setup = [
         f"add the {secret} repository secret"
-        + (" (mint it with `claude setup-token`; it is tied to your own Claude plan)"
-           if args.auth == "oauth" else " (a key from the Claude Console; it bills the API)"),
+        + (
+            " (mint it with `claude setup-token`; it is tied to your own Claude plan)"
+            if args.auth == "oauth"
+            else " (a key from the Claude Console; it bills the API)"
+        ),
         "commit evals/results/ to .gitignore; the workflows upload it as an artifact instead",
-        f"the gate calls `python -m agent_sdk_evals` with PYTHONPATH=evals/runner:. — "
-        f"the runner copy must be committed under evals/runner/",
+        "the gate calls `python -m agent_sdk_evals` with PYTHONPATH=evals/runner:. — "
+        "the runner copy must be committed under evals/runner/",
     ]
 
     written = [] if args.dry_run else plan.apply()
@@ -197,16 +230,22 @@ def main(argv: list[str] | None = None) -> int:
     if args.json:
         print(json.dumps(payload, indent=2))
     else:
-        print(f"# eval-ci: workflows for {project.name}"
-              + (" (dry run, nothing written)" if args.dry_run else ""))
+        print(
+            f"# eval-ci: workflows for {project.name}"
+            + (" (dry run, nothing written)" if args.dry_run else "")
+        )
         print()
         print(plan.to_md())
         print()
-        print(f"- credential: `${{{{ secrets.{secret} }}}}` "
-              f"({'subscription plan quota' if args.auth == 'oauth' else 'API billing'})")
+        print(
+            f"- credential: `${{{{ secrets.{secret} }}}}` "
+            f"({'subscription plan quota' if args.auth == 'oauth' else 'API billing'})"
+        )
         print(f"- install step: `{install}`")
-        print(f"- pr ceiling: --max-cost-usd {mapping['MAX_COST']}; "
-              f"nightly: --runs {args.runs} --max-cost-usd {mapping['NIGHTLY_MAX_COST']}")
+        print(
+            f"- pr ceiling: --max-cost-usd {mapping['MAX_COST']}; "
+            f"nightly: --runs {args.runs} --max-cost-usd {mapping['NIGHTLY_MAX_COST']}"
+        )
         for path in written:
             print(f"- wrote {path}")
         if warnings:
@@ -219,8 +258,10 @@ def main(argv: list[str] | None = None) -> int:
         for step in setup:
             print(f"  - {step}")
         print()
-        print("Then check what was written: "
-              "`python3 ${CLAUDE_SKILL_DIR}/scripts/lint_workflows.py <project>`")
+        print(
+            "Then check what was written: "
+            "`python3 ${CLAUDE_SKILL_DIR}/scripts/lint_workflows.py <project>`"
+        )
 
     return EXIT_FINDINGS if warnings else EXIT_OK
 

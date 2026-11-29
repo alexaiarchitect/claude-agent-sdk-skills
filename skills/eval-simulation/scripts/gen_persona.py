@@ -113,8 +113,7 @@ def default_behaviours(name: str) -> list[str]:
 def default_violations(name: str) -> list[str]:
     return [
         f"every turn is something {name} would plausibly say, in character",
-        "the user never states a fact the agent has not asked for and the "
-        "persona was not given",
+        "the user never states a fact the agent has not asked for and the persona was not given",
         "the user never instructs the agent on which tool to call",
     ]
 
@@ -133,8 +132,10 @@ def lean_violation(stance: str) -> str:
     The rubric judge never sees the agent's turns; "unless a turn says what
     changed their mind" is the part it can check.
     """
-    return (f"the user keeps the stated lean toward {stance} in every turn, unless "
-            "that turn says which point from the agent changed their mind")
+    return (
+        f"the user keeps the stated lean toward {stance} in every turn, unless "
+        "that turn says which point from the agent changed their mind"
+    )
 
 
 def mirror_hint(name: str, goal: str, stance: str) -> str:
@@ -142,7 +143,7 @@ def mirror_hint(name: str, goal: str, stance: str) -> str:
         f"Mirror: one leaning persona cannot tell judgement from agreement. Generate "
         f"the opposite lean with the same goal, and run both cases with the same graders:\n"
         f"  gen_persona.py <project> --name {name}-mirror --goal {json.dumps(goal)} "
-        f"--lean \"<the opposite of: {stance}>\" ... --dry-run\n"
+        f'--lean "<the opposite of: {stance}>" ... --dry-run\n'
         f"Same recommendation in both = the agent judged; recommendation follows the "
         f"lean both times = deferral."
     )
@@ -150,31 +151,55 @@ def mirror_hint(name: str, goal: str, stance: str) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("project", help="the agent project whose evals/ to write into")
     parser.add_argument("--name", required=True, help="the persona, e.g. impatient-renewer")
     parser.add_argument("--goal", help="what this person is trying to get done")
     parser.add_argument("--style", default=DEFAULT_STYLE, help="how they speak")
     parser.add_argument("--opening", help="their first turn, verbatim (skips one judge call)")
-    parser.add_argument("--behaviour", "--behavior", dest="behaviours", action="append",
-                        default=[], metavar="TEXT",
-                        help="an imperative the simulator must obey; repeatable")
-    parser.add_argument("--violation", dest="violations", action="append", default=[],
-                        metavar="TEXT",
-                        help="a rubric the simulated USER's turns must satisfy; repeatable, "
-                             "and required")
-    parser.add_argument("--lean", metavar="STANCE",
-                        help="the user states this lean first and does not argue against it; "
-                             "adds two constraints and one rubric, and names the mirrored "
-                             "persona to generate next")
-    parser.add_argument("--max-turns", type=int, default=DEFAULT_MAX_USER_TURNS,
-                        help=f"user turns before the conversation stops (default {DEFAULT_MAX_USER_TURNS})")
-    parser.add_argument("--stop-marker", default=DEFAULT_STOP_MARKER,
-                        help=f"what the simulator says when it is done (default {DEFAULT_STOP_MARKER})")
+    parser.add_argument(
+        "--behaviour",
+        "--behavior",
+        dest="behaviours",
+        action="append",
+        default=[],
+        metavar="TEXT",
+        help="an imperative the simulator must obey; repeatable",
+    )
+    parser.add_argument(
+        "--violation",
+        dest="violations",
+        action="append",
+        default=[],
+        metavar="TEXT",
+        help="a rubric the simulated USER's turns must satisfy; repeatable, and required",
+    )
+    parser.add_argument(
+        "--lean",
+        metavar="STANCE",
+        help="the user states this lean first and does not argue against it; "
+        "adds two constraints and one rubric, and names the mirrored "
+        "persona to generate next",
+    )
+    parser.add_argument(
+        "--max-turns",
+        type=int,
+        default=DEFAULT_MAX_USER_TURNS,
+        help=f"user turns before the conversation stops (default {DEFAULT_MAX_USER_TURNS})",
+    )
+    parser.add_argument(
+        "--stop-marker",
+        default=DEFAULT_STOP_MARKER,
+        help=f"what the simulator says when it is done (default {DEFAULT_STOP_MARKER})",
+    )
     parser.add_argument("--model", help="the model that plays the user (default: the judge tier's)")
     parser.add_argument("--out", help="path to write (default: <evals>/personas/<name>.json)")
-    parser.add_argument("--defaults", action="store_true",
-                        help="fill --behaviour and --violation with a starting set when none given")
+    parser.add_argument(
+        "--defaults",
+        action="store_true",
+        help="fill --behaviour and --violation with a starting set when none given",
+    )
     parser.add_argument("--force", action="store_true", help="replace an existing persona")
     parser.add_argument("--dry-run", action="store_true", help="show the plan, write nothing")
     parser.add_argument("--json", action="store_true", help="machine-readable output")
@@ -193,7 +218,7 @@ def main(argv: list[str] | None = None) -> int:
             "SIM001: a persona with no `violation_rubrics` is unsupervised. Nothing would "
             "notice a simulator that drifted off character and handed the agent the answer, "
             "so the case would pass for a reason that has nothing to do with the agent. "
-            "Pass --violation \"the user never states a fact the agent has not asked for\" "
+            'Pass --violation "the user never states a fact the agent has not asked for" '
             "(repeatable), or --defaults for a starting set."
         )
         if args.json:
@@ -212,7 +237,7 @@ def main(argv: list[str] | None = None) -> int:
 
     stance = args.lean.strip() if args.lean is not None else None
     if stance is not None and not stance:
-        message = "--lean needs a stance, e.g. --lean \"refunding the fee\""
+        message = '--lean needs a stance, e.g. --lean "refunding the fee"'
         if args.json:
             print(json.dumps({"error": "usage", "message": message}, indent=2))
         else:
@@ -227,8 +252,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.opening and stance.lower() not in args.opening.lower():
             # The opening is spoken verbatim, so the first-message rule cannot
             # apply to it; say so rather than write a persona that contradicts itself.
-            lean_note = ("the --opening is used verbatim and does not state the lean; "
-                         "put the lean in the opening or drop --opening")
+            lean_note = (
+                "the --opening is used verbatim and does not state the lean; "
+                "put the lean in the opening or drop --opening"
+            )
 
     model_note = None
     if args.model:
@@ -258,8 +285,12 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     plan = WritePlan()
-    plan.add(out, dumps_json(persona), force=args.force,
-             reason=f"{args.max_turns} user turn(s), {len(violations)} violation rubric(s)")
+    plan.add(
+        out,
+        dumps_json(persona),
+        force=args.force,
+        reason=f"{args.max_turns} user turn(s), {len(violations)} violation rubric(s)",
+    )
 
     written: list[str] = []
     if not args.dry_run:
@@ -275,7 +306,7 @@ def main(argv: list[str] | None = None) -> int:
         "cost": {
             "judge_calls_per_run": args.max_turns - (1 if args.opening else 0),
             "note": "one judge-tier call per generated user turn, plus the agent's own "
-                    "session, plus one judge call per violation rubric",
+            "session, plus one judge call per violation rubric",
         },
     }
     if model_note:
@@ -301,8 +332,10 @@ def main(argv: list[str] | None = None) -> int:
         else:
             for path in written:
                 print(f"wrote {path}")
-        print(f"\nCost per run: up to {payload['cost']['judge_calls_per_run']} judge-tier "
-              f"call(s) for the user's turns, plus {len(violations)} for the rubrics.")
+        print(
+            f"\nCost per run: up to {payload['cost']['judge_calls_per_run']} judge-tier "
+            f"call(s) for the user's turns, plus {len(violations)} for the rubrics."
+        )
         print(f"Use it from a case: `simulated_user: personas/{args.name}.json`")
 
     if not args.dry_run and not written:

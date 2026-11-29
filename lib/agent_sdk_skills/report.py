@@ -19,8 +19,9 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
-from typing import Any, Iterable, Literal
+from typing import Any, Literal
 
 SCHEMA = "agent-sdk-skills.gap-report/1"
 
@@ -73,7 +74,7 @@ class Finding:
                 if full == base:
                     path = ""
                 elif full.startswith(base.rstrip(os.sep) + os.sep):
-                    path = full[len(base.rstrip(os.sep)) + 1:]
+                    path = full[len(base.rstrip(os.sep)) + 1 :]
             except (OSError, ValueError):
                 pass
         where = f"{path} {self.locator}".strip() if self.locator else path
@@ -143,8 +144,14 @@ class GapReport:
         source: str | None = None,
     ) -> Finding:
         finding = Finding(
-            id=id, severity=severity, area=area, message=message,
-            path=path, locator=locator, fix=fix, source=source,
+            id=id,
+            severity=severity,
+            area=area,
+            message=message,
+            path=path,
+            locator=locator,
+            fix=fix,
+            source=source,
         )
         self.findings.append(finding)
         return finding

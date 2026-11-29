@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import pytest
 from agent_sdk_skills import (
-    HOOK_EVENTS_WITHOUT_SPECIFIC_OUTPUT, PYTHON_HOOK_EVENTS, SUBAGENT_TOOL_NAMES, SYNTHETIC_TOOLS,
+    HOOK_EVENTS_WITHOUT_SPECIFIC_OUTPUT,
+    PYTHON_HOOK_EVENTS,
+    SUBAGENT_TOOL_NAMES,
+    SYNTHETIC_TOOLS,
 )
 from agent_sdk_skills.graders import (
     BUDGET_USAGE_KEYS,
@@ -32,11 +35,22 @@ def ids(findings):
 
 # -- the catalog itself ----------------------------------------------------
 
+
 def test_the_catalog_has_the_twelve_types_the_contract_names():
     assert len(GRADER_CATALOG) == 12
     assert set(GRADER_CATALOG) == {
-        "llm", "regex", "tool_used", "tool_order", "file_exists", "trajectory",
-        "structured_output", "budget", "hook_event", "final_text", "no_tool", "terminal",
+        "llm",
+        "regex",
+        "tool_used",
+        "tool_order",
+        "file_exists",
+        "trajectory",
+        "structured_output",
+        "budget",
+        "hook_event",
+        "final_text",
+        "no_tool",
+        "terminal",
     }
 
 
@@ -86,8 +100,13 @@ def test_the_catalog_renders_as_a_markdown_table():
 
 def test_the_measured_semantics_are_available_as_data():
     notes = {note["id"] for note in SEMANTICS_NOTES}
-    assert {"synthetic-tools", "subagent-alias", "budget-turns", "usage-keys",
-            "session-import"} <= notes
+    assert {
+        "synthetic-tools",
+        "subagent-alias",
+        "budget-turns",
+        "usage-keys",
+        "session-import",
+    } <= notes
     for note in SEMANTICS_NOTES:
         assert note["rule"] and note["why"] and note["source"]
     assert any("StructuredOutput" in line for line in semantics_lines())
@@ -101,6 +120,7 @@ def test_budget_ceilings_map_to_the_measured_usage_keys():
 
 
 # -- tool name semantics --------------------------------------------------
+
 
 def test_task_and_agent_are_the_same_tool_under_two_names():
     assert normalize_tool_name("Agent") == normalize_tool_name("Task")
@@ -124,12 +144,18 @@ def test_a_grader_that_names_a_synthetic_tool_is_asking_about_it_on_purpose():
 
 
 def test_every_tool_name_a_grader_mentions_is_collected_in_reading_order():
-    meta = {"tool": "a", "before": "b", "after": "c", "tools": ["d", "a"],
-            "expected": [{"tool": "e"}, "f"]}
+    meta = {
+        "tool": "a",
+        "before": "b",
+        "after": "c",
+        "tools": ["d", "a"],
+        "expected": [{"tool": "e"}, "f"],
+    }
     assert grader_tool_names(meta) == ["a", "b", "c", "d", "e", "f"]
 
 
 # -- EVC010: the type ------------------------------------------------------
+
 
 def test_an_unknown_grader_type_is_an_error_and_stops_further_checks():
     findings = validate_grader({"type": "vibe_check", "threshold": 0.8}, "")
@@ -146,16 +172,20 @@ def test_a_missing_grader_type_reports_the_same_id():
 
 # -- EVC011: required fields ----------------------------------------------
 
-@pytest.mark.parametrize("meta,missing", [
-    ({"type": "regex"}, "pattern"),
-    ({"type": "tool_used"}, "tool"),
-    ({"type": "tool_order", "before": "a"}, "after"),
-    ({"type": "file_exists"}, "path"),
-    ({"type": "trajectory"}, "expected"),
-    ({"type": "final_text"}, "reference"),
-    ({"type": "no_tool"}, "tools"),
-    ({"type": "hook_event"}, "event"),
-])
+
+@pytest.mark.parametrize(
+    "meta,missing",
+    [
+        ({"type": "regex"}, "pattern"),
+        ({"type": "tool_used"}, "tool"),
+        ({"type": "tool_order", "before": "a"}, "after"),
+        ({"type": "file_exists"}, "path"),
+        ({"type": "trajectory"}, "expected"),
+        ({"type": "final_text"}, "reference"),
+        ({"type": "no_tool"}, "tools"),
+        ({"type": "hook_event"}, "event"),
+    ],
+)
 def test_a_missing_required_field_is_an_error_naming_the_field(meta, missing):
     findings = validate_grader(meta, "")
     assert "EVC011" in ids(findings)
@@ -163,10 +193,12 @@ def test_a_missing_required_field_is_an_error_naming_the_field(meta, missing):
 
 
 def test_a_one_of_group_is_satisfied_by_any_member():
-    assert "EVC011" not in ids(validate_grader({"type": "structured_output",
-                                                "schema": {"type": "object"}}, ""))
-    assert "EVC011" not in ids(validate_grader({"type": "structured_output",
-                                                "schema_file": "out.json"}, ""))
+    assert "EVC011" not in ids(
+        validate_grader({"type": "structured_output", "schema": {"type": "object"}}, "")
+    )
+    assert "EVC011" not in ids(
+        validate_grader({"type": "structured_output", "schema_file": "out.json"}, "")
+    )
     findings = validate_grader({"type": "structured_output"}, "")
     assert "EVC011" in ids(findings)
     assert "schema, schema_file" in " ".join(f.message for f in findings)
@@ -197,6 +229,7 @@ def test_a_body_that_is_only_a_prose_note_has_no_criterion():
 
 # -- EVC012: targets and enums --------------------------------------------
 
+
 def test_a_target_the_type_cannot_read_is_an_error():
     findings = validate_grader({"type": "budget", "max_turns": 2, "target": "last_message"}, "")
     assert "EVC012" in ids(findings)
@@ -204,33 +237,40 @@ def test_a_target_the_type_cannot_read_is_an_error():
 
 
 def test_a_valid_target_passes():
-    assert "EVC012" not in ids(validate_grader(
-        {"type": "regex", "pattern": "x", "target": "mock_calls"}, ""))
+    assert "EVC012" not in ids(
+        validate_grader({"type": "regex", "pattern": "x", "target": "mock_calls"}, "")
+    )
 
 
 def test_only_an_llm_grader_may_take_a_file_target():
-    ok = validate_grader({"type": "llm", "target": {"source": "file", "path": "out.md"}},
-                         "PASS if x. FAIL if y.")
+    ok = validate_grader(
+        {"type": "llm", "target": {"source": "file", "path": "out.md"}}, "PASS if x. FAIL if y."
+    )
     assert "EVC012" not in ids(ok)
-    bad = validate_grader({"type": "regex", "pattern": "x",
-                           "target": {"source": "file", "path": "out.md"}}, "")
+    bad = validate_grader(
+        {"type": "regex", "pattern": "x", "target": {"source": "file", "path": "out.md"}}, ""
+    )
     assert "EVC012" in ids(bad)
 
 
-@pytest.mark.parametrize("meta", [
-    {"type": "regex", "pattern": "x", "match": "maybe"},
-    {"type": "trajectory", "expected": [{"tool": "a"}], "match": "LOOSE"},
-    {"type": "trajectory", "expected": [{"tool": "a"}], "args_match": "fuzzy"},
-    {"type": "final_text", "reference": "x", "mode": "bleu"},
-    {"type": "hook_event", "event": "PreToolUse", "decision": "maybe"},
-])
+@pytest.mark.parametrize(
+    "meta",
+    [
+        {"type": "regex", "pattern": "x", "match": "maybe"},
+        {"type": "trajectory", "expected": [{"tool": "a"}], "match": "LOOSE"},
+        {"type": "trajectory", "expected": [{"tool": "a"}], "args_match": "fuzzy"},
+        {"type": "final_text", "reference": "x", "mode": "bleu"},
+        {"type": "hook_event", "event": "PreToolUse", "decision": "maybe"},
+    ],
+)
 def test_an_enum_value_the_runner_does_not_implement_is_an_error(meta):
     assert "EVC012" in ids(validate_grader(meta, ""))
 
 
 def test_regex_match_accepts_the_count_form():
-    assert "EVC012" not in ids(validate_grader(
-        {"type": "regex", "pattern": "x", "match": "count:3"}, ""))
+    assert "EVC012" not in ids(
+        validate_grader({"type": "regex", "pattern": "x", "match": "count:3"}, "")
+    )
 
 
 def test_a_pattern_that_does_not_compile_is_an_error():
@@ -258,8 +298,9 @@ def test_stop_and_subagent_stop_are_valid_hook_events_with_a_specific_output():
 
 
 def test_a_threshold_outside_zero_to_one_is_an_error():
-    assert "EVC012" in ids(validate_grader(
-        {"type": "trajectory", "expected": [{"tool": "a"}], "threshold": 1.5}, ""))
+    assert "EVC012" in ids(
+        validate_grader({"type": "trajectory", "expected": [{"tool": "a"}], "threshold": 1.5}, "")
+    )
 
 
 def test_min_and_max_must_be_non_negative_integers():
@@ -273,6 +314,7 @@ def test_an_expected_entry_without_a_tool_is_reported():
 
 
 # -- EVC002: unknown keys -------------------------------------------------
+
 
 def test_an_unknown_key_is_a_warning_with_a_suggestion():
     findings = validate_grader({"type": "regex", "pattern": "x", "paterns": "y"}, "")

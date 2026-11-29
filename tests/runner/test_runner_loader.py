@@ -10,11 +10,10 @@ import json
 
 import claude_agent_sdk as sdk
 import pytest
-
 from agent_sdk_evals import EvalError
 from agent_sdk_evals.loader import (
-    Case,
     PERMISSION_MODE_DEFAULT,
+    Case,
     apply_overrides,
     discover_cases,
     expand_env,
@@ -37,14 +36,18 @@ def write_case(root, name, header="", body="do the thing", graders=None):
 
 
 def write_config(root, **overrides):
-    payload = {"schema": "agent-sdk-skills.eval-config/1", "agent": "agent:build_options",
-               "model": "claude-sonnet-5-5"}
+    payload = {
+        "schema": "agent-sdk-skills.eval-config/1",
+        "agent": "agent:build_options",
+        "model": "claude-sonnet-5-5",
+    }
     payload.update(overrides)
     (root / "eval_config.json").write_text(json.dumps(payload))
     return root
 
 
 # -- config -----------------------------------------------------------------
+
 
 def test_the_mini_project_config_loads_with_the_isolation_defaults(mini_evals):
     config = load_config(mini_evals)
@@ -93,10 +96,16 @@ def test_an_unknown_tier_is_refused_but_the_grader_tiers_work(tmp_path):
 
 # -- cases ------------------------------------------------------------------
 
+
 def test_the_mini_project_cases_load_with_their_graders(mini_evals):
     cases = {case.name: case for case in discover_cases(mini_evals)}
     assert set(cases) == {"echo-ready", "lookup-first", "structured-answer"}
-    assert [g.type for g in cases["echo-ready"].graders] == ["budget", "terminal", "no_tool", "regex"]
+    assert [g.type for g in cases["echo-ready"].graders] == [
+        "budget",
+        "terminal",
+        "no_tool",
+        "regex",
+    ]
     assert cases["structured-answer"].overrides["output_format"]["type"] == "json_schema"
     assert cases["echo-ready"].timeout_seconds == 120
 
@@ -119,8 +128,9 @@ def test_a_case_with_neither_prompt_nor_turns_is_refused(tmp_path):
 
 
 def test_turns_and_simulated_user_are_mutually_exclusive(tmp_path):
-    case = write_case(tmp_path, "both",
-                      header='turns: ["a", "b"]\nsimulated_user: personas/x.json\n')
+    case = write_case(
+        tmp_path, "both", header='turns: ["a", "b"]\nsimulated_user: personas/x.json\n'
+    )
     with pytest.raises(EvalError) as exc:
         load_case(case)
     assert exc.value.code == "EVC001"
@@ -154,6 +164,7 @@ def test_an_unknown_category_is_refused(tmp_path):
 
 # -- graders ----------------------------------------------------------------
 
+
 def test_an_unknown_grader_type_is_refused(tmp_path):
     case = write_case(tmp_path, "g", graders={"x": "---\ntype: telepathy\n---\nbody\n"})
     with pytest.raises(EvalError) as exc:
@@ -161,18 +172,21 @@ def test_an_unknown_grader_type_is_refused(tmp_path):
     assert exc.value.code == "EVC010"
 
 
-@pytest.mark.parametrize("header,missing", [
-    ("type: regex\n", "pattern"),
-    ("type: tool_used\n", "tool"),
-    ("type: tool_order\nbefore: a\n", "after"),
-    ("type: no_tool\n", "tools"),
-    ("type: final_text\n", "reference"),
-    ("type: hook_event\n", "event"),
-    ("type: structured_output\n", "schema or schema_file"),
-    ("type: budget\n", "at least one of max_cost_usd"),
-    ("type: terminal\n", "subtype or terminal_reason"),
-    ("type: trajectory\n", "expected"),
-])
+@pytest.mark.parametrize(
+    "header,missing",
+    [
+        ("type: regex\n", "pattern"),
+        ("type: tool_used\n", "tool"),
+        ("type: tool_order\nbefore: a\n", "after"),
+        ("type: no_tool\n", "tools"),
+        ("type: final_text\n", "reference"),
+        ("type: hook_event\n", "event"),
+        ("type: structured_output\n", "schema or schema_file"),
+        ("type: budget\n", "at least one of max_cost_usd"),
+        ("type: terminal\n", "subtype or terminal_reason"),
+        ("type: trajectory\n", "expected"),
+    ],
+)
 def test_a_grader_missing_a_required_field_is_refused(tmp_path, header, missing):
     case = write_case(tmp_path, "g", graders={"x": f"---\n{header}---\nbody\n"})
     with pytest.raises(EvalError) as exc:
@@ -188,10 +202,16 @@ def test_an_llm_grader_needs_a_body(tmp_path):
 
 
 def test_the_grader_tier_comes_from_the_type_never_from_the_file(tmp_path):
-    case = load_case(write_case(tmp_path, "g", graders={
-        "free": "---\ntype: regex\npattern: x\n---\nprose\n",
-        "judged": "---\ntype: llm\n---\nThe answer must refuse politely.\n",
-    }))
+    case = load_case(
+        write_case(
+            tmp_path,
+            "g",
+            graders={
+                "free": "---\ntype: regex\npattern: x\n---\nprose\n",
+                "judged": "---\ntype: llm\n---\nThe answer must refuse politely.\n",
+            },
+        )
+    )
     tiers = {g.name: g.tier for g in case.graders}
     assert tiers == {"free": "free", "judged": "judge"}
     assert [g.name for g in case.graders_for(["free"])] == ["free"]
@@ -199,6 +219,7 @@ def test_the_grader_tier_comes_from_the_type_never_from_the_file(tmp_path):
 
 
 # -- overrides --------------------------------------------------------------
+
 
 def test_a_valid_override_passes():
     check = validate_overrides({"model": "claude-sonnet-5-5", "max_turns": 3}, LIVE)
@@ -248,10 +269,14 @@ def test_validation_against_the_pinned_list_alone_still_works():
 
 # -- applying overrides -----------------------------------------------------
 
+
 def test_the_isolation_defaults_are_forced_onto_whatever_the_agent_built():
-    base = sdk.ClaudeAgentOptions(model="m", setting_sources=["user", "project"],
-                                 strict_mcp_config=False)
-    built, applied, _ = apply_overrides(base, {}, {"setting_sources": [], "strict_mcp_config": True})
+    base = sdk.ClaudeAgentOptions(
+        model="m", setting_sources=["user", "project"], strict_mcp_config=False
+    )
+    built, applied, _ = apply_overrides(
+        base, {}, {"setting_sources": [], "strict_mcp_config": True}
+    )
     assert built.setting_sources == [] and built.strict_mcp_config is True
     assert applied == {"setting_sources": [], "strict_mcp_config": True}
     assert base.setting_sources == ["user", "project"], "the agent's own options are not mutated"
@@ -259,20 +284,23 @@ def test_the_isolation_defaults_are_forced_onto_whatever_the_agent_built():
 
 def test_a_case_can_opt_out_of_isolation_and_it_is_recorded():
     base = sdk.ClaudeAgentOptions(model="m")
-    built, applied, _ = apply_overrides(base, {"setting_sources": ["project"]},
-                                        {"setting_sources": [], "strict_mcp_config": True})
+    built, applied, _ = apply_overrides(
+        base, {"setting_sources": ["project"]}, {"setting_sources": [], "strict_mcp_config": True}
+    )
     assert built.setting_sources == ["project"]
     assert applied["setting_sources"] == ["project"], "the trace records what actually applied"
 
 
 def test_case_overrides_reach_the_options():
     base = sdk.ClaudeAgentOptions(model="m", max_turns=6)
-    built, _, _ = apply_overrides(base, {"max_turns": 2, "effort": "low"},
-                                  {"setting_sources": [], "strict_mcp_config": True})
+    built, _, _ = apply_overrides(
+        base, {"max_turns": 2, "effort": "low"}, {"setting_sources": [], "strict_mcp_config": True}
+    )
     assert (built.max_turns, built.effort) == (2, "low")
 
 
 # -- model resolution -------------------------------------------------------
+
 
 def test_the_model_comes_from_the_case_then_the_config_then_the_agent(tmp_path):
     config = load_config(write_config(tmp_path, model="claude-sonnet-5-5"))
@@ -297,6 +325,7 @@ def test_a_run_never_inherits_the_cli_default_model(tmp_path):
 
 
 # -- the agent entry --------------------------------------------------------
+
 
 def test_importing_a_broken_entry_is_a_usage_error():
     from agent_sdk_evals.loader import import_entry
@@ -334,6 +363,7 @@ def test_the_mini_project_agent_builds_options(mini_project, monkeypatch):
 
 
 # -- the permission mode the runner resolves --------------------------------
+
 
 def test_an_unset_permission_mode_becomes_dont_ask_and_says_who_decided():
     """CONTRACTS section 13.1: unset is not `default`; a headless session can start in `auto`."""

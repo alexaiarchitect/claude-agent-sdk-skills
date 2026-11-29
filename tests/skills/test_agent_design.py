@@ -14,7 +14,6 @@ import re
 from pathlib import Path
 
 import pytest
-
 from agent_sdk_skills.report import EXIT_FINDINGS, EXIT_OK, EXIT_USAGE
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[2]
@@ -22,8 +21,9 @@ SKILL = PLUGIN_ROOT / "skills" / "agent-design"
 CHECK = "skills/agent-design/scripts/design_check.py"
 BRIEF = "skills/agent-design/scripts/design_brief.py"
 ALL_IDS = {f"DSG00{n}" for n in range(1, 9)}
-AGENT_FIXTURES = sorted(p.name for p in (PLUGIN_ROOT / "tests" / "fixtures" / "agents").iterdir()
-                        if p.is_dir())
+AGENT_FIXTURES = sorted(
+    p.name for p in (PLUGIN_ROOT / "tests" / "fixtures" / "agents").iterdir() if p.is_dir()
+)
 
 #: The fourteen articles of the 2026-10-29 sync, by canonical URL.
 CANONICAL_ARTICLES = (
@@ -62,6 +62,7 @@ def brief(run_script, agent_dir):
 
 # -- design_check.py --------------------------------------------------------
 
+
 def test_the_tool_design_fixture_trips_every_rule(check):
     result = check("tool_design", "--json")
     assert result.returncode == EXIT_FINDINGS, result.stderr
@@ -69,16 +70,19 @@ def test_the_tool_design_fixture_trips_every_rule(check):
     assert found == ALL_IDS, f"missing {sorted(ALL_IDS - found)}, extra {sorted(found - ALL_IDS)}"
 
 
-@pytest.mark.parametrize("fid,needle", [
-    ("DSG001", "`lookup`"),
-    ("DSG002", "`lookup`"),
-    ("DSG003", "`list_books`"),
-    ("DSG004", "`catalog`"),
-    ("DSG005", "`find_book`"),
-    ("DSG006", "32 tool definitions"),
-    ("DSG007", "`catalog-search`"),
-    ("DSG008", "max_turns"),
-])
+@pytest.mark.parametrize(
+    "fid,needle",
+    [
+        ("DSG001", "`lookup`"),
+        ("DSG002", "`lookup`"),
+        ("DSG003", "`list_books`"),
+        ("DSG004", "`catalog`"),
+        ("DSG005", "`find_book`"),
+        ("DSG006", "32 tool definitions"),
+        ("DSG007", "`catalog-search`"),
+        ("DSG008", "max_turns"),
+    ],
+)
 def test_each_finding_names_what_triggered_it(check, fid, needle):
     findings = [f for f in check("tool_design", "--json").json()["findings"] if f["id"] == fid]
     assert findings and any(needle in f["message"] for f in findings)
@@ -133,8 +137,10 @@ def test_the_markdown_report_prints_every_source(check):
 
 def test_a_file_that_does_not_parse_is_a_usage_error(run_script, tmp_path):
     broken = tmp_path / "agent.py"
-    broken.write_text("from claude_agent_sdk import ClaudeAgentOptions\n"
-                      "def build_options(:\n    return ClaudeAgentOptions()\n")
+    broken.write_text(
+        "from claude_agent_sdk import ClaudeAgentOptions\n"
+        "def build_options(:\n    return ClaudeAgentOptions()\n"
+    )
     for script in (CHECK, BRIEF):
         result = run_script(script, str(broken))
         assert result.returncode == EXIT_USAGE
@@ -158,11 +164,16 @@ def test_both_scripts_run_on_every_fixture(run_script, agent_dir, fixture):
 
 # -- design_brief.py --------------------------------------------------------
 
+
 def test_the_brief_has_its_four_sections_and_a_sources_line(brief):
     result = brief("tool_design")
     assert result.returncode == EXIT_OK
-    for heading in ("## 1. Tool inventory", "## 2. Subagents: keep or fold",
-                    "## 3. Verification ladder", "## 4. Long-running checklist"):
+    for heading in (
+        "## 1. Tool inventory",
+        "## 2. Subagents: keep or fold",
+        "## 3. Verification ladder",
+        "## 4. Long-running checklist",
+    ):
         assert heading in result.stdout
     assert "### `catalog-search`" in result.stdout
     assert "Fold procedure:" in result.stdout
@@ -171,10 +182,24 @@ def test_the_brief_has_its_four_sections_and_a_sources_line(brief):
 
 def test_the_brief_json_carries_the_same_structure(brief):
     data = brief("tool_design", "--json").json()
-    assert {"path", "tools", "subagents", "no_subagents", "fold_procedure",
-            "verification_ladder", "long_running", "sources", "findings"} <= set(data)
+    assert {
+        "path",
+        "tools",
+        "subagents",
+        "no_subagents",
+        "fold_procedure",
+        "verification_ladder",
+        "long_running",
+        "sources",
+        "findings",
+    } <= set(data)
     assert [t["name"] for t in data["tools"]] == [
-        "list_books", "lookup", "find_book", "search_books", "place_hold"]
+        "list_books",
+        "lookup",
+        "find_book",
+        "search_books",
+        "place_hold",
+    ]
     lookup = next(t for t in data["tools"] if t["name"] == "lookup")
     assert {"DSG001", "DSG002", "DSG005"} <= set(lookup["findings"])
     assert data["subagents"][0]["name"] == "catalog-search"
@@ -209,12 +234,18 @@ def test_neither_script_writes(run_script, tmp_agent):
 
 # -- the skill's own files ---------------------------------------------------
 
+
 def test_the_skill_body_fits_and_routes_away_what_it_does_not_do():
     text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
     assert len(text.splitlines()) <= 200
     assert "name: agent-design" in text
-    for other in ("/agent-sdk:agent-harness", "/agent-sdk:agent-review", "/agent-sdk:agent-debug",
-                  "/agent-sdk:agent-deploy", "/agent-sdk-dev:new-sdk-app"):
+    for other in (
+        "/agent-sdk:agent-harness",
+        "/agent-sdk:agent-review",
+        "/agent-sdk:agent-debug",
+        "/agent-sdk:agent-deploy",
+        "/agent-sdk-dev:new-sdk-app",
+    ):
         assert other in text
     assert "## Completion checklist" in text
 
@@ -225,22 +256,29 @@ REFERENCES = sorted((SKILL / "references").glob("*.md"))
 def test_there_are_six_references():
     # Five from 0.2.0; `memory-design.md` joined on 2026-11-08 (article 30).
     assert [p.name for p in REFERENCES] == [
-        "agent-loop.md", "context-engineering.md", "long-running-harness.md",
-        "memory-design.md", "subagent-decisions.md", "tool-design.md"]
+        "agent-loop.md",
+        "context-engineering.md",
+        "long-running-harness.md",
+        "memory-design.md",
+        "subagent-decisions.md",
+        "tool-design.md",
+    ]
 
 
 @pytest.mark.parametrize("reference", REFERENCES, ids=lambda p: p.name)
 def test_each_reference_is_sized_and_ends_in_a_dated_footer(reference):
     text = reference.read_text(encoding="utf-8")
     assert 25 <= len(text.splitlines()) <= 250
-    footer = text[text.rindex("Sources:"):]
+    footer = text[text.rindex("Sources:") :]
     assert footer.rstrip().endswith((".", ")", "`"))
     assert "anthropic.com/engineering/" not in text
     urls = list(re.finditer(r"https://\S+", footer))
-    for match, following in zip(urls, [*urls[1:], None]):
+    for match, following in zip(urls, [*urls[1:], None], strict=True):
         # Articles and docs pages alike: "(..., YYYY-MM-DD, ...)" before the next URL.
-        segment = footer[match.end():following.start() if following else len(footer)]
-        assert re.match(r"\s*\(.*?\d{4}-\d{2}-\d{2}", segment, re.DOTALL), f"undated: {match.group(0)}"
+        segment = footer[match.end() : following.start() if following else len(footer)]
+        assert re.match(r"\s*\(.*?\d{4}-\d{2}-\d{2}", segment, re.DOTALL), (
+            f"undated: {match.group(0)}"
+        )
     assert "code.claude.com/docs/en/" in footer
     assert any(url in footer for url in CANONICAL_ARTICLES)
     # "Written 2026-10-29" for the first five, "Written 2026-11-08" for memory-design.md.

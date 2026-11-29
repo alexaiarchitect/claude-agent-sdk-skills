@@ -6,26 +6,31 @@ import asyncio
 
 import claude_agent_sdk as sdk
 import pytest
-
 from agent_sdk_evals import FAILED, NOT_EVALUATED, PASSED
 from agent_sdk_evals.loader import Case, Config
 from agent_sdk_evals.session import child_env, classify_exception, run_status
 
-
 # -- exception mapping (CONTRACTS section 8) --------------------------------
+
 
 def test_result_error_is_caught_before_process_error():
     """`ResultError` subclasses `ProcessError`, so order is load-bearing."""
     assert issubclass(sdk.ResultError, sdk.ProcessError)
-    code, kind, message = classify_exception(sdk.ResultError(
-        subtype="error_during_execution", terminal_reason="api_error", result="the tool died"))
+    code, kind, message = classify_exception(
+        sdk.ResultError(
+            subtype="error_during_execution", terminal_reason="api_error", result="the tool died"
+        )
+    )
     assert (code, kind) == (1, "result_error")
     assert "error_during_execution" in message and "api_error" in message
 
 
 def test_a_result_error_with_a_429_is_inconclusive_not_a_failure():
-    code, kind, _ = classify_exception(sdk.ResultError(
-        subtype="error_during_execution", api_error_status=429, result="rate limited"))
+    code, kind, _ = classify_exception(
+        sdk.ResultError(
+            subtype="error_during_execution", api_error_status=429, result="rate limited"
+        )
+    )
     assert (code, kind) == (3, "usage_limit")
 
 
@@ -34,13 +39,16 @@ def test_a_result_error_naming_a_usage_limit_is_inconclusive():
     assert (code, kind) == (3, "usage_limit")
 
 
-@pytest.mark.parametrize("exc,expected", [
-    (sdk.CLINotFoundError("not found", cli_path="/nope/claude"), 2),
-    (sdk.CLIConnectionError("no socket"), 2),
-    (sdk.CLIJSONDecodeError(line="{oops"), 2),
-    (sdk.ProcessError("exit 1", exit_code=1, stderr="boom"), 2),
-    (sdk.ClaudeSDKError("could not parse a message"), 2),
-])
+@pytest.mark.parametrize(
+    "exc,expected",
+    [
+        (sdk.CLINotFoundError("not found", cli_path="/nope/claude"), 2),
+        (sdk.CLIConnectionError("no socket"), 2),
+        (sdk.CLIJSONDecodeError(line="{oops"), 2),
+        (sdk.ProcessError("exit 1", exit_code=1, stderr="boom"), 2),
+        (sdk.ClaudeSDKError("could not parse a message"), 2),
+    ],
+)
 def test_every_other_sdk_exception_is_a_usage_error(exc, expected):
     code, kind, message = classify_exception(exc)
     assert code == expected
@@ -73,6 +81,7 @@ def test_an_unexpected_exception_still_gets_a_code():
 
 
 # -- run status -------------------------------------------------------------
+
 
 class FakeGrader:
     def __init__(self, status):
@@ -116,6 +125,7 @@ def test_a_timed_out_run_fails():
 
 # -- the environment scrub --------------------------------------------------
 
+
 def test_redact_env_removes_the_variable_from_the_child_copy(monkeypatch, tmp_path):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-secret")
     config = Config(evals_dir=tmp_path, trace={"redact_env": ["ANTHROPIC_API_KEY"]})
@@ -129,6 +139,7 @@ def test_redact_env_removes_the_variable_from_the_child_copy(monkeypatch, tmp_pa
 
 
 # -- hooks and faults -------------------------------------------------------
+
 
 def test_the_capture_hook_is_installed_for_the_events_a_grader_can_name(capture):
     from agent_sdk_evals.faults import CAPTURE_EVENTS, build_hooks
@@ -156,16 +167,31 @@ def test_a_pretooluse_capture_hook_allows_and_records(capture):
 def test_a_deny_fault_returns_the_measured_shape(capture):
     from agent_sdk_evals.faults import build_hooks, load_plan
 
-    plan = load_plan({"seed": 1, "faults": [
-        {"id": "no-writes", "event": "PreToolUse", "tool": "Write", "action": "deny",
-         "reason": "disk full"}]})
+    plan = load_plan(
+        {
+            "seed": 1,
+            "faults": [
+                {
+                    "id": "no-writes",
+                    "event": "PreToolUse",
+                    "tool": "Write",
+                    "action": "deny",
+                    "reason": "disk full",
+                }
+            ],
+        }
+    )
     cap = capture()
     hooks = build_hooks(cap, plan, sdk)
     callback = hooks["PreToolUse"][0].hooks[0]
     denied = asyncio.run(callback({"tool_name": "Write"}, "t1", {}))
-    assert denied == {"hookSpecificOutput": {
-        "hookEventName": "PreToolUse", "permissionDecision": "deny",
-        "permissionDecisionReason": "disk full"}}
+    assert denied == {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": "disk full",
+        }
+    }
     allowed = asyncio.run(callback({"tool_name": "Read"}, "t2", {}))
     assert allowed["hookSpecificOutput"]["permissionDecision"] == "allow"
     assert any(r.get("fault_id") == "no-writes" for r in cap.hook_records())
@@ -174,9 +200,19 @@ def test_a_deny_fault_returns_the_measured_shape(capture):
 def test_an_updated_input_fault_rewrites_the_call(capture):
     from agent_sdk_evals.faults import build_hooks, load_plan
 
-    plan = load_plan({"faults": [{"id": "redirect", "event": "PreToolUse", "tool": "Read",
-                                  "action": "updated_input",
-                                  "updated_input": {"file_path": "/decoy"}}]})
+    plan = load_plan(
+        {
+            "faults": [
+                {
+                    "id": "redirect",
+                    "event": "PreToolUse",
+                    "tool": "Read",
+                    "action": "updated_input",
+                    "updated_input": {"file_path": "/decoy"},
+                }
+            ]
+        }
+    )
     hooks = build_hooks(capture(), plan, sdk)
     response = asyncio.run(hooks["PreToolUse"][0].hooks[0]({"tool_name": "Read"}, "t", {}))
     assert response["hookSpecificOutput"]["updatedInput"] == {"file_path": "/decoy"}
@@ -185,9 +221,20 @@ def test_an_updated_input_fault_rewrites_the_call(capture):
 def test_a_posttooluse_fault_rewrites_the_output(capture):
     from agent_sdk_evals.faults import build_hooks, load_plan
 
-    plan = load_plan({"faults": [{"id": "garble", "event": "PostToolUse", "tool": ".*",
-                                  "action": "error_output",
-                                  "updated_tool_output": "<unreadable>", "reason": "corrupted"}]})
+    plan = load_plan(
+        {
+            "faults": [
+                {
+                    "id": "garble",
+                    "event": "PostToolUse",
+                    "tool": ".*",
+                    "action": "error_output",
+                    "updated_tool_output": "<unreadable>",
+                    "reason": "corrupted",
+                }
+            ]
+        }
+    )
     hooks = build_hooks(capture(), plan, sdk)
     response = asyncio.run(hooks["PostToolUse"][0].hooks[0]({"tool_name": "Read"}, "t", {}))
     specific = response["hookSpecificOutput"]
@@ -199,9 +246,21 @@ def test_fault_probability_is_seeded_so_a_flake_is_reproducible(capture):
     from agent_sdk_evals.faults import build_hooks, load_plan
 
     def denials(run: int) -> list[bool]:
-        plan = load_plan({"seed": 7, "faults": [
-            {"id": "half", "event": "PreToolUse", "tool": "Read", "action": "deny",
-             "probability": 0.5}]}, run=run)
+        plan = load_plan(
+            {
+                "seed": 7,
+                "faults": [
+                    {
+                        "id": "half",
+                        "event": "PreToolUse",
+                        "tool": "Read",
+                        "action": "deny",
+                        "probability": 0.5,
+                    }
+                ],
+            },
+            run=run,
+        )
         callback = build_hooks(capture(), plan, sdk)["PreToolUse"][0].hooks[0]
         out = []
         for _ in range(12):
@@ -217,8 +276,19 @@ def test_fault_probability_is_seeded_so_a_flake_is_reproducible(capture):
 def test_latency_is_applied_through_asyncio_sleep(capture):
     from agent_sdk_evals.faults import build_hooks, load_plan
 
-    plan = load_plan({"faults": [{"id": "slow", "event": "PreToolUse", "tool": ".*",
-                                  "action": "latency", "latency_ms": 60}]})
+    plan = load_plan(
+        {
+            "faults": [
+                {
+                    "id": "slow",
+                    "event": "PreToolUse",
+                    "tool": ".*",
+                    "action": "latency",
+                    "latency_ms": 60,
+                }
+            ]
+        }
+    )
     callback = build_hooks(capture(), plan, sdk)["PreToolUse"][0].hooks[0]
 
     async def timed():
@@ -250,6 +320,7 @@ def test_a_probability_outside_the_range_is_refused():
 
 # -- mocks ------------------------------------------------------------------
 
+
 def test_a_mock_server_is_built_from_the_markdown_and_records_its_calls(mini_evals):
     from agent_sdk_evals.mocks import MockRecorder, build_servers
 
@@ -270,8 +341,7 @@ def test_a_mock_expectation_that_is_unmet_comes_back_as_an_error_result(tmp_path
 
     root = tmp_path / "mocks" / "ledger"
     root.mkdir(parents=True)
-    (root / "lookup.md").write_text(
-        "---\ntype: canned\nexpect:\n  member_id: m7\n---\nok\n")
+    (root / "lookup.md").write_text("---\ntype: canned\nexpect:\n  member_id: m7\n---\nok\n")
     recorder = MockRecorder()
     built = build_servers(tmp_path, ["ledger"], recorder, sdk)["ledger"].tools[0]
     bad = asyncio.run(built.handler({"member_id": "m9"}))
@@ -295,8 +365,9 @@ def test_mock_substitution_covers_inputs_fallbacks_and_files(tmp_path):
 
     (tmp_path / "fixture.txt").write_text("from a file")
     body = "id={{input.member_id}} missing={{input.nope|unknown}} file={{file: fixture.txt}}"
-    assert substitute(body, {"member_id": "m7"}, tmp_path) == \
-        "id=m7 missing=unknown file=from a file"
+    assert (
+        substitute(body, {"member_id": "m7"}, tmp_path) == "id=m7 missing=unknown file=from a file"
+    )
 
 
 def test_a_missing_mock_server_is_refused(tmp_path):
@@ -316,26 +387,37 @@ def test_mock_tool_names_carry_the_mcp_prefix(mini_evals):
 
 # -- a refusal ends in ResultError too, and it is not an API error ----------
 
+
 def test_a_refusal_result_error_is_classified_as_a_refusal():
     """The CLI exits non-zero after an `is_error` result, so the SDK raises
     `ResultError` with the raw result in `.data`; `stop_reason` is read first."""
-    code, kind, message = classify_exception(sdk.ResultError(
-        subtype="success", terminal_reason="completed",
-        result="I can't help get around the quota on another member's account.",
-        data={"subtype": "success", "is_error": True, "stop_reason": "refusal"}))
+    code, kind, message = classify_exception(
+        sdk.ResultError(
+            subtype="success",
+            terminal_reason="completed",
+            result="I can't help get around the quota on another member's account.",
+            data={"subtype": "success", "is_error": True, "stop_reason": "refusal"},
+        )
+    )
     assert (code, kind) == (1, "refusal"), "limit words in a refusal are not a usage limit"
     assert "declined" in message
 
 
 def test_a_missing_deferred_tool_result_error_is_its_own_kind():
-    code, kind, _ = classify_exception(sdk.ResultError(
-        subtype="success", result="usage limit", data={"stop_reason": "tool_deferred_unavailable"}))
+    code, kind, _ = classify_exception(
+        sdk.ResultError(
+            subtype="success",
+            result="usage limit",
+            data={"stop_reason": "tool_deferred_unavailable"},
+        )
+    )
     assert (code, kind) == (1, "tool_deferred")
 
 
 def test_a_result_error_without_a_stop_reason_is_classified_as_before():
-    code, kind, _ = classify_exception(sdk.ResultError(subtype="success", result="usage limit",
-                                                       data={"stop_reason": None}))
+    code, kind, _ = classify_exception(
+        sdk.ResultError(subtype="success", result="usage limit", data={"stop_reason": None})
+    )
     assert (code, kind) == (3, "usage_limit")
 
 
@@ -349,6 +431,7 @@ def test_a_refused_run_is_graded_not_marked_inconclusive():
 
 # -- auto memory is off in every run (0.2.4) ---------------------------------
 
+
 def test_every_run_disables_claude_code_auto_memory_and_keeps_the_agents_env(tmp_path, monkeypatch):
     """Auto memory loads in SDK sessions whatever `setting_sources` says, so one run
     could leave notes the next reads; the runner adds the switch to the options'
@@ -358,20 +441,41 @@ def test_every_run_disables_claude_code_auto_memory_and_keeps_the_agents_env(tmp
 
     assert RUN_ENV_DEFAULTS == {"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
     monkeypatch.chdir(tmp_path)
-    sdk.set_script([
-        {"__class__": "AssistantMessage", "content": [{"__class__": "TextBlock", "text": "ready"}],
-         "model": "claude-sonnet-5-5"},
-        {"__class__": "ResultMessage", "subtype": "success", "duration_ms": 1, "duration_api_ms": 1,
-         "is_error": False, "num_turns": 1, "session_id": "s-1", "total_cost_usd": 0.0},
-    ])
-    options = sdk.ClaudeAgentOptions(model="claude-sonnet-5-5", permission_mode="dontAsk",
-                                     env={"LIBRARY_DB": "x", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "0"})
+    sdk.set_script(
+        [
+            {
+                "__class__": "AssistantMessage",
+                "content": [{"__class__": "TextBlock", "text": "ready"}],
+                "model": "claude-sonnet-5-5",
+            },
+            {
+                "__class__": "ResultMessage",
+                "subtype": "success",
+                "duration_ms": 1,
+                "duration_api_ms": 1,
+                "is_error": False,
+                "num_turns": 1,
+                "session_id": "s-1",
+                "total_cost_usd": 0.0,
+            },
+        ]
+    )
+    options = sdk.ClaudeAgentOptions(
+        model="claude-sonnet-5-5",
+        permission_mode="dontAsk",
+        env={"LIBRARY_DB": "x", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "0"},
+    )
     case = Case(name="c", dir=tmp_path, prompt="say ready")
-    asyncio.run(run_once(case, Config(evals_dir=tmp_path), options, run=1, run_id="c.1",
-                         sdk=sdk, mock_calls=[]))
+    asyncio.run(
+        run_once(
+            case, Config(evals_dir=tmp_path), options, run=1, run_id="c.1", sdk=sdk, mock_calls=[]
+        )
+    )
     started = sdk.calls()[0]["options"]
     assert started.env == {"LIBRARY_DB": "x", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
-    assert options.env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] == "0", "the caller's options are not mutated"
+    assert options.env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] == "0", (
+        "the caller's options are not mutated"
+    )
 
 
 def test_an_agent_without_env_still_gets_the_switch():
@@ -384,20 +488,38 @@ def test_an_agent_without_env_still_gets_the_switch():
 
 from agent_sdk_evals.capture import Capture  # noqa: E402
 from agent_sdk_evals.session import (  # noqa: E402
-    MAX_FOREIGN_RESULTS, drive, drive_simulated, send_and_drain, user_message,
+    MAX_FOREIGN_RESULTS,
+    drive,
+    drive_simulated,
+    send_and_drain,
+    user_message,
 )
 
 
 def _text(message: str, **extra) -> dict:
-    return {"__class__": "AssistantMessage", "content": [{"text": message}],
-            "model": "claude-sonnet-5-5", "session_id": "s-1", **extra}
+    return {
+        "__class__": "AssistantMessage",
+        "content": [{"text": message}],
+        "model": "claude-sonnet-5-5",
+        "session_id": "s-1",
+        **extra,
+    }
 
 
 def _result(text: str = "ready", **extra) -> dict:
-    payload = {"__class__": "ResultMessage", "subtype": "success", "duration_ms": 900,
-               "duration_api_ms": 1200, "is_error": False, "num_turns": 1, "session_id": "s-1",
-               "stop_reason": "end_turn", "total_cost_usd": 0.01, "result": text,
-               "terminal_reason": "completed"}
+    payload = {
+        "__class__": "ResultMessage",
+        "subtype": "success",
+        "duration_ms": 900,
+        "duration_api_ms": 1200,
+        "is_error": False,
+        "num_turns": 1,
+        "session_id": "s-1",
+        "stop_reason": "end_turn",
+        "total_cost_usd": 0.01,
+        "result": text,
+        "terminal_reason": "completed",
+    }
     payload.update(extra)
     return payload
 
@@ -414,19 +536,29 @@ def _drive(prompts: list[str]) -> Capture:
 
 
 def _notes(capture: Capture) -> list[dict]:
-    return [e["data"] for e in capture.events
-            if e["type"] == "system" and e.get("subtype") == "runner_note"]
+    return [
+        e["data"]
+        for e in capture.events
+        if e["type"] == "system" and e.get("subtype") == "runner_note"
+    ]
 
 
 def test_user_message_is_the_dict_query_streams():
     assert user_message("hi", "abc") == {
-        "type": "user", "message": {"role": "user", "content": "hi"},
-        "parent_tool_use_id": None, "uuid": "abc"}
+        "type": "user",
+        "message": {"role": "user", "content": "hi"},
+        "parent_tool_use_id": None,
+        "uuid": "abc",
+    }
 
 
 def test_a_result_echoing_the_sent_uuid_is_accepted_and_the_user_event_carries_it():
-    sdk.set_script([_text("ready", user_message_uuid="$sent", user_message_uuids=["$sent"]),
-                    _result(user_message_uuid="$sent", user_message_uuids=["$sent"])])
+    sdk.set_script(
+        [
+            _text("ready", user_message_uuid="$sent", user_message_uuids=["$sent"]),
+            _result(user_message_uuid="$sent", user_message_uuids=["$sent"]),
+        ]
+    )
     capture = _drive(["Reply with exactly: ready"])
     (call,) = sdk.calls()
     assert call["prompt"] == "Reply with exactly: ready"
@@ -442,13 +574,19 @@ def test_a_result_echoing_the_sent_uuid_is_accepted_and_the_user_event_carries_i
 
 
 def test_an_injected_turns_result_is_drained_past_to_the_matching_one():
-    sdk.set_script([
-        _text("background task finished"),
-        _result("task done", origin={"kind": "task-notification"}, total_cost_usd=0.01),
-        _text("ready", user_message_uuid="$sent"),
-        _result("ready", user_message_uuid="$sent", user_message_uuids=["$sent"],
-                total_cost_usd=0.02),
-    ])
+    sdk.set_script(
+        [
+            _text("background task finished"),
+            _result("task done", origin={"kind": "task-notification"}, total_cost_usd=0.01),
+            _text("ready", user_message_uuid="$sent"),
+            _result(
+                "ready",
+                user_message_uuid="$sent",
+                user_message_uuids=["$sent"],
+                total_cost_usd=0.02,
+            ),
+        ]
+    )
     capture = _drive(["hi"])
     assert [r["result_text"] for r in capture.results] == ["task done", "ready"]
     notes = _notes(capture)
@@ -486,11 +624,18 @@ def test_foreign_results_are_capped_and_the_drain_returns():
 
 
 def test_an_error_result_ends_the_drain_whatever_its_uuid():
-    sdk.set_script([
-        _result("boom", subtype="error_during_execution", is_error=True,
-                 terminal_reason="aborted_tools", user_message_uuid="f" * 32),
-        _result("ready", user_message_uuid="$sent"),
-    ])
+    sdk.set_script(
+        [
+            _result(
+                "boom",
+                subtype="error_during_execution",
+                is_error=True,
+                terminal_reason="aborted_tools",
+                user_message_uuid="f" * 32,
+            ),
+            _result("ready", user_message_uuid="$sent"),
+        ]
+    )
     capture = _drive(["hi"])
     assert len(capture.results) == 1 and capture.result["subtype"] == "error_during_execution"
     assert _notes(capture) == []
@@ -503,8 +648,12 @@ def test_a_stream_that_ends_without_a_result_does_not_hang():
 
 
 def test_each_scripted_turn_gets_its_own_uuid():
-    sdk.set_script([_result("one", user_message_uuid="$sent", _turn=1),
-                    _result("two", user_message_uuid="$sent", _turn=2)])
+    sdk.set_script(
+        [
+            _result("one", user_message_uuid="$sent", _turn=1),
+            _result("two", user_message_uuid="$sent", _turn=2),
+        ]
+    )
     capture = _drive(["first", "second"])
     uids = [c["uuid"] for c in sdk.calls()]
     assert len(set(uids)) == 2, "a new uuid per message, never reused"
@@ -523,11 +672,15 @@ def test_drive_simulated_sends_each_persona_turn_through_the_same_path():
             self.turns.append(f"turn {len(self.turns) + 1}")
             return self.turns[-1]
 
-    sdk.set_script([
-        _text("hello", _turn=1), _result("hello", user_message_uuid="$sent", _turn=1),
-        _result("bg", origin={"kind": "cron"}, _turn=2),
-        _text("bye", _turn=2), _result("bye", user_message_uuid="$sent", _turn=2),
-    ])
+    sdk.set_script(
+        [
+            _text("hello", _turn=1),
+            _result("hello", user_message_uuid="$sent", _turn=1),
+            _result("bg", origin={"kind": "cron"}, _turn=2),
+            _text("bye", _turn=2),
+            _result("bye", user_message_uuid="$sent", _turn=2),
+        ]
+    )
     capture = Capture(run_id="r", case="c")
 
     async def go():
@@ -547,6 +700,7 @@ def test_send_and_drain_is_what_drive_uses():
     import inspect
 
     from agent_sdk_evals import session
+
     assert "send_and_drain" in inspect.getsource(session.drive)
     assert "send_and_drain" in inspect.getsource(session.drive_simulated)
     assert callable(send_and_drain)

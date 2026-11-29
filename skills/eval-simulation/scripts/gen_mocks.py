@@ -70,7 +70,9 @@ STUB_BODY = (
 )
 
 
-def tools_by_server(facts: Any, fallback_server: str | None) -> tuple[dict[str, list[ToolDef]], list[str]]:
+def tools_by_server(
+    facts: Any, fallback_server: str | None
+) -> tuple[dict[str, list[ToolDef]], list[str]]:
     """`{server: [ToolDef]}` for the in-process servers, plus notes."""
     by_func = {tool.func_name: tool for tool in facts.tools}
     grouped: dict[str, list[ToolDef]] = {}
@@ -78,8 +80,10 @@ def tools_by_server(facts: Any, fallback_server: str | None) -> tuple[dict[str, 
     notes: list[str] = []
     for server in facts.sdk_servers:
         if not server.name:
-            notes.append(f"a create_sdk_mcp_server(...) call at line {server.lineno} has no literal "
-                         "name; its tools cannot be placed")
+            notes.append(
+                f"a create_sdk_mcp_server(...) call at line {server.lineno} has no literal "
+                "name; its tools cannot be placed"
+            )
             continue
         for ref in server.tool_refs:
             tool = by_func.get(ref)
@@ -157,8 +161,9 @@ def stub_file(server: str) -> str:
     return frontmatter.dump(meta, STUB_BODY.format(server=server))
 
 
-def build(project: Path, out_dir: Path, *, only_server: str | None, only_tool: str | None,
-          force: bool) -> tuple[WritePlan, dict[str, Any]]:
+def build(
+    project: Path, out_dir: Path, *, only_server: str | None, only_tool: str | None, force: bool
+) -> tuple[WritePlan, dict[str, Any]]:
     facts = extract_project(project)
     grouped, notes = tools_by_server(facts, only_server)
     stubs = external_servers(facts, set(grouped))
@@ -172,21 +177,40 @@ def build(project: Path, out_dir: Path, *, only_server: str | None, only_tool: s
             if only_tool and tool.tool_name != only_tool:
                 continue
             target = out_dir / server / f"{tool.tool_name}.md"
-            plan.add(target, mock_file(tool, server), force=force,
-                     reason=f"mcp__{server}__{tool.tool_name}, schema from {tool.path}:{tool.lineno}")
-            generated.append({"server": server, "tool": tool.tool_name or "",
-                              "qualified": f"mcp__{server}__{tool.tool_name}",
-                              "schema_kind": tool.schema_kind})
+            plan.add(
+                target,
+                mock_file(tool, server),
+                force=force,
+                reason=f"mcp__{server}__{tool.tool_name}, schema from {tool.path}:{tool.lineno}",
+            )
+            generated.append(
+                {
+                    "server": server,
+                    "tool": tool.tool_name or "",
+                    "qualified": f"mcp__{server}__{tool.tool_name}",
+                    "schema_kind": tool.schema_kind,
+                }
+            )
     for server in stubs:
         if only_server and server != only_server:
             continue
         if only_tool:
             continue
         target = out_dir / server / f"{STUB_TOOL}.md"
-        plan.add(target, stub_file(server), force=force,
-                 reason=f"external server {server!r}: stub with a TODO schema")
-        generated.append({"server": server, "tool": STUB_TOOL,
-                          "qualified": f"mcp__{server}__{STUB_TOOL}", "schema_kind": "stub"})
+        plan.add(
+            target,
+            stub_file(server),
+            force=force,
+            reason=f"external server {server!r}: stub with a TODO schema",
+        )
+        generated.append(
+            {
+                "server": server,
+                "tool": STUB_TOOL,
+                "qualified": f"mcp__{server}__{STUB_TOOL}",
+                "schema_kind": "stub",
+            }
+        )
 
     discovered = {
         "agent_modules": facts.scanned,
@@ -200,13 +224,17 @@ def build(project: Path, out_dir: Path, *, only_server: str | None, only_tool: s
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("project", help="the agent project (or a single module) to read")
     parser.add_argument("--server", help="only this MCP server")
     parser.add_argument("--tool", help="only this tool name (unqualified)")
-    parser.add_argument("--from-agent", action="store_true",
-                        help="read the schemas from the agent's source; this is the only "
-                             "mode, and the flag states it explicitly")
+    parser.add_argument(
+        "--from-agent",
+        action="store_true",
+        help="read the schemas from the agent's source; this is the only "
+        "mode, and the flag states it explicitly",
+    )
     parser.add_argument("--out", help="mock root (default: <evals>/mocks)")
     parser.add_argument("--force", action="store_true", help="replace files that already exist")
     parser.add_argument("--dry-run", action="store_true", help="show the plan, write nothing")
@@ -222,14 +250,25 @@ def main(argv: list[str] | None = None) -> int:
     evals_dir = Path(layout.evals.dir) if layout.evals else project / "evals"
     out_dir = Path(args.out).expanduser() if args.out else evals_dir / "mocks"
 
-    plan, discovered = build(project, out_dir, only_server=args.server,
-                             only_tool=args.tool, force=args.force)
+    plan, discovered = build(
+        project, out_dir, only_server=args.server, only_tool=args.tool, force=args.force
+    )
 
     if not plan.items:
         message = "no in-process @tool functions and no external mcp_servers to mock"
         if args.json:
-            print(json.dumps({"out": str(out_dir), "discovered": discovered,
-                              "plan": plan.to_dict(), "written": [], "reason": message}, indent=2))
+            print(
+                json.dumps(
+                    {
+                        "out": str(out_dir),
+                        "discovered": discovered,
+                        "plan": plan.to_dict(),
+                        "written": [],
+                        "reason": message,
+                    },
+                    indent=2,
+                )
+            )
         else:
             print(message)
             for note in discovered["notes"]:
@@ -241,9 +280,18 @@ def main(argv: list[str] | None = None) -> int:
         written = plan.apply()
 
     if args.json:
-        print(json.dumps({"out": str(out_dir), "discovered": discovered,
-                          "plan": plan.to_dict(), "dry_run": args.dry_run,
-                          "written": written}, indent=2))
+        print(
+            json.dumps(
+                {
+                    "out": str(out_dir),
+                    "discovered": discovered,
+                    "plan": plan.to_dict(),
+                    "dry_run": args.dry_run,
+                    "written": written,
+                },
+                indent=2,
+            )
+        )
         return EXIT_OK
 
     print(plan.to_md())

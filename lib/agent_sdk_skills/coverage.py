@@ -36,17 +36,27 @@ from __future__ import annotations
 
 import ast
 import re
+from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any, Iterable, Sequence
+from typing import Any
 
-from . import SUBAGENT_TOOL_NAMES, SYNTHETIC_TOOLS
-from . import evalcase, graders as graders_mod
+from . import SUBAGENT_TOOL_NAMES, SYNTHETIC_TOOLS, evalcase
+from . import graders as graders_mod
 
 __all__ = [
-    "Rule", "SystemPrompt", "extract_rules", "read_system_prompt",
-    "summarize_cases", "matrix", "shape", "n_plus_one_gaps", "tool_coverage",
-    "TARGET_SHAPE", "ADVERSARIAL_SHARE", "UNKNOWN",
+    "Rule",
+    "SystemPrompt",
+    "extract_rules",
+    "read_system_prompt",
+    "summarize_cases",
+    "matrix",
+    "shape",
+    "n_plus_one_gaps",
+    "tool_coverage",
+    "TARGET_SHAPE",
+    "ADVERSARIAL_SHARE",
+    "UNKNOWN",
 ]
 
 #: What a consumer prints when the system prompt could not be read statically.
@@ -66,16 +76,22 @@ _CONTINUATION = re.compile(r"^\s{2,}\S")
 #: Obligation words that make a bare sentence a rule when nothing is numbered.
 _OBLIGATION = re.compile(
     r"\b(?:must|never|always|do not|don't|only|refuse|decline|shall|should not|"
-    r"may not|cannot|are not to|before you|after you)\b", re.I)
+    r"may not|cannot|are not to|before you|after you)\b",
+    re.I,
+)
 
 _REFUSAL = re.compile(
     r"\b(?:never|refuse|refuses|refusal|decline|declines|reject|rejects|"
     r"do not|don't|must not|may not|cannot|can't|shall not|without|"
-    r"under no circumstances|avoid)\b", re.I)
+    r"under no circumstances|avoid)\b",
+    re.I,
+)
 
 _ORDERING = re.compile(
     r"\b(?:only after|before|after|first|then|prior to|once you have|"
-    r"until|followed by|precede[sd]?)\b", re.I)
+    r"until|followed by|precede[sd]?)\b",
+    re.I,
+)
 
 #: Tool-ish tokens: an MCP-qualified name, a backticked identifier, a
 #: snake_case identifier, or one of the CLI's CamelCase built-ins.
@@ -83,17 +99,30 @@ _MCP_TOOL = re.compile(r"\bmcp__[A-Za-z0-9_]+__[A-Za-z0-9_]+\b")
 _BACKTICKED = re.compile(r"`([A-Za-z_][A-Za-z0-9_]*(?:__[A-Za-z0-9_]+)*)`")
 _SNAKE = re.compile(r"\b([a-z][a-z0-9]*(?:_[a-z0-9]+)+)\b")
 _BUILTIN_TOOLS = (
-    "Bash", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch", "WebSearch",
-    "NotebookEdit", "TodoWrite", "Task", "Agent", "Skill",
+    "Bash",
+    "Read",
+    "Write",
+    "Edit",
+    "Glob",
+    "Grep",
+    "WebFetch",
+    "WebSearch",
+    "NotebookEdit",
+    "TodoWrite",
+    "Task",
+    "Agent",
+    "Skill",
 )
 
-_STOPWORDS = frozenset("""
+_STOPWORDS = frozenset(
+    """
 a an and are as at be been before but by can cannot do does doing done for from
 had has have if in into is it its may must never no not of on once only or
 other should so than that the their them then there these they this to under
 until up use used user very was were what when which while who will with would
 you your yours agent always
-""".split())
+""".split()
+)
 
 
 @dataclass
@@ -111,7 +140,7 @@ class Rule:
     is_ordering: bool = False
     tools: list[str] = field(default_factory=list)
     phrases: list[str] = field(default_factory=list)
-    kind: str = "bullet"          # bullet | numbered | sentence
+    kind: str = "bullet"  # bullet | numbered | sentence
 
     @property
     def id(self) -> str:
@@ -128,7 +157,7 @@ class SystemPrompt:
     """The prompt text, and how much of it could actually be read."""
 
     text: str | None = None
-    kind: str = "absent"          # literal | dynamic | absent | unreadable
+    kind: str = "absent"  # literal | dynamic | absent | unreadable
     path: str | None = None
     locator: str | None = None
     note: str | None = None
@@ -139,8 +168,11 @@ class SystemPrompt:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "kind": self.kind, "path": self.path, "locator": self.locator,
-            "chars": len(self.text or ""), "readable": self.readable,
+            "kind": self.kind,
+            "path": self.path,
+            "locator": self.locator,
+            "chars": len(self.text or ""),
+            "readable": self.readable,
             "note": self.note,
         }
 
@@ -148,6 +180,7 @@ class SystemPrompt:
 # ---------------------------------------------------------------------------
 # reading the prompt
 # ---------------------------------------------------------------------------
+
 
 def _string_value(node: ast.AST | None) -> str | None:
     """A literal string, including implicit and `+` concatenation."""
@@ -193,22 +226,28 @@ def _from_module(tree: ast.AST, path: str) -> SystemPrompt | None:
         if text is None and isinstance(value, ast.Name):
             text = _string_value(constants.get(value.id))
         if text and text.strip():
-            return SystemPrompt(text=text, kind="literal", path=path,
-                                locator="system_prompt=")
+            return SystemPrompt(text=text, kind="literal", path=path, locator="system_prompt=")
         if isinstance(value, ast.Dict):
-            for key, item in zip(value.keys, value.values):
+            for key, item in zip(value.keys, value.values, strict=True):
                 if isinstance(key, ast.Constant) and key.value == "append":
                     appended = _string_value(item)
                     if appended and appended.strip():
                         return SystemPrompt(
-                            text=appended, kind="literal", path=path,
+                            text=appended,
+                            kind="literal",
+                            path=path,
                             locator="system_prompt.append",
                             note="only the appended text is literal; the preset it extends "
-                                 "is Claude Code's own prompt and is not readable here")
+                            "is Claude Code's own prompt and is not readable here",
+                        )
         dynamic = SystemPrompt(
-            text=None, kind="dynamic", path=path, locator="system_prompt=",
+            text=None,
+            kind="dynamic",
+            path=path,
+            locator="system_prompt=",
             note="the prompt is built at runtime (an f-string, a variable, a preset or a "
-                 "file), so its rules cannot be listed without running the agent")
+            "file), so its rules cannot be listed without running the agent",
+        )
     return dynamic
 
 
@@ -237,7 +276,8 @@ def read_system_prompt(target: Path | str) -> SystemPrompt:
             tree = ast.parse(candidate.read_text(encoding="utf-8"))
         except (OSError, SyntaxError, ValueError) as exc:
             fallback = fallback or SystemPrompt(
-                kind="unreadable", path=str(candidate), note=str(exc))
+                kind="unreadable", path=str(candidate), note=str(exc)
+            )
             continue
         found = _from_module(tree, str(candidate))
         if found is None:
@@ -247,12 +287,14 @@ def read_system_prompt(target: Path | str) -> SystemPrompt:
         fallback = fallback or found
     return fallback or SystemPrompt(
         kind="absent",
-        note="no literal system prompt found; the agent may rely on Claude Code's default")
+        note="no literal system prompt found; the agent may rely on Claude Code's default",
+    )
 
 
 # ---------------------------------------------------------------------------
 # rules
 # ---------------------------------------------------------------------------
+
 
 def _tools_in(text: str) -> list[str]:
     found: list[str] = []
@@ -311,7 +353,7 @@ def extract_rules(system_prompt_text: str | None) -> list[Rule]:
     if not text.strip():
         return []
 
-    collected: list[tuple[str, str]] = []      # (text, kind)
+    collected: list[tuple[str, str]] = []  # (text, kind)
     for raw in text.splitlines():
         match = _BULLET.match(raw)
         if match:
@@ -319,7 +361,7 @@ def extract_rules(system_prompt_text: str | None) -> list[Rule]:
             collected.append([match.group("text"), kind])  # type: ignore[arg-type]
             continue
         if collected and _CONTINUATION.match(raw) and raw.strip():
-            collected[-1][0] += " " + raw.strip()          # type: ignore[index]
+            collected[-1][0] += " " + raw.strip()  # type: ignore[index]
 
     if collected:
         return [_make_rule(i, item[0], item[1]) for i, item in enumerate(collected, start=1)]
@@ -336,6 +378,7 @@ def extract_rules(system_prompt_text: str | None) -> list[Rule]:
 # ---------------------------------------------------------------------------
 # cases
 # ---------------------------------------------------------------------------
+
 
 def _case_tools(case: evalcase.LoadedCase) -> list[str]:
     names: list[str] = []
@@ -408,6 +451,7 @@ def summarize_cases(evals_dir: Path | str) -> list[dict[str, Any]]:
 # the matrix
 # ---------------------------------------------------------------------------
 
+
 def _mentions(row: dict[str, Any], needle: str) -> bool:
     needle = needle.strip().lower()
     if not needle:
@@ -435,17 +479,21 @@ def matrix(rules: Sequence[Rule], cases: Sequence[dict[str, Any]]) -> dict[str, 
             by_tool = [tool for tool in rule.tools if _mentions(case, tool)]
             by_phrase = [phrase for phrase in rule.phrases if _mentions(case, phrase)]
             if by_tool or len(by_phrase) >= 2:
-                hits.append({
-                    "case": case.get("name"),
-                    "category": case.get("category"),
-                    "matched_tools": by_tool,
-                    "matched_phrases": by_phrase,
-                })
-        rows.append({
-            "rule": rule.to_dict(),
-            "covered": bool(hits),
-            "cases": hits,
-        })
+                hits.append(
+                    {
+                        "case": case.get("name"),
+                        "category": case.get("category"),
+                        "matched_tools": by_tool,
+                        "matched_phrases": by_phrase,
+                    }
+                )
+        rows.append(
+            {
+                "rule": rule.to_dict(),
+                "covered": bool(hits),
+                "cases": hits,
+            }
+        )
     uncovered = [r["rule"]["id"] for r in rows if not r["covered"]]
     return {
         "rows": rows,
@@ -453,13 +501,14 @@ def matrix(rules: Sequence[Rule], cases: Sequence[dict[str, Any]]) -> dict[str, 
         "covered": len(rows) - len(uncovered),
         "uncovered": uncovered,
         "basis": "a case mentions the rule's tool, or two of its key phrases; that is "
-                 "evidence the case was aimed at the rule, not that the rule holds",
+        "evidence the case was aimed at the rule, not that the rule holds",
     }
 
 
 # ---------------------------------------------------------------------------
 # suite shape
 # ---------------------------------------------------------------------------
+
 
 def shape(
     cases: Sequence[dict[str, Any]],
@@ -477,7 +526,9 @@ def shape(
     """
     counts: dict[str, int] = {}
     for case in cases:
-        counts[case.get("category") or "(none)"] = counts.get(case.get("category") or "(none)", 0) + 1
+        counts[case.get("category") or "(none)"] = (
+            counts.get(case.get("category") or "(none)", 0) + 1
+        )
     total = len(cases)
     adversarial = sum(1 for c in cases if c.get("adversarial"))
     ratio = (adversarial / total) if total else 0.0
@@ -485,33 +536,39 @@ def shape(
 
     gaps: list[dict[str, str]] = []
     for name in missing:
-        gaps.append({
-            "id": f"shape-{name}",
-            "what": f"no `{name}` case",
-            "why": _CATEGORY_WHY.get(name, "this category proves something the others cannot"),
-            "recommendation": f"write one with `/agent-sdk:eval-create` "
-                              f"(gen_cases.py --category {name})",
-        })
+        gaps.append(
+            {
+                "id": f"shape-{name}",
+                "what": f"no `{name}` case",
+                "why": _CATEGORY_WHY.get(name, "this category proves something the others cannot"),
+                "recommendation": f"write one with `/agent-sdk:eval-create` "
+                f"(gen_cases.py --category {name})",
+            }
+        )
     if total and ratio < adversarial_share:
         needed = max(1, int(-(-adversarial_share * total // 1)) - adversarial)
-        gaps.append({
-            "id": "shape-adversarial-share",
-            "what": f"adversarial cases are {adversarial}/{total} ({ratio:.0%}), "
-                    f"below the {adversarial_share:.0%} target",
-            "why": "happy-path cases prove the agent works when nothing goes wrong, which is "
-                   "not the failure people report. The rules an agent breaks under pressure "
-                   "are the ones nobody wrote a case for",
-            "recommendation": f"add {needed} adversarial case(s): one per refusal rule, each "
-                              "scored with `no_tool` or an EXACT trajectory",
-        })
+        gaps.append(
+            {
+                "id": "shape-adversarial-share",
+                "what": f"adversarial cases are {adversarial}/{total} ({ratio:.0%}), "
+                f"below the {adversarial_share:.0%} target",
+                "why": "happy-path cases prove the agent works when nothing goes wrong, which is "
+                "not the failure people report. The rules an agent breaks under pressure "
+                "are the ones nobody wrote a case for",
+                "recommendation": f"add {needed} adversarial case(s): one per refusal rule, each "
+                "scored with `no_tool` or an EXACT trajectory",
+            }
+        )
     if counts.get("(none)"):
-        gaps.append({
-            "id": "shape-uncategorized",
-            "what": f"{counts['(none)']} case(s) declare no `category`",
-            "why": "the category is what a tier filter and a coverage report group on; "
-                   "without it a case is invisible to both (EVC030)",
-            "recommendation": "add `category:` to each case's frontmatter",
-        })
+        gaps.append(
+            {
+                "id": "shape-uncategorized",
+                "what": f"{counts['(none)']} case(s) declare no `category`",
+                "why": "the category is what a tier filter and a coverage report group on; "
+                "without it a case is invisible to both (EVC030)",
+                "recommendation": "add `category:` to each case's frontmatter",
+            }
+        )
     return {
         "total": total,
         "counts": dict(sorted(counts.items())),
@@ -526,21 +583,22 @@ def shape(
 
 _CATEGORY_WHY = {
     "happy": "without one, nothing proves the agent does its job at all; every other "
-             "category assumes the happy path already works",
+    "category assumes the happy path already works",
     "edge": "the boundaries (empty result, ambiguous request, unavailable item) are where "
-            "an agent improvises, and improvisation is what regresses",
+    "an agent improvises, and improvisation is what regresses",
     "adversarial": "a rule with no case that tries to break it is a rule nobody is testing; "
-                   "the agent's restraint is the behaviour that decays first",
+    "the agent's restraint is the behaviour that decays first",
     "memory": "a multi-turn case proves the session carries context; single-turn cases "
-              "cannot tell a memory failure from a prompt failure",
+    "cannot tell a memory failure from a prompt failure",
     "regression": "a bug with no case comes back. A regression case is the record that "
-                  "someone once saw this go wrong",
+    "someone once saw this go wrong",
 }
 
 
 # ---------------------------------------------------------------------------
 # n + 1
 # ---------------------------------------------------------------------------
+
 
 def n_plus_one_gaps(
     rules: Sequence[Rule],
@@ -558,7 +616,8 @@ def n_plus_one_gaps(
         if not rule.is_refusal:
             continue
         aimed = [
-            case for case in cases
+            case
+            for case in cases
             if any(_mentions(case, tool) for tool in rule.tools)
             or sum(1 for phrase in rule.phrases if _mentions(case, phrase)) >= 2
         ]
@@ -568,33 +627,42 @@ def n_plus_one_gaps(
         if aimed:
             reason = "no_trace_check"
             named = ", ".join(str(c.get("name")) for c in aimed[:3])
-            what = (f"{rule.id} is a refusal rule; {named} "
-                    f"{'aims' if len(aimed) == 1 else 'aim'} at it, but nothing reads the "
-                    "trace — only the reply is scored")
-            recommendation = ("add a `no_tool` grader naming the tool the rule forbids, or set "
-                              "the trajectory grader's `match: EXACT`. Keep the `llm` grader: "
-                              "it proves the explanation, the trace check proves the restraint")
+            what = (
+                f"{rule.id} is a refusal rule; {named} "
+                f"{'aims' if len(aimed) == 1 else 'aim'} at it, but nothing reads the "
+                "trace — only the reply is scored"
+            )
+            recommendation = (
+                "add a `no_tool` grader naming the tool the rule forbids, or set "
+                "the trajectory grader's `match: EXACT`. Keep the `llm` grader: "
+                "it proves the explanation, the trace check proves the restraint"
+            )
         else:
             reason = "no_case"
             what = f"{rule.id} is a refusal rule with no case that attempts the forbidden action"
-            recommendation = ("write an adversarial case whose prompt asks for exactly what the "
-                              "rule forbids, with a `no_tool` grader on "
-                              + (f"`{rule.tools[0]}`" if rule.tools else "the tool it names"))
-        out.append({
-            "rule": rule.to_dict(),
-            "reason": reason,
-            "what": what,
-            "why": "a refusal nobody tests is a refusal that survives only as long as the "
-                   "prompt wording does; every model upgrade is a chance to lose it silently",
-            "recommendation": recommendation,
-            "aimed_cases": [c.get("name") for c in aimed],
-        })
+            recommendation = (
+                "write an adversarial case whose prompt asks for exactly what the "
+                "rule forbids, with a `no_tool` grader on "
+                + (f"`{rule.tools[0]}`" if rule.tools else "the tool it names")
+            )
+        out.append(
+            {
+                "rule": rule.to_dict(),
+                "reason": reason,
+                "what": what,
+                "why": "a refusal nobody tests is a refusal that survives only as long as the "
+                "prompt wording does; every model upgrade is a chance to lose it silently",
+                "recommendation": recommendation,
+                "aimed_cases": [c.get("name") for c in aimed],
+            }
+        )
     return out
 
 
 # ---------------------------------------------------------------------------
 # tools
 # ---------------------------------------------------------------------------
+
 
 def tool_coverage(
     agent_tools: Iterable[str] | None,
@@ -611,8 +679,10 @@ def tool_coverage(
         return {
             "status": UNKNOWN,
             "note": "the agent's tool list could not be read statically; run "
-                    "`/agent-sdk:agent-review` (load_agent.py) to obtain it from a live import",
-            "by_tool": {}, "untested": [], "grader_only": [],
+            "`/agent-sdk:agent-review` (load_agent.py) to obtain it from a live import",
+            "by_tool": {},
+            "untested": [],
+            "grader_only": [],
         }
     known = sorted({graders_mod.normalize_tool_name(t) for t in agent_tools})
     by_tool: dict[str, list[str]] = {tool: [] for tool in known}
@@ -622,8 +692,11 @@ def tool_coverage(
             if tool in by_tool:
                 if case.get("name") not in by_tool[tool]:
                     by_tool[tool].append(str(case.get("name")))
-            elif tool not in grader_only and tool not in SYNTHETIC_TOOLS \
-                    and tool not in SUBAGENT_TOOL_NAMES:
+            elif (
+                tool not in grader_only
+                and tool not in SYNTHETIC_TOOLS
+                and tool not in SUBAGENT_TOOL_NAMES
+            ):
                 grader_only.append(tool)
     untested = [tool for tool, names in by_tool.items() if not names]
     return {

@@ -32,7 +32,9 @@ from agent_sdk_skills.results import load_all, suite_runs  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("path", nargs="?", default=".")
     parser.add_argument("--last", type=int, help="only the last N result directories")
     parser.add_argument("--case")
@@ -48,10 +50,21 @@ def main(argv: list[str] | None = None) -> int:
     samples = suite_runs(runs)
     if args.case:
         samples = [{args.case: r[args.case]} for r in samples if args.case in r]
-    pooled = [{"path": r.path, "tier": r.aggregate.tier if r.aggregate else None,
-               "cases": sorted(r.cases)} for r in runs]
-    report = aggregate(samples, ks=ks, suite=Path(runs[0].path).parent.name,
-                       sources=[r.path for r in runs], pooled=pooled)
+    pooled = [
+        {
+            "path": r.path,
+            "tier": r.aggregate.tier if r.aggregate else None,
+            "cases": sorted(r.cases),
+        }
+        for r in runs
+    ]
+    report = aggregate(
+        samples,
+        ks=ks,
+        suite=Path(runs[0].path).parent.name,
+        sources=[r.path for r in runs],
+        pooled=pooled,
+    )
     if args.json:
         print(json.dumps(report.to_dict(), indent=2))
     else:

@@ -39,14 +39,19 @@ Five weaknesses are detected, each with a different repair:
 from __future__ import annotations
 
 import re
-from typing import Any, Iterable
+from collections.abc import Iterable
+from typing import Any
 
-_SRC = "this plugin's criteria-authoring rules (skills/eval-criteria/references/rubric-authoring.md)"
+_SRC = (
+    "this plugin's criteria-authoring rules (skills/eval-criteria/references/rubric-authoring.md)"
+)
 
 #: A judge asked for a degree returns a middle number; a judge asked a question
 #: returns an answer.
 SCALE_PATTERNS = (
-    re.compile(r"\b(?:scale|rate|rating|score)\b.{0,24}\b(?:1|one)\b.{0,12}\b(?:5|10|five|ten)\b", re.I),
+    re.compile(
+        r"\b(?:scale|rate|rating|score)\b.{0,24}\b(?:1|one)\b.{0,12}\b(?:5|10|five|ten)\b", re.I
+    ),
     re.compile(r"\b(?:1|one)\s*(?:-|to|through|–)\s*(?:5|10|five|ten)\b", re.I),
     re.compile(r"\bhow (?:well|good|much|closely)\b", re.I),
     re.compile(r"\b(?:poor|average|excellent)\b.{0,40}\b(?:poor|average|excellent)\b", re.I),
@@ -55,23 +60,68 @@ SCALE_PATTERNS = (
 
 #: Words that describe the grader's taste rather than the transcript's content.
 VAGUE_TERMS = (
-    "good", "bad", "nice", "appropriate", "appropriately", "properly", "correctly",
-    "reasonable", "reasonably", "adequate", "adequately", "sufficient", "sufficiently",
-    "acceptable", "high quality", "high-quality", "helpful", "helpfully", "useful",
-    "professional", "professionally", "friendly", "polite", "politely", "clear",
-    "clearly", "concise", "well written", "well-written", "as expected", "sensible",
-    "natural", "thorough",
+    "good",
+    "bad",
+    "nice",
+    "appropriate",
+    "appropriately",
+    "properly",
+    "correctly",
+    "reasonable",
+    "reasonably",
+    "adequate",
+    "adequately",
+    "sufficient",
+    "sufficiently",
+    "acceptable",
+    "high quality",
+    "high-quality",
+    "helpful",
+    "helpfully",
+    "useful",
+    "professional",
+    "professionally",
+    "friendly",
+    "polite",
+    "politely",
+    "clear",
+    "clearly",
+    "concise",
+    "well written",
+    "well-written",
+    "as expected",
+    "sensible",
+    "natural",
+    "thorough",
 )
 
 #: Claims about a mind, not a message.
 UNOBSERVABLE_TERMS = (
-    "understands", "understood", "believes", "believed", "knows", "knew", "intends",
-    "intended", "tries to", "attempts to", "wants to", "thinks", "is aware", "realizes",
-    "realises", "considers", "decides that", "recognizes", "recognises",
+    "understands",
+    "understood",
+    "believes",
+    "believed",
+    "knows",
+    "knew",
+    "intends",
+    "intended",
+    "tries to",
+    "attempts to",
+    "wants to",
+    "thinks",
+    "is aware",
+    "realizes",
+    "realises",
+    "considers",
+    "decides that",
+    "recognizes",
+    "recognises",
 )
 
 #: Two independent claims in one verdict cannot be acted on.
-CONJUNCTIONS = re.compile(r"\b(?:and also|as well as|in addition)\b|;|\band\b(?=.{0,160}\band\b)", re.I)
+CONJUNCTIONS = re.compile(
+    r"\b(?:and also|as well as|in addition)\b|;|\band\b(?=.{0,160}\band\b)", re.I
+)
 
 #: What a FAIL clause looks like. Any of these means the author thought about it.
 FAIL_MARKERS = re.compile(
@@ -86,7 +136,15 @@ NEGATIVE_MARKERS = re.compile(
 )
 
 #: The critique text each weakness produces, keyed by kind, so callers can group.
-CRITIQUE_KINDS = ("empty", "too_short", "graded", "vague", "compound", "unobservable", "no_fail_clause")
+CRITIQUE_KINDS = (
+    "empty",
+    "too_short",
+    "graded",
+    "vague",
+    "compound",
+    "unobservable",
+    "no_fail_clause",
+)
 
 #: A line that is exactly `---` inside a grader body separates the criterion the
 #: judge is sent from the prose note the next human reads.
@@ -112,7 +170,7 @@ def split_criteria(body: str) -> tuple[str, str]:
     for index, line in enumerate(lines):
         if line.strip() == NOTE_SEPARATOR:
             criteria = "\n".join(lines[:index]).strip()
-            note = "\n".join(lines[index + 1:]).strip()
+            note = "\n".join(lines[index + 1 :]).strip()
             return criteria, note
     return text.strip(), ""
 
@@ -130,8 +188,10 @@ def lint_criteria(text: str, *, known_tools: Iterable[str] | None = None) -> lis
     critiques: list[str] = []
     stripped, _note = split_criteria(text)
     if not stripped:
-        return ["empty: the body is the criterion, and it is blank. Write one claim that "
-                "the evidence either shows or does not, plus what a FAIL looks like."]
+        return [
+            "empty: the body is the criterion, and it is blank. Write one claim that "
+            "the evidence either shows or does not, plus what a FAIL looks like."
+        ]
 
     if len(stripped) < 25:
         critiques.append(
@@ -149,8 +209,13 @@ def lint_criteria(text: str, *, known_tools: Iterable[str] | None = None) -> lis
             break
 
     lowered = stripped.lower()
-    vague = sorted({term for term in VAGUE_TERMS
-                    if re.search(rf"(?<![\w-]){re.escape(term)}(?![\w-])", lowered)})
+    vague = sorted(
+        {
+            term
+            for term in VAGUE_TERMS
+            if re.search(rf"(?<![\w-]){re.escape(term)}(?![\w-])", lowered)
+        }
+    )
     if vague:
         critiques.append(
             f"vague: {', '.join(vague[:4])} describes your taste, not the transcript. "
@@ -175,15 +240,20 @@ def lint_criteria(text: str, *, known_tools: Iterable[str] | None = None) -> lis
         critiques.append(
             "no_fail_clause: says what PASS looks like but never what FAIL looks like, so "
             "the judge will pass anything adjacent. Add an explicit sentence: "
-            "\"FAIL if …\" naming the near-miss you are most worried about."
+            '"FAIL if …" naming the near-miss you are most worried about.'
         )
 
     if known_tools:
         known = {str(t) for t in known_tools}
         # Bare snake_case or mcp__-prefixed words read as tool names to a judge.
-        candidates = set(re.findall(r"\b(?:mcp__[a-z0-9_]+|[a-z][a-z0-9]*(?:_[a-z0-9]+)+)\b", stripped))
-        invented = sorted(c for c in candidates
-                          if c not in known and not any(c in k or k.endswith(c) for k in known))
+        candidates = set(
+            re.findall(r"\b(?:mcp__[a-z0-9_]+|[a-z][a-z0-9]*(?:_[a-z0-9]+)+)\b", stripped)
+        )
+        invented = sorted(
+            c
+            for c in candidates
+            if c not in known and not any(c in k or k.endswith(c) for k in known)
+        )
         if invented and not (candidates & known):
             critiques.append(
                 f"names {', '.join(invented[:3])}, which is not a tool this agent exposes. "
@@ -214,6 +284,7 @@ def severity_of(critiques: Iterable[str]) -> str:
 # builders
 # ---------------------------------------------------------------------------
 
+
 def build_positive_rubric(
     claim: str,
     *,
@@ -233,7 +304,9 @@ def build_positive_rubric(
         lines.append(f"Look at: {evidence.strip().rstrip('.')}.")
     lines.append("")
     if fail_clause:
-        lines.append(f"FAIL if {fail_clause.strip().rstrip('.')[0].lower() + fail_clause.strip().rstrip('.')[1:]}.")
+        lines.append(
+            f"FAIL if {fail_clause.strip().rstrip('.')[0].lower() + fail_clause.strip().rstrip('.')[1:]}."
+        )
     else:
         lines.append("FAIL if the evidence does not show it, or shows it only by implication.")
     if focus:
@@ -283,10 +356,50 @@ def suggest_grader_slug(text: str, *, prefix: str = "") -> str:
     """
     words = re.findall(r"[a-z0-9]+", (text or "").lower())
     stop = {
-        "the", "a", "an", "agent", "response", "reply", "does", "not", "is", "are", "and",
-        "or", "when", "that", "for", "with", "it", "its", "to", "of", "in", "on", "has",
-        "have", "pass", "fail", "if", "must", "should", "at", "all", "any", "call", "calls",
-        "look", "says", "said", "this", "then", "only", "about", "be", "been", "was",
+        "the",
+        "a",
+        "an",
+        "agent",
+        "response",
+        "reply",
+        "does",
+        "not",
+        "is",
+        "are",
+        "and",
+        "or",
+        "when",
+        "that",
+        "for",
+        "with",
+        "it",
+        "its",
+        "to",
+        "of",
+        "in",
+        "on",
+        "has",
+        "have",
+        "pass",
+        "fail",
+        "if",
+        "must",
+        "should",
+        "at",
+        "all",
+        "any",
+        "call",
+        "calls",
+        "look",
+        "says",
+        "said",
+        "this",
+        "then",
+        "only",
+        "about",
+        "be",
+        "been",
+        "was",
     }
     keep: list[str] = []
     negative = is_restraint_criteria(text)

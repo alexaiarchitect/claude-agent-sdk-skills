@@ -68,9 +68,9 @@ import pytest
 from agent_sdk_skills import (
     CLI_BUNDLED_WITH_TARGET,
     EFFORT_LEVELS,
+    HOOK_EVENTS_WITHOUT_SPECIFIC_OUTPUT,
     OPTION_NAMES,
     PERMISSION_MODES,
-    HOOK_EVENTS_WITHOUT_SPECIFIC_OUTPUT,
     PYTHON_HOOK_EVENTS,
     SDK_TARGET,
 )
@@ -106,7 +106,7 @@ TYPES_PY_LINES = {
     "HookSpecificOutput": (768, "HookSpecificOutput = ("),
     "HookCallback": (868, "HookCallback = Callable["),
     "HookMatcher": (880, "class HookMatcher:"),
-    "on_failure": (904, "on_failure: Literal[\"continue\", \"block\"] | None = None"),
+    "on_failure": (904, 'on_failure: Literal["continue", "block"] | None = None'),
     "SandboxIgnoreViolations": (1177, "SandboxIgnoreViolations: TypeAlias = dict[str, list[str]]"),
     "SandboxSettings": (1192, "class SandboxSettings("),
     "SystemInitData": (1532, "class SystemInitData("),
@@ -135,25 +135,56 @@ TYPES_PY_LINES = {
 #: The 21 `ResultMessage` fields, in declaration order (`types.py:1766` of 0.2.187;
 #: 19 through 0.2.182, then `user_message_uuid` and `user_message_uuids`).
 RESULT_MESSAGE_FIELDS = (
-    "subtype", "duration_ms", "duration_api_ms", "is_error", "num_turns", "session_id",
-    "stop_reason", "total_cost_usd", "usage", "result", "structured_output", "model_usage",
-    "permission_denials", "deferred_tool_use", "errors", "api_error_status", "uuid",
-    "terminal_reason", "origin", "user_message_uuid", "user_message_uuids",
+    "subtype",
+    "duration_ms",
+    "duration_api_ms",
+    "is_error",
+    "num_turns",
+    "session_id",
+    "stop_reason",
+    "total_cost_usd",
+    "usage",
+    "result",
+    "structured_output",
+    "model_usage",
+    "permission_denials",
+    "deferred_tool_use",
+    "errors",
+    "api_error_status",
+    "uuid",
+    "terminal_reason",
+    "origin",
+    "user_message_uuid",
+    "user_message_uuids",
 )
 
 #: The 26 names `__all__` gained in 0.2.166 (133 -> 159; none removed since).
 NEW_IN_0_2_166 = (
-    "SystemInitData", "SystemInitMcpServer", "SystemInitPlugin", "SystemInitPluginError",
-    "FastModeState", "FastModeDisabledReason", "HookEffort", "BackgroundTaskSummary",
+    "SystemInitData",
+    "SystemInitMcpServer",
+    "SystemInitPlugin",
+    "SystemInitPluginError",
+    "FastModeState",
+    "FastModeDisabledReason",
+    "HookEffort",
+    "BackgroundTaskSummary",
     "SessionCronSummary",
-    "PreToolUseHookSpecificOutput", "PostToolUseHookSpecificOutput",
-    "UserPromptSubmitHookSpecificOutput", "UserPromptExpansionHookSpecificOutput",
-    "SessionStartHookSpecificOutput", "PostToolBatchHookSpecificOutput",
-    "StopHookSpecificOutput", "SubagentStopHookSpecificOutput",
-    "PermissionDeniedHookSpecificOutput", "PreModelSwitchHookSpecificOutput",
-    "PostModelSwitchHookSpecificOutput", "ElicitationHookSpecificOutput",
-    "ElicitationResultHookSpecificOutput", "CwdChangedHookSpecificOutput",
-    "FileChangedHookSpecificOutput", "WorktreeCreateHookSpecificOutput",
+    "PreToolUseHookSpecificOutput",
+    "PostToolUseHookSpecificOutput",
+    "UserPromptSubmitHookSpecificOutput",
+    "UserPromptExpansionHookSpecificOutput",
+    "SessionStartHookSpecificOutput",
+    "PostToolBatchHookSpecificOutput",
+    "StopHookSpecificOutput",
+    "SubagentStopHookSpecificOutput",
+    "PermissionDeniedHookSpecificOutput",
+    "PreModelSwitchHookSpecificOutput",
+    "PostModelSwitchHookSpecificOutput",
+    "ElicitationHookSpecificOutput",
+    "ElicitationResultHookSpecificOutput",
+    "CwdChangedHookSpecificOutput",
+    "FileChangedHookSpecificOutput",
+    "WorktreeCreateHookSpecificOutput",
     "MessageDisplayHookSpecificOutput",
 )
 
@@ -329,7 +360,7 @@ def test_claude_agent_options_ends_at_client_app(surface):
     after = []
     for line in lines[2902:]:
         if line and not line[0].isspace():
-            break                          # the next top-level statement ends the class
+            break  # the next top-level statement ends the class
         if re.match(r"^    [a-z_]+: ", line):
             after.append(line.strip())
     assert after == [], f"fields after client_app: {after[:3]}"
@@ -338,11 +369,15 @@ def test_claude_agent_options_ends_at_client_app(surface):
 def test_the_stub_exports_what_0_2_166_added():
     """Offline: the stub in `tests/fixtures/stubs/` mirrors the new exports and pins."""
     from pathlib import Path
+
     stub = Path(__file__).resolve().parents[1] / "fixtures" / "stubs"
-    probe = ("import json, claude_agent_sdk as s, claude_agent_sdk._cli_version as c;"
-             "print(json.dumps([s.__all__, s.__version__, c.__cli_version__]))")
-    proc = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True,
-                          timeout=60, cwd=stub)
+    probe = (
+        "import json, claude_agent_sdk as s, claude_agent_sdk._cli_version as c;"
+        "print(json.dumps([s.__all__, s.__version__, c.__cli_version__]))"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-c", probe], capture_output=True, text=True, timeout=60, cwd=stub
+    )
     assert proc.returncode == 0, proc.stderr
     names, version, cli = json.loads(proc.stdout)
     assert set(NEW_IN_0_2_166) <= set(names)
@@ -382,38 +417,54 @@ print(json.dumps({"dicts": out, "errors": errors}))
 #: The 0.2.187 answers (`.dev/measured/2026-11-21/permission-update-dicts-2026-11-21.json`).
 PERMISSION_UPDATE_EXPECTED = {
     "dicts": {
-        "whole_tool": {"type": "addRules", "destination": "session",
-                       "rules": [{"toolName": "WebSearch"}], "behavior": "allow"},
-        "with_content": {"type": "addRules", "destination": "session",
-                         "rules": [{"toolName": "Bash", "ruleContent": "npm test"}],
-                         "behavior": "allow"},
-        "empty_content": {"type": "addRules", "destination": "session",
-                          "rules": [{"toolName": "Bash", "ruleContent": ""}], "behavior": "allow"},
+        "whole_tool": {
+            "type": "addRules",
+            "destination": "session",
+            "rules": [{"toolName": "WebSearch"}],
+            "behavior": "allow",
+        },
+        "with_content": {
+            "type": "addRules",
+            "destination": "session",
+            "rules": [{"toolName": "Bash", "ruleContent": "npm test"}],
+            "behavior": "allow",
+        },
+        "empty_content": {
+            "type": "addRules",
+            "destination": "session",
+            "rules": [{"toolName": "Bash", "ruleContent": ""}],
+            "behavior": "allow",
+        },
         "set_mode": {"type": "setMode", "destination": "session", "mode": "acceptEdits"},
         "kept_destination": {"type": "setMode", "destination": "projectSettings", "mode": "plan"},
-        "round_trip": {"type": "addRules", "destination": "session",
-                       "rules": [{"toolName": "Read"}], "behavior": "deny"},
+        "round_trip": {
+            "type": "addRules",
+            "destination": "session",
+            "rules": [{"toolName": "Read"}],
+            "behavior": "deny",
+        },
     },
     "errors": {
         "no_rules": "PermissionUpdate(type='addRules') has no rules. "
-                    "Set rules to a list of PermissionRuleValue.",
+        "Set rules to a list of PermissionRuleValue.",
         "no_behavior": "PermissionUpdate(type='addRules') has no behavior. "
-                       "Set behavior to 'allow', 'deny' or 'ask'.",
+        "Set behavior to 'allow', 'deny' or 'ask'.",
         "no_mode": "PermissionUpdate(type='setMode') has no mode. "
-                   "Set mode to a permission mode such as 'acceptEdits'.",
+        "Set mode to a permission mode such as 'acceptEdits'.",
         "no_directories": "PermissionUpdate(type='addDirectories') has no directories. "
-                          "Set directories to a list of paths.",
+        "Set directories to a list of paths.",
         "unknown_type": "PermissionUpdate has type 'bogusType', which this version of the SDK "
-                        "cannot send. Use one of addRules, replaceRules, removeRules, setMode, "
-                        "addDirectories or removeDirectories, or upgrade the SDK if this update "
-                        "came from Claude Code.",
+        "cannot send. Use one of addRules, replaceRules, removeRules, setMode, "
+        "addDirectories or removeDirectories, or upgrade the SDK if this update "
+        "came from Claude Code.",
     },
 }
 
 
 def _permission_update_answers(python: str, cwd: Path | None = None) -> dict:
-    proc = subprocess.run([python, "-c", PERMISSION_UPDATE_PROBE], capture_output=True,
-                          text=True, timeout=60, cwd=cwd)
+    proc = subprocess.run(
+        [python, "-c", PERMISSION_UPDATE_PROBE], capture_output=True, text=True, timeout=60, cwd=cwd
+    )
     assert proc.returncode == 0, proc.stderr
     return json.loads(proc.stdout)
 

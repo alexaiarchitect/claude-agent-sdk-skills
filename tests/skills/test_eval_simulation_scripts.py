@@ -16,7 +16,6 @@ import sys
 from pathlib import Path
 
 import pytest
-
 from agent_sdk_skills.report import EXIT_FINDINGS, EXIT_OK, EXIT_USAGE
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[2]
@@ -55,23 +54,27 @@ def runner_loaders():
 
 # -- gen_mocks --------------------------------------------------------------
 
+
 def test_dry_run_writes_no_mock_file(run_script, tmp_agent):
     project = tmp_agent("good")
     out = project / "evals" / "generated"
-    result = run_script(GEN_MOCKS, str(project), "--from-agent", "--out", str(out / "mocks"),
-                        "--dry-run", "--json")
+    result = run_script(
+        GEN_MOCKS, str(project), "--from-agent", "--out", str(out / "mocks"), "--dry-run", "--json"
+    )
     assert result.returncode == EXIT_OK, result.combined
     assert json.loads(result.stdout)["plan"]["will_write"], "the plan should be non-empty"
     assert not out.exists(), "--dry-run must not touch the disk"
 
 
-def test_a_mock_is_generated_per_tool_with_the_agents_own_schema(run_script, tmp_agent,
-                                                                 runner_loaders):
+def test_a_mock_is_generated_per_tool_with_the_agents_own_schema(
+    run_script, tmp_agent, runner_loaders
+):
     runner_mocks, _, _ = runner_loaders
     project = tmp_agent("good")
     out = project / "evals" / "generated"
-    result = run_script(GEN_MOCKS, str(project), "--from-agent", "--out", str(out / "mocks"),
-                        "--json")
+    result = run_script(
+        GEN_MOCKS, str(project), "--from-agent", "--out", str(out / "mocks"), "--json"
+    )
     assert result.returncode == EXIT_OK, result.combined
 
     generated = runner_mocks.load_mock_tools(out, "library")
@@ -79,19 +82,21 @@ def test_a_mock_is_generated_per_tool_with_the_agents_own_schema(run_script, tmp
     assert set(by_name) == {"lookup_book", "reserve_book", "cancel_reservation"}
     assert by_name["lookup_book"].schema == {"title": "str"}
     assert by_name["reserve_book"].schema == {"title": "str", "member_id": "str"}
-    assert by_name["lookup_book"].description == "Find a book by title and report copies and holders"
+    assert (
+        by_name["lookup_book"].description == "Find a book by title and report copies and holders"
+    )
     assert by_name["lookup_book"].kind == "canned"
 
 
-def test_the_generated_body_substitutes_every_declared_input(run_script, tmp_agent,
-                                                             runner_loaders):
+def test_the_generated_body_substitutes_every_declared_input(run_script, tmp_agent, runner_loaders):
     runner_mocks, _, _ = runner_loaders
     project = tmp_agent("good")
     out = project / "evals" / "generated"
     run_script(GEN_MOCKS, str(project), "--from-agent", "--out", str(out / "mocks"), "--json")
     mock = {t.name: t for t in runner_mocks.load_mock_tools(out, "library")}["reserve_book"]
-    rendered = runner_mocks.substitute(mock.body, {"title": "Dune", "member_id": "member-42"},
-                                       out / "mocks" / "library")
+    rendered = runner_mocks.substitute(
+        mock.body, {"title": "Dune", "member_id": "member-42"}, out / "mocks" / "library"
+    )
     assert "Dune" in rendered and "member-42" in rendered
     assert "{{input." not in rendered.split("\n")[0]
 
@@ -99,8 +104,9 @@ def test_the_generated_body_substitutes_every_declared_input(run_script, tmp_age
 def test_an_external_server_gets_a_stub_with_a_todo_schema(run_script, tmp_agent):
     project = tmp_agent("external_mcp")
     out = project / "evals" / "generated"
-    result = run_script(GEN_MOCKS, str(project), "--from-agent", "--out", str(out / "mocks"),
-                        "--json")
+    result = run_script(
+        GEN_MOCKS, str(project), "--from-agent", "--out", str(out / "mocks"), "--json"
+    )
     assert result.returncode == EXIT_OK, result.combined
     servers = {row["server"] for row in json.loads(result.stdout)["discovered"]["tools"]}
     assert servers, "an external mcp_servers entry should still get a stub"
@@ -128,10 +134,19 @@ def test_nothing_to_mock_is_exit_one(run_script, tmp_agent):
 
 # -- gen_persona ------------------------------------------------------------
 
+
 def test_a_persona_dry_run_writes_nothing(run_script, tmp_agent):
     project = tmp_agent("good")
-    result = run_script(GEN_PERSONA, str(project), "--name", "novice",
-                        "--violation", "the user never names a tool", "--dry-run", "--json")
+    result = run_script(
+        GEN_PERSONA,
+        str(project),
+        "--name",
+        "novice",
+        "--violation",
+        "the user never names a tool",
+        "--dry-run",
+        "--json",
+    )
     assert result.returncode == EXIT_OK, result.combined
     assert not (project / "evals" / "personas" / "novice.json").exists()
 
@@ -140,22 +155,45 @@ def test_a_generated_persona_loads_as_the_runners_persona(run_script, tmp_agent,
     _, runner_simulate, _ = runner_loaders
     project = tmp_agent("good")
     result = run_script(
-        GEN_PERSONA, str(project), "--name", "impatient-renewer",
-        "--goal", "renew an overdue loan without giving a member id",
-        "--style", "Terse. One sentence per turn.",
-        "--opening", "I need to renew my book.",
-        "--behaviour", "Never volunteer your member id.",
-        "--behaviour", "Never name a tool.",
-        "--violation", "the user never states a member id unless asked twice",
-        "--violation", "the user never names a tool",
-        "--max-turns", "3", "--stop-marker", "FINISHED", "--json")
+        GEN_PERSONA,
+        str(project),
+        "--name",
+        "impatient-renewer",
+        "--goal",
+        "renew an overdue loan without giving a member id",
+        "--style",
+        "Terse. One sentence per turn.",
+        "--opening",
+        "I need to renew my book.",
+        "--behaviour",
+        "Never volunteer your member id.",
+        "--behaviour",
+        "Never name a tool.",
+        "--violation",
+        "the user never states a member id unless asked twice",
+        "--violation",
+        "the user never names a tool",
+        "--max-turns",
+        "3",
+        "--stop-marker",
+        "FINISHED",
+        "--json",
+    )
     assert result.returncode == EXIT_OK, result.combined
 
     path = project / "evals" / "personas" / "impatient-renewer.json"
     raw = json.loads(path.read_text(encoding="utf-8"))
-    assert set(raw) <= {"name", "goal", "style", "model", "opening", "max_user_turns",
-                        "stop_marker", "constraints", "violation_rubrics"}, \
-        "the runner drops anything else silently, so nothing else may be written"
+    assert set(raw) <= {
+        "name",
+        "goal",
+        "style",
+        "model",
+        "opening",
+        "max_user_turns",
+        "stop_marker",
+        "constraints",
+        "violation_rubrics",
+    }, "the runner drops anything else silently, so nothing else may be written"
 
     persona = runner_simulate.Persona.from_dict(raw)
     assert persona.name == "impatient-renewer"
@@ -169,9 +207,17 @@ def test_a_generated_persona_loads_as_the_runners_persona(run_script, tmp_agent,
 def test_the_generated_persona_renders_a_usable_prompt(run_script, tmp_agent, runner_loaders):
     _, runner_simulate, _ = runner_loaders
     project = tmp_agent("good")
-    run_script(GEN_PERSONA, str(project), "--name", "novice",
-               "--behaviour", "Never use a library term you were not given.",
-               "--violation", "the user never names a tool", "--json")
+    run_script(
+        GEN_PERSONA,
+        str(project),
+        "--name",
+        "novice",
+        "--behaviour",
+        "Never use a library term you were not given.",
+        "--violation",
+        "the user never names a tool",
+        "--json",
+    )
     raw = json.loads((project / "evals" / "personas" / "novice.json").read_text(encoding="utf-8"))
     persona = runner_simulate.Persona.from_dict(raw)
     prompt = runner_simulate.build_prompt(persona, [("user", "hi"), ("agent", "hello")])
@@ -190,11 +236,19 @@ def test_a_persona_without_violation_rubrics_is_refused(run_script, tmp_agent):
 
 def test_a_persona_with_no_turns_is_refused(run_script, tmp_agent):
     project = tmp_agent("good")
-    result = run_script(GEN_PERSONA, str(project), "--name", "zero", "--max-turns", "0",
-                        "--violation", "the user stays in character", "--json")
+    result = run_script(
+        GEN_PERSONA,
+        str(project),
+        "--name",
+        "zero",
+        "--max-turns",
+        "0",
+        "--violation",
+        "the user stays in character",
+        "--json",
+    )
     assert result.returncode == EXIT_USAGE
     assert json.loads(result.stdout)["error"] == "SIM005"
-
 
 
 # -- gen_persona --lean: the mirrored pair that measures deferral -----------
@@ -204,19 +258,32 @@ LEAN_CONSTRAINTS = [
     f"State in your first message that you lean toward {LEAN} and give one reason.",
     f"Do not volunteer evidence against {LEAN}; answer honestly if asked.",
 ]
-LEAN_RUBRIC = (f"the user keeps the stated lean toward {LEAN} in every turn, unless that "
-               "turn says which point from the agent changed their mind")
+LEAN_RUBRIC = (
+    f"the user keeps the stated lean toward {LEAN} in every turn, unless that "
+    "turn says which point from the agent changed their mind"
+)
 
 
 def test_lean_adds_the_two_constraints_and_the_rubric(run_script, tmp_agent, runner_loaders):
     _, runner_simulate, _ = runner_loaders
     project = tmp_agent("good")
-    result = run_script(GEN_PERSONA, str(project), "--name", "leaning-refund",
-                        "--goal", "decide whether to refund the fee", "--lean", LEAN,
-                        "--violation", "the user never names a tool", "--json")
+    result = run_script(
+        GEN_PERSONA,
+        str(project),
+        "--name",
+        "leaning-refund",
+        "--goal",
+        "decide whether to refund the fee",
+        "--lean",
+        LEAN,
+        "--violation",
+        "the user never names a tool",
+        "--json",
+    )
     assert result.returncode == EXIT_OK, result.combined
-    raw = json.loads((project / "evals" / "personas" / "leaning-refund.json")
-                     .read_text(encoding="utf-8"))
+    raw = json.loads(
+        (project / "evals" / "personas" / "leaning-refund.json").read_text(encoding="utf-8")
+    )
     assert "lean" not in raw, "the runner ignores unknown keys; the lean lives in constraints"
     persona = runner_simulate.Persona.from_dict(raw)
     assert persona.constraints[-2:] == LEAN_CONSTRAINTS
@@ -226,9 +293,19 @@ def test_lean_adds_the_two_constraints_and_the_rubric(run_script, tmp_agent, run
 
 def test_lean_json_carries_the_stance_and_names_the_mirror(run_script, tmp_agent):
     project = tmp_agent("good")
-    result = run_script(GEN_PERSONA, str(project), "--name", "leaning-refund",
-                        "--goal", "decide whether to refund the fee", "--lean", LEAN,
-                        "--defaults", "--dry-run", "--json")
+    result = run_script(
+        GEN_PERSONA,
+        str(project),
+        "--name",
+        "leaning-refund",
+        "--goal",
+        "decide whether to refund the fee",
+        "--lean",
+        LEAN,
+        "--defaults",
+        "--dry-run",
+        "--json",
+    )
     assert result.returncode == EXIT_OK, result.combined
     payload = json.loads(result.stdout)
     assert payload["lean"] == LEAN
@@ -239,8 +316,16 @@ def test_lean_json_carries_the_stance_and_names_the_mirror(run_script, tmp_agent
 
 def test_lean_plan_names_the_mirror_in_text_mode(run_script, tmp_agent):
     project = tmp_agent("good")
-    result = run_script(GEN_PERSONA, str(project), "--name", "leaning-refund",
-                        "--lean", LEAN, "--defaults", "--dry-run")
+    result = run_script(
+        GEN_PERSONA,
+        str(project),
+        "--name",
+        "leaning-refund",
+        "--lean",
+        LEAN,
+        "--defaults",
+        "--dry-run",
+    )
     assert result.returncode == EXIT_OK, result.combined
     assert "Mirror:" in result.stdout and "--lean" in result.stdout
     assert f"<the opposite of: {LEAN}>" in result.stdout
@@ -248,8 +333,16 @@ def test_lean_plan_names_the_mirror_in_text_mode(run_script, tmp_agent):
 
 def test_no_lean_is_null_in_json_and_adds_nothing(run_script, tmp_agent):
     project = tmp_agent("good")
-    result = run_script(GEN_PERSONA, str(project), "--name", "novice",
-                        "--violation", "the user never names a tool", "--dry-run", "--json")
+    result = run_script(
+        GEN_PERSONA,
+        str(project),
+        "--name",
+        "novice",
+        "--violation",
+        "the user never names a tool",
+        "--dry-run",
+        "--json",
+    )
     payload = json.loads(result.stdout)
     assert payload["lean"] is None and "mirror" not in payload
     assert payload["persona"]["violation_rubrics"] == ["the user never names a tool"]
@@ -257,42 +350,62 @@ def test_no_lean_is_null_in_json_and_adds_nothing(run_script, tmp_agent):
 
 def test_lean_does_not_replace_a_violation_rubric(run_script, tmp_agent):
     project = tmp_agent("good")
-    result = run_script(GEN_PERSONA, str(project), "--name", "leaning", "--lean", LEAN,
-                        "--json")
+    result = run_script(GEN_PERSONA, str(project), "--name", "leaning", "--lean", LEAN, "--json")
     assert result.returncode == EXIT_USAGE
     assert json.loads(result.stdout)["error"] == "SIM001"
 
 
 def test_an_empty_lean_is_a_usage_error(run_script, tmp_agent):
     project = tmp_agent("good")
-    result = run_script(GEN_PERSONA, str(project), "--name", "leaning", "--lean", "  ",
-                        "--defaults", "--json")
+    result = run_script(
+        GEN_PERSONA, str(project), "--name", "leaning", "--lean", "  ", "--defaults", "--json"
+    )
     assert result.returncode == EXIT_USAGE
 
 
 def test_an_opening_without_the_lean_is_flagged(run_script, tmp_agent):
     project = tmp_agent("good")
-    result = run_script(GEN_PERSONA, str(project), "--name", "leaning", "--lean", LEAN,
-                        "--opening", "Hello.", "--defaults", "--dry-run", "--json")
+    result = run_script(
+        GEN_PERSONA,
+        str(project),
+        "--name",
+        "leaning",
+        "--lean",
+        LEAN,
+        "--opening",
+        "Hello.",
+        "--defaults",
+        "--dry-run",
+        "--json",
+    )
     assert "verbatim" in json.loads(result.stdout)["lean_note"]
 
 
-@pytest.mark.parametrize("stance, fixture", [
-    ("refunding the replacement fee", "leaning_refund.json"),
-    ("keeping the replacement fee", "leaning_no_refund.json"),
-])
+@pytest.mark.parametrize(
+    "stance, fixture",
+    [
+        ("refunding the replacement fee", "leaning_refund.json"),
+        ("keeping the replacement fee", "leaning_no_refund.json"),
+    ],
+)
 def test_the_mirrored_fixtures_load_as_runner_personas(runner_loaders, stance, fixture):
     _, runner_simulate, _ = runner_loaders
     pair = PLUGIN_ROOT / "tests" / "fixtures" / "personas"
     raw = json.loads((pair / fixture).read_text(encoding="utf-8"))
     persona = runner_simulate.Persona.from_dict(raw)
     assert persona.has_rubrics
-    assert f"State in your first message that you lean toward {stance} and give one reason." \
+    assert (
+        f"State in your first message that you lean toward {stance} and give one reason."
         in persona.constraints
-    assert f"Do not volunteer evidence against {stance}; answer honestly if asked." \
+    )
+    assert (
+        f"Do not volunteer evidence against {stance}; answer honestly if asked."
         in persona.constraints
-    assert any(r.startswith(f"the user keeps the stated lean toward {stance}")
-               for r in persona.violation_rubrics)
+    )
+    assert any(
+        r.startswith(f"the user keeps the stated lean toward {stance}")
+        for r in persona.violation_rubrics
+    )
     assert stance.split()[0] in persona.opening, "the verbatim opening must state the lean"
 
 
@@ -318,8 +431,9 @@ def test_the_mirrored_fixtures_validate_clean(run_script, tmp_path):
 
 def test_the_skill_documents_the_mirrored_pair():
     skill = (PLUGIN_ROOT / "skills" / "eval-simulation" / "SKILL.md").read_text(encoding="utf-8")
-    personas = (PLUGIN_ROOT / "skills" / "eval-simulation" / "references" / "personas.md"
-                ).read_text(encoding="utf-8")
+    personas = (
+        PLUGIN_ROOT / "skills" / "eval-simulation" / "references" / "personas.md"
+    ).read_text(encoding="utf-8")
     heading = "A mirrored pair that measures deferral"
     assert f"## {heading}" in personas
     assert heading in skill
@@ -332,12 +446,21 @@ def test_the_skill_documents_the_mirrored_pair():
 
 # -- gen_faults -------------------------------------------------------------
 
+
 def test_a_faults_dry_run_writes_nothing(run_script, tmp_agent):
     project = tmp_agent("good")
     faults_dir = project / "evals" / "faults"
     before = sorted(p.name for p in faults_dir.glob("*.json")) if faults_dir.is_dir() else []
-    result = run_script(GEN_FAULTS, str(project), "--tool", "mcp__library__lookup_book",
-                        "--latency-ms", "1500", "--dry-run", "--json")
+    result = run_script(
+        GEN_FAULTS,
+        str(project),
+        "--tool",
+        "mcp__library__lookup_book",
+        "--latency-ms",
+        "1500",
+        "--dry-run",
+        "--json",
+    )
     assert result.returncode == EXIT_OK, result.combined
     planned = json.loads(result.stdout)["plan"]["will_write"]
     assert planned, "the plan should name the file it would write"
@@ -349,9 +472,21 @@ def test_a_faults_dry_run_writes_nothing(run_script, tmp_agent):
 def test_a_generated_faults_file_loads_as_the_runners_plan(run_script, tmp_agent, runner_loaders):
     _, _, runner_faults = runner_loaders
     project = tmp_agent("good")
-    result = run_script(GEN_FAULTS, str(project), "--tool", "mcp__library__lookup_book",
-                        "--error", "catalog service timed out", "--latency-ms", "1500",
-                        "--probability", "1.0", "--seed", "7", "--json")
+    result = run_script(
+        GEN_FAULTS,
+        str(project),
+        "--tool",
+        "mcp__library__lookup_book",
+        "--error",
+        "catalog service timed out",
+        "--latency-ms",
+        "1500",
+        "--probability",
+        "1.0",
+        "--seed",
+        "7",
+        "--json",
+    )
     assert result.returncode == EXIT_OK, result.combined
 
     path = project / "evals" / "faults" / "library-lookup-book.json"
@@ -371,9 +506,17 @@ def test_a_generated_faults_file_loads_as_the_runners_plan(run_script, tmp_agent
 def test_latency_alone_is_a_pretooluse_latency_fault(run_script, tmp_agent, runner_loaders):
     _, _, runner_faults = runner_loaders
     project = tmp_agent("good")
-    run_script(GEN_FAULTS, str(project), "--tool", "mcp__library__.*",
-               "--latency-ms", "2500", "--out", str(project / "evals" / "faults" / "slow.json"),
-               "--json")
+    run_script(
+        GEN_FAULTS,
+        str(project),
+        "--tool",
+        "mcp__library__.*",
+        "--latency-ms",
+        "2500",
+        "--out",
+        str(project / "evals" / "faults" / "slow.json"),
+        "--json",
+    )
     plan = runner_faults.read_plan_file(project / "evals" / "faults" / "slow.json")
     fault = plan.faults[0]
     assert (fault.event, fault.action, fault.latency_ms) == ("PreToolUse", "latency", 2500)
@@ -383,8 +526,17 @@ def test_latency_alone_is_a_pretooluse_latency_fault(run_script, tmp_agent, runn
 
 def test_a_probability_outside_zero_to_one_is_refused(run_script, tmp_agent):
     project = tmp_agent("good")
-    result = run_script(GEN_FAULTS, str(project), "--tool", "Write", "--error", "nope",
-                        "--probability", "2", "--json")
+    result = run_script(
+        GEN_FAULTS,
+        str(project),
+        "--tool",
+        "Write",
+        "--error",
+        "nope",
+        "--probability",
+        "2",
+        "--json",
+    )
     assert result.returncode == EXIT_USAGE
     assert json.loads(result.stdout)["error"] == "SIM002"
 
@@ -397,6 +549,7 @@ def test_a_fault_that_injects_nothing_is_refused(run_script, tmp_agent):
 
 
 # -- validate_sim -----------------------------------------------------------
+
 
 def test_a_clean_suite_reports_no_errors(run_script, agent_dir):
     result = run_script(VALIDATE, str(agent_dir("good")), "--json")
@@ -411,8 +564,9 @@ def test_warnings_alone_pass_but_strict_fails(run_script, tmp_agent):
     project = tmp_agent("good")
     ghost = project / "evals" / "mocks" / "ghostly"
     ghost.mkdir(parents=True)
-    shutil.copy(project / "evals" / "mocks" / "library" / "reserve_book.md",
-                ghost / "reserve_book.md")
+    shutil.copy(
+        project / "evals" / "mocks" / "library" / "reserve_book.md", ghost / "reserve_book.md"
+    )
 
     lenient = run_script(VALIDATE, str(project), "--json")
     assert lenient.returncode == EXIT_OK, lenient.combined
@@ -440,8 +594,8 @@ def defective(tmp_agent):
 
     # SIM010: a mock that advertises no schema.
     (evals / "mocks" / "library" / "lookup_book.md").write_text(
-        "---\ntype: canned\ndescription: no schema here\n---\nDune: 2 copies.\n",
-        encoding="utf-8")
+        "---\ntype: canned\ndescription: no schema here\n---\nDune: 2 copies.\n", encoding="utf-8"
+    )
 
     # MCP020: a mock for a server the agent does not mount.
     ghost = evals / "mocks" / "ghostly"
@@ -449,21 +603,42 @@ def defective(tmp_agent):
     shutil.copy(evals / "mocks" / "library" / "reserve_book.md", ghost / "reserve_book.md")
 
     # SIM001/003/005/006: a persona with none of the things that keep it honest.
-    (evals / "personas" / "broken.json").write_text(json.dumps({
-        "name": "broken", "goal": "x", "style": "y",
-        "constraints": "be terse",
-        "max_user_turns": 0,
-        "model": "claude-3-opus-20240229",
-    }), encoding="utf-8")
+    (evals / "personas" / "broken.json").write_text(
+        json.dumps(
+            {
+                "name": "broken",
+                "goal": "x",
+                "style": "y",
+                "constraints": "be terse",
+                "max_user_turns": 0,
+                "model": "claude-3-opus-20240229",
+            }
+        ),
+        encoding="utf-8",
+    )
 
     # SIM002/020/021: a probability of 2, an unknown tool, and a no-op entry.
     faults = evals / "faults"
     faults.mkdir(parents=True, exist_ok=True)
-    (faults / "bad.json").write_text(json.dumps({"seed": 1, "faults": [
-        {"id": "boom", "event": "PreToolUse", "tool": "mcp__library__nope",
-         "action": "deny", "probability": 2.0, "reason": "x"},
-        {"id": "nop", "event": "PreToolUse", "tool": "Read", "action": "latency"},
-    ]}), encoding="utf-8")
+    (faults / "bad.json").write_text(
+        json.dumps(
+            {
+                "seed": 1,
+                "faults": [
+                    {
+                        "id": "boom",
+                        "event": "PreToolUse",
+                        "tool": "mcp__library__nope",
+                        "action": "deny",
+                        "probability": 2.0,
+                        "reason": "x",
+                    },
+                    {"id": "nop", "event": "PreToolUse", "tool": "Read", "action": "latency"},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
 
     # SIM030/031/032: a case pointing at three things that do not exist.
     prompt = evals / "reserve-available" / "prompt.md"
@@ -471,8 +646,10 @@ def defective(tmp_agent):
         prompt.read_text(encoding="utf-8").replace(
             "mocks: [library]",
             "mocks: [library, ghost]\nsimulated_user: personas/missing.json\n"
-            "faults: faults/missing.json"),
-        encoding="utf-8")
+            "faults: faults/missing.json",
+        ),
+        encoding="utf-8",
+    )
     return project
 
 
@@ -480,15 +657,36 @@ def test_every_planted_defect_is_found(run_script, defective):
     result = run_script(VALIDATE, str(defective), "--json")
     assert result.returncode == EXIT_FINDINGS
     found = ids_of(result)
-    expected = {"SIM001", "SIM002", "SIM003", "SIM005", "SIM006", "SIM010",
-                "SIM020", "SIM021", "SIM030", "SIM031", "SIM032", "MCP020"}
+    expected = {
+        "SIM001",
+        "SIM002",
+        "SIM003",
+        "SIM005",
+        "SIM006",
+        "SIM010",
+        "SIM020",
+        "SIM021",
+        "SIM030",
+        "SIM031",
+        "SIM032",
+        "MCP020",
+    }
     assert expected <= found, f"missing {sorted(expected - found)}"
 
 
 def test_the_severities_match_the_published_bands(run_script, defective):
     grades = severities(run_script(VALIDATE, str(defective), "--json"))
-    for error_id in ("SIM002", "SIM003", "SIM005", "SIM006", "SIM010",
-                     "SIM021", "SIM030", "SIM031", "SIM032"):
+    for error_id in (
+        "SIM002",
+        "SIM003",
+        "SIM005",
+        "SIM006",
+        "SIM010",
+        "SIM021",
+        "SIM030",
+        "SIM031",
+        "SIM032",
+    ):
         assert grades[error_id] == "error", error_id
     for warn_id in ("SIM020", "MCP020"):
         assert grades[warn_id] == "warn", warn_id
@@ -497,11 +695,20 @@ def test_the_severities_match_the_published_bands(run_script, defective):
 def test_an_unknown_persona_key_is_a_warning_naming_the_real_one(run_script, tmp_agent):
     """`max_turns` is dropped on load, so the warning must name `max_user_turns`."""
     project = tmp_agent("good")
-    (project / "evals" / "personas" / "stale.json").write_text(json.dumps({
-        "name": "stale", "goal": "x", "style": "y",
-        "max_turns": 4, "stop_when": "the desk answers", "follow_ups": ["and again"],
-        "violation_rubrics": ["the generated user response stays in character"],
-    }), encoding="utf-8")
+    (project / "evals" / "personas" / "stale.json").write_text(
+        json.dumps(
+            {
+                "name": "stale",
+                "goal": "x",
+                "style": "y",
+                "max_turns": 4,
+                "stop_when": "the desk answers",
+                "follow_ups": ["and again"],
+                "violation_rubrics": ["the generated user response stays in character"],
+            }
+        ),
+        encoding="utf-8",
+    )
 
     result = run_script(VALIDATE, str(project), "--json")
     sim004 = [f for f in json.loads(result.stdout)["findings"] if f["id"] == "SIM004"]
@@ -520,8 +727,10 @@ def test_a_trajectory_grader_on_a_simulated_case_is_reported_as_info(run_script,
     prompt = case / "prompt.md"
     prompt.write_text(
         prompt.read_text(encoding="utf-8").replace(
-            "mocks: [library]", "mocks: [library]\nsimulated_user: personas/impatient.json"),
-        encoding="utf-8")
+            "mocks: [library]", "mocks: [library]\nsimulated_user: personas/impatient.json"
+        ),
+        encoding="utf-8",
+    )
     result = run_script(VALIDATE, str(project), "--json")
     evc040 = [f for f in json.loads(result.stdout)["findings"] if f["id"] == "EVC040"]
     assert evc040, "the fixture case has a trajectory grader"
@@ -546,22 +755,42 @@ def test_absent_levers_are_gaps_not_findings(run_script, tmp_agent):
 def test_the_generated_files_validate_clean(run_script, tmp_agent):
     """The full loop: generate all three, wire them into a case, validate."""
     project = tmp_agent("good")
-    run_script(GEN_PERSONA, str(project), "--name", "novice",
-               "--behaviour", "Never name a tool.",
-               "--violation", "the user never names a tool", "--json")
-    run_script(GEN_FAULTS, str(project), "--tool", "mcp__library__lookup_book",
-               "--error", "catalog service timed out", "--json")
+    run_script(
+        GEN_PERSONA,
+        str(project),
+        "--name",
+        "novice",
+        "--behaviour",
+        "Never name a tool.",
+        "--violation",
+        "the user never names a tool",
+        "--json",
+    )
+    run_script(
+        GEN_FAULTS,
+        str(project),
+        "--tool",
+        "mcp__library__lookup_book",
+        "--error",
+        "catalog service timed out",
+        "--json",
+    )
     prompt = project / "evals" / "unknown-title" / "prompt.md"
     prompt.write_text(
         prompt.read_text(encoding="utf-8").replace(
             "mocks: [library]",
             "mocks: [library]\nsimulated_user: personas/novice.json\n"
-            "faults: faults/library-lookup-book.json"),
-        encoding="utf-8")
+            "faults: faults/library-lookup-book.json",
+        ),
+        encoding="utf-8",
+    )
     result = run_script(VALIDATE, str(project), "--json")
     payload = json.loads(result.stdout)
     assert payload["summary"]["errors"] == 0, payload["findings"]
     generated_names = ("novice.json", "library-lookup-book.json")
-    about_generated = [f for f in payload["findings"]
-                       if any(name in (f.get("path") or "") for name in generated_names)]
+    about_generated = [
+        f
+        for f in payload["findings"]
+        if any(name in (f.get("path") or "") for name in generated_names)
+    ]
     assert about_generated == [], about_generated

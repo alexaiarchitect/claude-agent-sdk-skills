@@ -9,7 +9,6 @@ from __future__ import annotations
 import json
 
 import pytest
-
 from agent_sdk_skills.report import EXIT_FINDINGS, EXIT_OK, EXIT_USAGE
 
 CHECK = "skills/agent-deploy/scripts/deploy_check.py"
@@ -31,6 +30,7 @@ def check(run_script):
 
 # -- the clean case -------------------------------------------------------
 
+
 def test_the_deploy_ready_fixture_comes_back_clean(check, agent_dir):
     result = check(agent_dir("deploy_ready"))
     assert ids_of(result) == set()
@@ -46,6 +46,7 @@ def test_a_laptop_agent_is_not_judged_as_a_hosted_one(check, agent_dir):
 
 
 # -- credentials ----------------------------------------------------------
+
 
 def test_a_subscription_token_beside_a_dockerfile_is_an_error(check, tmp_agent):
     project = tmp_agent("deploy_ready")
@@ -92,8 +93,9 @@ def test_an_environment_reference_is_not_mistaken_for_a_literal(check, tmp_agent
 def test_copying_dotenv_into_the_image_is_an_error(check, tmp_agent):
     project = tmp_agent("deploy_ready")
     dockerfile = (project / "Dockerfile").read_text()
-    (project / "Dockerfile").write_text(dockerfile.replace("COPY agent.py ./",
-                                                           "COPY agent.py .env ./"))
+    (project / "Dockerfile").write_text(
+        dockerfile.replace("COPY agent.py ./", "COPY agent.py .env ./")
+    )
     assert "HST041" in ids_of(check(project))
 
 
@@ -107,12 +109,16 @@ def test_copying_everything_while_a_dotenv_exists_is_an_error(check, tmp_agent):
 
 # -- ceilings, isolation, telemetry, state -------------------------------
 
-@pytest.mark.parametrize("removed,expected", [
-    ("        max_turns=6,\n", "HST010"),
-    ("        max_budget_usd=0.50,\n", "HST011"),
-    ("        setting_sources=[],\n", "HST020"),
-    ('        cwd=str(session_dir(session_id)),\n', "HST022"),
-])
+
+@pytest.mark.parametrize(
+    "removed,expected",
+    [
+        ("        max_turns=6,\n", "HST010"),
+        ("        max_budget_usd=0.50,\n", "HST011"),
+        ("        setting_sources=[],\n", "HST020"),
+        ("        cwd=str(session_dir(session_id)),\n", "HST022"),
+    ],
+)
 def test_removing_one_guard_produces_one_finding(check, tmp_agent, removed, expected):
     project = tmp_agent("deploy_ready")
     source = (project / "agent.py").read_text()
@@ -169,6 +175,7 @@ def test_the_found_block_records_the_credential_style_and_the_ceilings(check, ag
 
 # -- gen_dockerfile -------------------------------------------------------
 
+
 def test_dockerfile_dry_run_writes_nothing(run_script, tmp_path):
     result = run_script(GEN_DOCKERFILE, str(tmp_path), "--dry-run")
     assert result.returncode == EXIT_OK
@@ -185,10 +192,14 @@ def test_the_generated_dockerfile_follows_the_content_rules(run_script, tmp_path
     assert "HEALTHCHECK" in dockerfile
     assert "OTEL_TRACES_EXPORTER" in dockerfile
     assert "# ENV CLAUDE_CODE_ENABLE_TELEMETRY=1" in dockerfile, "telemetry is commented"
-    copy_lines = [line for line in dockerfile.splitlines()
-                  if line.strip().upper().startswith(("COPY ", "ADD "))]
-    assert copy_lines and all(".env" not in line and not line.strip().endswith(". .")
-                              for line in copy_lines)
+    copy_lines = [
+        line
+        for line in dockerfile.splitlines()
+        if line.strip().upper().startswith(("COPY ", "ADD "))
+    ]
+    assert copy_lines and all(
+        ".env" not in line and not line.strip().endswith(". .") for line in copy_lines
+    )
     assert "sk-ant-" not in dockerfile
     assert "claude-agent-sdk" in (tmp_path / "requirements.txt").read_text()
     assert ".env" in (tmp_path / ".dockerignore").read_text()
@@ -225,6 +236,7 @@ def test_existing_files_are_skipped_until_force(run_script, tmp_path):
 
 # -- gen_secure_settings --------------------------------------------------
 
+
 def test_settings_dry_run_writes_nothing(run_script, tmp_path):
     result = run_script(GEN_SETTINGS, str(tmp_path), "--dry-run")
     assert result.returncode == EXIT_OK
@@ -232,7 +244,9 @@ def test_settings_dry_run_writes_nothing(run_script, tmp_path):
 
 
 def test_the_generated_settings_lock_the_agent_down(run_script, tmp_path):
-    assert run_script(GEN_SETTINGS, str(tmp_path), "--allow", "mcp__library__*").returncode == EXIT_OK
+    assert (
+        run_script(GEN_SETTINGS, str(tmp_path), "--allow", "mcp__library__*").returncode == EXIT_OK
+    )
     settings = json.loads((tmp_path / "agent_settings.json").read_text())
     assert settings["permissions"]["defaultMode"] == "dontAsk"
     assert settings["permissions"]["allow"] == ["mcp__library__*"]

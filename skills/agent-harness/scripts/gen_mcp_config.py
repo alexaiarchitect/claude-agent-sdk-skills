@@ -77,42 +77,64 @@ ALLOWED_TOOLS = ["mcp__{server}__*"]
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("--server", required=True,
-                        help="the key, which becomes the mcp__<server>__ prefix")
+    parser.add_argument(
+        "--server", required=True, help="the key, which becomes the mcp__<server>__ prefix"
+    )
     parser.add_argument("--command", help="stdio: the executable to run")
-    parser.add_argument("--args", nargs="*", default=[],
-                        help="stdio: arguments that do not start with a dash")
-    parser.add_argument("--arg", action="append", default=[],
-                        help="stdio: one argument, repeatable. Use this form for anything "
-                             "starting with a dash: --arg=-y --arg=@scope/package")
+    parser.add_argument(
+        "--args", nargs="*", default=[], help="stdio: arguments that do not start with a dash"
+    )
+    parser.add_argument(
+        "--arg",
+        action="append",
+        default=[],
+        help="stdio: one argument, repeatable. Use this form for anything "
+        "starting with a dash: --arg=-y --arg=@scope/package",
+    )
     parser.add_argument("--url", help="http/sse: the server URL")
-    parser.add_argument("--transport", choices=("http", "sse"), default="http",
-                        help="for --url (default: http; the SDK type declares only 'http', "
-                             "while .mcp.json also accepts 'streamable-http')")
-    parser.add_argument("--env", action="append", default=[], metavar="KEY=VALUE",
-                        help="environment for a stdio server; use ${VAR} so no secret is "
-                             "written into the file")
+    parser.add_argument(
+        "--transport",
+        choices=("http", "sse"),
+        default="http",
+        help="for --url (default: http; the SDK type declares only 'http', "
+        "while .mcp.json also accepts 'streamable-http')",
+    )
+    parser.add_argument(
+        "--env",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="environment for a stdio server; use ${VAR} so no secret is written into the file",
+    )
     parser.add_argument("--as", dest="kind", choices=("mcp-json", "python"), default="python")
-    parser.add_argument("--out", help="where to write (default: .mcp.json or "
-                                     "mcp_servers_<server>.py)")
-    parser.add_argument("--dry-run", action="store_true",
-                        help="print the write plan and the snippet; write nothing")
+    parser.add_argument(
+        "--out", help="where to write (default: .mcp.json or mcp_servers_<server>.py)"
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="print the write plan and the snippet; write nothing"
+    )
     parser.add_argument("--force", action="store_true", help="replace an existing file")
     parser.add_argument("--json", action="store_true", help="print the plan as JSON")
     args = parser.parse_args(argv)
 
     if not SERVER_KEY.match(args.server):
-        print(f"error: {args.server!r} is not usable as a server key: it becomes part of "
-              "every tool name (mcp__<server>__<tool>), so use letters, digits, "
-              "underscore, dot or hyphen.", file=sys.stderr)
+        print(
+            f"error: {args.server!r} is not usable as a server key: it becomes part of "
+            "every tool name (mcp__<server>__<tool>), so use letters, digits, "
+            "underscore, dot or hyphen.",
+            file=sys.stderr,
+        )
         return EXIT_USAGE
     if bool(args.command) == bool(args.url):
-        print("error: give exactly one of --command (stdio) or --url (http/sse). "
-              "In-process tools need no config: build them with @tool and "
-              "create_sdk_mcp_server, then put the returned object in mcp_servers.",
-              file=sys.stderr)
+        print(
+            "error: give exactly one of --command (stdio) or --url (http/sse). "
+            "In-process tools need no config: build them with @tool and "
+            "create_sdk_mcp_server, then put the returned object in mcp_servers.",
+            file=sys.stderr,
+        )
         return EXIT_USAGE
 
     environment: dict[str, str] = {}
@@ -141,20 +163,30 @@ def main(argv: list[str] | None = None) -> int:
         content = dumps_json({"mcpServers": servers})
     else:
         out = Path(args.out) if args.out else Path(f"mcp_servers_{args.server}.py")
-        rendered = json.dumps(servers, indent=4).replace(": true", ": True").replace(
-            ": false", ": False").replace(": null", ": None")
+        rendered = (
+            json.dumps(servers, indent=4)
+            .replace(": true", ": True")
+            .replace(": false", ": False")
+            .replace(": null", ": None")
+        )
         content = PYTHON_TEMPLATE.format(server=args.server, servers=rendered)
 
     plan = WritePlan()
-    plan.add(out, content, force=args.force,
-             reason=f"{'stdio' if args.command else args.transport} server "
-                    f"\"{args.server}\" -> tools named mcp__{args.server}__*")
+    plan.add(
+        out,
+        content,
+        force=args.force,
+        reason=f"{'stdio' if args.command else args.transport} server "
+        f'"{args.server}" -> tools named mcp__{args.server}__*',
+    )
 
     payload = {
         "server": args.server,
         "transport": "stdio" if args.command else args.transport,
         "tool_prefix": f"mcp__{args.server}__",
-        "kind": args.kind, "out": str(out), "dry_run": args.dry_run,
+        "kind": args.kind,
+        "out": str(out),
+        "dry_run": args.dry_run,
         "plan": plan.to_dict(),
     }
     if args.json:
@@ -176,11 +208,15 @@ def main(argv: list[str] | None = None) -> int:
     if not args.json:
         for path in written:
             print(f"wrote {path}")
-        print(f"Tools will be named mcp__{args.server}__<tool>; pre-approve them in "
-              "allowed_tools or they fall through to permission_mode.")
+        print(
+            f"Tools will be named mcp__{args.server}__<tool>; pre-approve them in "
+            "allowed_tools or they fall through to permission_mode."
+        )
         if args.kind == "mcp-json":
-            print("Note: .mcp.json is ignored when strict_mcp_config=True, and loading it "
-                  "at all depends on the machine. An eval should use the python form.")
+            print(
+                "Note: .mcp.json is ignored when strict_mcp_config=True, and loading it "
+                "at all depends on the machine. An eval should use the python form."
+            )
     return EXIT_OK
 
 

@@ -50,6 +50,7 @@ def load_series(directory):
 
 # -- check_budget ----------------------------------------------------------
 
+
 def test_a_run_inside_every_ceiling_passes(happy_result):
     verdict = check_budget(happy_result, {"max_turns": 6, "max_cost_usd": 0.25})
     assert verdict.status == STATUS_PASSED
@@ -95,13 +96,13 @@ def test_informational_can_be_declared_in_the_grader(happy_result):
 
 
 def test_token_ceilings_read_the_measured_usage_keys(happy_result):
-    verdict = check_budget(happy_result, {"max_input_tokens": 100,
-                                          "max_output_tokens": 1000,
-                                          "max_cache_read_tokens": 10000})
+    verdict = check_budget(
+        happy_result,
+        {"max_input_tokens": 100, "max_output_tokens": 1000, "max_cache_read_tokens": 10000},
+    )
     assert verdict.status == STATUS_PASSED
     fields = {c.field for c in verdict.checks}
-    assert fields == {"usage.input_tokens", "usage.output_tokens",
-                      "usage.cache_read_input_tokens"}
+    assert fields == {"usage.input_tokens", "usage.output_tokens", "usage.cache_read_input_tokens"}
 
 
 def test_a_ceiling_with_no_value_in_the_result_is_reported_as_unmeasured():
@@ -144,11 +145,15 @@ def test_total_tokens_counts_cache_reads_too(happy_result):
 
 # -- rate limits and usage limits ------------------------------------------
 
-@pytest.mark.parametrize("status,verdict", [
-    ("allowed", "keep"),
-    ("allowed_warning", "warn"),
-    ("rejected", "stop"),
-])
+
+@pytest.mark.parametrize(
+    "status,verdict",
+    [
+        ("allowed", "keep"),
+        ("allowed_warning", "warn"),
+        ("rejected", "stop"),
+    ],
+)
 def test_only_a_rejected_status_stops_anything(status, verdict):
     assert rate_limit_verdict(status) == verdict
 
@@ -189,8 +194,11 @@ def test_a_429_is_recognised_as_a_usage_limit_with_certainty(traces):
 
 def test_limit_wording_in_an_error_result_is_recognised_as_likely():
     """There is no SDK message type for this, so it has to be inferred."""
-    event = {"is_error": True, "subtype": "error_during_execution",
-             "result_text": "Claude usage limit reached. Your limit will reset at 6pm."}
+    event = {
+        "is_error": True,
+        "subtype": "error_during_execution",
+        "result_text": "Claude usage limit reached. Your limit will reset at 6pm.",
+    }
     limit = usage_limit_from_result(event)
     assert limit["confidence"] == "likely"
     assert "inferred" in limit["reason"]
@@ -203,12 +211,16 @@ def test_an_ordinary_failure_is_not_a_usage_limit(happy_result):
 
 def test_limit_wording_without_an_error_is_not_a_hit():
     """An agent that says the words has not hit anything."""
-    assert usage_limit_from_result(
-        {"is_error": False, "subtype": "success",
-         "result_text": "your quota is fine"}) is None
+    assert (
+        usage_limit_from_result(
+            {"is_error": False, "subtype": "success", "result_text": "your quota is fine"}
+        )
+        is None
+    )
 
 
 # -- findings --------------------------------------------------------------
+
 
 def test_a_turn_limit_produces_a_warning_that_reads_it_as_inconclusive(traces):
     findings = budget_findings(result_event(load_trace(traces / "max_turns.trace.jsonl")))
@@ -233,6 +245,7 @@ def test_a_healthy_run_produces_no_finding(happy_result):
 
 # -- the efficiency table --------------------------------------------------
 
+
 def test_the_efficiency_table_averages_each_cases_runs(results):
     rows = {row["case"]: row for row in efficiency_rows(load_series(results / "series_5run"))}
     assert rows["reserve-available"]["runs"] == 5
@@ -249,8 +262,9 @@ def test_pass_rate_stays_a_separate_column_from_cost(results):
 
 
 def test_a_series_with_no_measured_runs_says_so(results):
-    rows = efficiency_rows([{"case": "x", "runs": [{"run": 1, "status": "NOT_EVALUATED",
-                                                    "graders": []}]}])
+    rows = efficiency_rows(
+        [{"case": "x", "runs": [{"run": 1, "status": "NOT_EVALUATED", "graders": []}]}]
+    )
     assert rows[0]["note"].startswith("no measured runs")
     assert rows[0]["turns"] is None
 
@@ -278,6 +292,7 @@ def test_a_cost_figure_without_its_basis_says_so():
 
 # -- more than one model, and the cost basis -------------------------------
 
+
 def test_a_measured_two_model_run_names_every_model_it_was_billed_for(fixtures):
     """CLI 2.1.294 billed Haiku 5.5 for its own background work, unasked (2026-10-11)."""
     result = result_event(load_trace(fixtures / "traces" / "two_models.trace.jsonl"))
@@ -302,8 +317,7 @@ def test_undeclared_model_usage_keys_never_raise():
     """`costBasis` and `thinkingTokens` are on the wire but not on the TypedDict."""
     assert model_usage_of({"model_usage": "not a dict"}) == {}
     assert model_usage_of({"model_usage": {"m": "not a dict"}}) == {}
-    assert model_thinking_tokens({"model_usage": {"a": {"thinkingTokens": 7},
-                                                  "b": {}}}) == 7
+    assert model_thinking_tokens({"model_usage": {"a": {"thinkingTokens": 7}, "b": {}}}) == 7
     assert model_thinking_tokens({}) == 0
 
 
@@ -316,6 +330,7 @@ def test_the_efficiency_rows_carry_the_models_and_the_basis(fixtures):
 
 
 # -- is_error on a success subtype (Python SDK docs, Claude Code 2.1.310) ----
+
 
 def test_a_refusal_with_limit_words_is_not_read_as_a_usage_limit(traces):
     """The fixture's refusal text says "quota"; `stop_reason` is read first."""
@@ -334,17 +349,27 @@ def test_a_refusal_gets_its_own_results_finding_not_an_error_one(traces):
 
 
 def test_a_deferred_tool_missing_on_resume_is_its_own_finding():
-    result = {"subtype": "success", "is_error": True, "stop_reason": "tool_deferred_unavailable",
-              "terminal_reason": "completed", "result_text": "rate limit tool not available",
-              "deferred_tool_use": {"id": "toolu_1", "name": "mcp__x__y", "input": {}}}
+    result = {
+        "subtype": "success",
+        "is_error": True,
+        "stop_reason": "tool_deferred_unavailable",
+        "terminal_reason": "completed",
+        "result_text": "rate limit tool not available",
+        "deferred_tool_use": {"id": "toolu_1", "name": "mcp__x__y", "input": {}},
+    }
     assert usage_limit_from_result(result) is None
     assert [f.id for f in budget_findings(result)] == ["RES013"]
 
 
 def test_an_error_in_place_of_a_response_still_reads_its_limit_wording():
     """Any other `stop_reason` with `is_error` on `success` is an error, as before."""
-    result = {"subtype": "success", "is_error": True, "stop_reason": None,
-              "terminal_reason": "api_error", "result_text": "API Error: usage limit reached"}
+    result = {
+        "subtype": "success",
+        "is_error": True,
+        "stop_reason": None,
+        "terminal_reason": "api_error",
+        "result_text": "API Error: usage limit reached",
+    }
     assert usage_limit_from_result(result)["confidence"] == "likely"
     assert [f.id for f in budget_findings(result)] == ["RES011"]
 
@@ -358,8 +383,12 @@ def test_a_one_tool_call_run_under_max_turns_1_names_the_plus_one_rule(traces):
     """Measured 2026-10-29 (CLI 2.1.310): one tool call under `max_turns=1` ends
     `error_max_turns` with `stop_reason "tool_use"`, `num_turns 2`, no final text."""
     result = result_event(load_trace(traces / "max_turns_one.trace.jsonl"))
-    assert (result.data["subtype"], result.data["stop_reason"], result.data["num_turns"],
-            result.data["result_text"]) == ("error_max_turns", "tool_use", 2, None)
+    assert (
+        result.data["subtype"],
+        result.data["stop_reason"],
+        result.data["num_turns"],
+        result.data["result_text"],
+    ) == ("error_max_turns", "tool_use", 2, None)
     findings = budget_findings(result)
     assert [f.id for f in findings] == ["RES010"]
     assert findings[0].severity == "warn"
@@ -369,9 +398,12 @@ def test_a_one_tool_call_run_under_max_turns_1_names_the_plus_one_rule(traces):
 
 def test_the_plus_one_sentence_is_the_documented_wording():
     from agent_sdk_skills.budget import MAX_TURNS_PLUS_ONE
-    assert MAX_TURNS_PLUS_ONE.startswith("count each turn with tool calls plus one for the final "
-                                         "text-only response; without that extra turn the run "
-                                         "ends `error_max_turns` with no final response")
+
+    assert MAX_TURNS_PLUS_ONE.startswith(
+        "count each turn with tool calls plus one for the final "
+        "text-only response; without that extra turn the run "
+        "ends `error_max_turns` with no final response"
+    )
     assert "read 2026-10-29" in MAX_TURNS_PLUS_ONE
 
 

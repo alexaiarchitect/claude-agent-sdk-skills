@@ -26,6 +26,9 @@ def grade_file_exists(grader: Any, evidence: Evidence) -> GraderResult:
     hits = sorted(str(p.relative_to(evidence.run_cwd)) for p in evidence.run_cwd.glob(pattern))
     minimum = int(grader.get("min") or 1)
     ok = len(hits) >= minimum
-    return verdict(grader, ok,
-                   f"{len(hits)} path(s) matched {pattern!r}"
-                   + (f": {', '.join(hits[:5])}" if hits else " (nothing matched)"))
+    return verdict(
+        grader,
+        ok,
+        f"{len(hits)} path(s) matched {pattern!r}"
+        + (f": {', '.join(hits[:5])}" if hits else " (nothing matched)"),
+    )

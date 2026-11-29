@@ -26,8 +26,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 
 from agent_sdk_skills import DEFAULT_MODEL, MODEL_ENV_VAR  # noqa: E402
 from agent_sdk_skills.env import (  # noqa: E402
-    CHECKED_AGAINST, classify_model_id, detect_credential, resolve_runner,
-    version_is_supported, version_newer_than_target,
+    CHECKED_AGAINST,
+    classify_model_id,
+    detect_credential,
+    resolve_runner,
+    version_is_supported,
+    version_newer_than_target,
 )
 from agent_sdk_skills.report import EXIT_FINDINGS, EXIT_OK, EXIT_USAGE  # noqa: E402
 from agent_sdk_skills.sdk_subprocess import describe_runner  # noqa: E402
@@ -39,7 +43,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("project", nargs="?", default=".")
     parser.add_argument("--json", action="store_true")
-    parser.add_argument("--no-probe", action="store_true", help="skip importing the SDK in candidates")
+    parser.add_argument(
+        "--no-probe", action="store_true", help="skip importing the SDK in candidates"
+    )
     parser.add_argument("--no-cli", action="store_true", help="skip `claude auth status`")
     args = parser.parse_args(argv)
 
@@ -73,8 +79,11 @@ def main(argv: list[str] | None = None) -> int:
         "runner_description": describe_runner(runner),
         "checked_against": dict(CHECKED_AGAINST),
         "sdk_newer_than_checked": sdk_newer,
-        "model": {"value": model, "source": MODEL_ENV_VAR if credential.model_env else "plugin default",
-                  "grade": grade},
+        "model": {
+            "value": model,
+            "source": MODEL_ENV_VAR if credential.model_env else "plugin default",
+            "grade": grade,
+        },
         "ready": not blockers,
         "blockers": blockers,
     }
@@ -86,14 +95,20 @@ def main(argv: list[str] | None = None) -> int:
         print(f"- credential: {credential.describe()}")
         print(f"- cost basis: {credential.cost_basis}")
         print(f"- interpreter: {describe_runner(runner)}")
-        print(f"- checked against: claude-agent-sdk {CHECKED_AGAINST['sdk']} "
-              f"(bundled Claude Code {CHECKED_AGAINST['cli']})")
+        print(
+            f"- checked against: claude-agent-sdk {CHECKED_AGAINST['sdk']} "
+            f"(bundled Claude Code {CHECKED_AGAINST['cli']})"
+        )
         if sdk_newer:
-            print(f"- ENV003: this plugin was checked against {CHECKED_AGAINST['sdk']}; "
-                  f"your {runner.sdk_version} is newer, run the sync checker")
+            print(
+                f"- ENV003: this plugin was checked against {CHECKED_AGAINST['sdk']}; "
+                f"your {runner.sdk_version} is newer, run the sync checker"
+            )
         print(f"- model: {model} ({payload['model']['source']}, {grade})")
         if credential.env_files:
-            print(f"- .env files: {', '.join(credential.env_files)} (the SDK does not load these itself)")
+            print(
+                f"- .env files: {', '.join(credential.env_files)} (the SDK does not load these itself)"
+            )
         print()
         print("ready" if not blockers else "blocked:\n- " + "\n- ".join(blockers))
     return EXIT_OK if not blockers else EXIT_FINDINGS

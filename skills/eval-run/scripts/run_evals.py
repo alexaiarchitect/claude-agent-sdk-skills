@@ -38,8 +38,9 @@ from agent_sdk_skills.runner_version import findings_for, inspect_runner_copy  #
 from agent_sdk_skills.sdk_subprocess import build_runner_cmd, describe_runner, run_project_runner  # noqa: E402
 
 
-def count_sessions(project: Path, tier: str, *, runs: int | None,
-                   case_glob: str | None, tags: list[str]) -> tuple[int, dict[str, dict]]:
+def count_sessions(
+    project: Path, tier: str, *, runs: int | None, case_glob: str | None, tags: list[str]
+) -> tuple[int, dict[str, dict]]:
     """How many sessions the tier starts, and the per-case runs behind the sum.
 
     One session per run, whatever the turn count: a scripted multi-turn case
@@ -71,24 +72,30 @@ def count_sessions(project: Path, tier: str, *, runs: int | None,
         case_runs = case.meta.get("runs") if isinstance(case.meta.get("runs"), int) else None
         per_case[case.name] = {
             "runs": int(runs or case_runs or tier_runs or 1),
-            "runs_source": ("cli" if runs else "case" if case_runs
-                            else "tier" if tier_runs else "default"),
+            "runs_source": (
+                "cli" if runs else "case" if case_runs else "tier" if tier_runs else "default"
+            ),
         }
     for entry in per_case.values():
         entry["tier_runs"] = tier_runs
     return sum(c["runs"] for c in per_case.values()), per_case
 
+
 TIERS = ("pr", "nightly", "free", "run", "judge")
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("project", nargs="?", default=".")
     parser.add_argument("--tier", default="pr", choices=TIERS)
     parser.add_argument("--runs", type=int)
     parser.add_argument("--case", help="glob on case names")
     parser.add_argument("--tag", action="append", default=[])
-    parser.add_argument("--dry-run", action="store_true", help="print the command and start nothing")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="print the command and start nothing"
+    )
     parser.add_argument("--max-cost-usd", type=float)
     parser.add_argument("--concurrency", type=int)
     parser.add_argument("--wait-for-reset", action="store_true")
@@ -104,8 +111,10 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_USAGE
     project = Path(layout.project_root)
     if not layout.evals or layout.evals.case_count == 0:
-        print(f"error: no eval cases under {project / 'evals'}. Write some with /agent-sdk:eval-create",
-              file=sys.stderr)
+        print(
+            f"error: no eval cases under {project / 'evals'}. Write some with /agent-sdk:eval-create",
+            file=sys.stderr,
+        )
         return EXIT_USAGE
 
     copy = inspect_runner_copy(project / "evals" / "runner")
@@ -139,17 +148,23 @@ def main(argv: list[str] | None = None) -> int:
         runner_args.append("--wait-for-reset")
 
     sessions_total, per_case_runs = count_sessions(
-        project, args.tier, runs=args.runs, case_glob=args.case, tags=list(args.tag))
+        project, args.tier, runs=args.runs, case_glob=args.case, tags=list(args.tag)
+    )
     plan = {
-        "project": str(project), "tier": args.tier, "cases": layout.evals.case_count,
-        "runs": args.runs, "credential": credential.describe(), "cost_basis": credential.cost_basis,
+        "project": str(project),
+        "tier": args.tier,
+        "cases": layout.evals.case_count,
+        "runs": args.runs,
+        "credential": credential.describe(),
+        "cost_basis": credential.cost_basis,
         "interpreter": describe_runner(runner),
         "runner_copy": {"version": copy.version, "status": copy.status},
         "warnings": [f"{f.id} {f.message}" for f in warnings],
         "sessions_total": sessions_total,
         "runs_per_case": per_case_runs,
-        "command": " ".join(build_runner_cmd(runner, runner_args)) if runner.available
-                   else f"<python> -m agent_sdk_evals {' '.join(runner_args)}",
+        "command": " ".join(build_runner_cmd(runner, runner_args))
+        if runner.available
+        else f"<python> -m agent_sdk_evals {' '.join(runner_args)}",
         "results_dir": str(out_dir),
     }
     if args.dry_run:
@@ -159,10 +174,21 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"dry_run": True, **plan}, indent=2))
         else:
             print("# eval-run (dry run)\n")
-            for key in ("project", "tier", "cases", "credential", "interpreter", "command", "results_dir"):
+            for key in (
+                "project",
+                "tier",
+                "cases",
+                "credential",
+                "interpreter",
+                "command",
+                "results_dir",
+            ):
                 print(f"- {key}: {plan[key]}")
-            pinned = [c["runs"] for c in per_case_runs.values()
-                      if c["runs_source"] == "case" and c["runs"] != c.get("tier_runs")]
+            pinned = [
+                c["runs"]
+                for c in per_case_runs.values()
+                if c["runs_source"] == "case" and c["runs"] != c.get("tier_runs")
+            ]
             detail = ", ".join(
                 f"{pinned.count(value)} case(s) pin runs: {value}" for value in sorted(set(pinned))
             )
@@ -195,9 +221,15 @@ def main(argv: list[str] | None = None) -> int:
         code = outcome.returncode if outcome.returncode in (0, 1, 2, 3) else EXIT_USAGE
 
     summary = {
-        **plan, "dry_run": False, "runner_exit": outcome.returncode, "status_counts": counts,
-        "totals": payload.get("totals"), "stopped": stopped, "rate_limit": payload.get("rate_limit"),
-        "duration_seconds": round(outcome.duration, 1), "exit_code": code,
+        **plan,
+        "dry_run": False,
+        "runner_exit": outcome.returncode,
+        "status_counts": counts,
+        "totals": payload.get("totals"),
+        "stopped": stopped,
+        "rate_limit": payload.get("rate_limit"),
+        "duration_seconds": round(outcome.duration, 1),
+        "exit_code": code,
         "stderr_tail": outcome.tail(10) if outcome.returncode not in (0, 1, 3) else "",
     }
     if args.json:
@@ -211,14 +243,20 @@ def main(argv: list[str] | None = None) -> int:
             print("- statuses: " + ", ".join(f"{k.lower()}={v}" for k, v in counts.items()))
         if payload.get("totals"):
             totals = payload["totals"]
-            print(f"- cost: {totals.get('cost_usd', '?')} USD ({totals.get('cost_basis') or credential.cost_basis}"
-                  f"{'; an estimate' if credential.cost_basis == 'subscription' else ''})")
+            print(
+                f"- cost: {totals.get('cost_usd', '?')} USD ({totals.get('cost_basis') or credential.cost_basis}"
+                f"{'; an estimate' if credential.cost_basis == 'subscription' else ''})"
+            )
         if stopped:
             print(f"- stopped: {stopped}")
         if summary["stderr_tail"]:
             print("\n```\n" + summary["stderr_tail"] + "\n```")
-        print(f"\nexit {code}: " + {0: "all cases passed", 1: "failures", 2: "environment error",
-                                     3: "inconclusive"}[code])
+        print(
+            f"\nexit {code}: "
+            + {0: "all cases passed", 1: "failures", 2: "environment error", 3: "inconclusive"}[
+                code
+            ]
+        )
     return code
 
 

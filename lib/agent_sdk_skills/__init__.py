@@ -93,31 +93,39 @@ DEFAULT_MODEL = "claude-sonnet-5-5"
 DEFAULT_JUDGE_MODEL = "claude-sonnet-5-5"
 MODEL_ENV_VAR = "CLAUDE_MODEL"
 CURRENT_MODELS = (
-    "claude-sonnet-5-5",            # $2/$10 per Mtok, 1M context; API default effort high, Claude Code default medium (2.1.312 docs)
-    "claude-opus-5-5",              # $4/$20; Claude Code's default model on every plan and on the API (model-config, 2026-11-14)
-    "claude-fable-5-2",             # $8/$40, cache read $0.20, 1M, 128k; API default effort high, Claude Code medium; the `fable` alias from CLI 2.1.321
-    "claude-fable-5-1",             # $10/$50; legacy since 2026-11-09 (still available, retirement not sooner than 2027-09-01)
-    "claude-haiku-5-5",             # $0.10/$0.50; the `haiku` alias from CLI 2.1.293
+    "claude-sonnet-5-5",  # $2/$10 per Mtok, 1M context; API default effort high, Claude Code default medium (2.1.312 docs)
+    "claude-opus-5-5",  # $4/$20; Claude Code's default model on every plan and on the API (model-config, 2026-11-14)
+    "claude-fable-5-2",  # $8/$40, cache read $0.20, 1M, 128k; API default effort high, Claude Code medium; the `fable` alias from CLI 2.1.321
+    "claude-fable-5-1",  # $10/$50; legacy since 2026-11-09 (still available, retirement not sooner than 2027-09-01)
+    "claude-haiku-5-5",  # $0.10/$0.50; the `haiku` alias from CLI 2.1.293
 )
 #: Deprecated ids: the retirement date is committed, not a floor. Keep the date
 #: in every message about one, because that is what makes the warning actionable.
 DEPRECATED_MODELS = {
-    "claude-opus-4-5-20251101": "2027-01-22",     # deprecated 2026-11-23; replacement claude-opus-5-5 (deprecations page, 2026-11-28)
-    "claude-opus-4-5": "2027-01-22",              # the dateless alias retires with it; the API then answers 404 not_found_error
+    "claude-opus-4-5-20251101": "2027-01-22",  # deprecated 2026-11-23; replacement claude-opus-5-5 (deprecations page, 2026-11-28)
+    "claude-opus-4-5": "2027-01-22",  # the dateless alias retires with it; the API then answers 404 not_found_error
 }
 RETIRING_MODELS = (
-    "claude-haiku-4-5-20251001",    # retirement not sooner than 2026-10-15
-    "claude-opus-4-5-20251101",     # retires 2027-01-22 (deprecated 2026-11-23), within 60 days of 2026-11-28
+    "claude-haiku-4-5-20251001",  # retirement not sooner than 2026-10-15
+    "claude-opus-4-5-20251101",  # retires 2027-01-22 (deprecated 2026-11-23), within 60 days of 2026-11-28
 )
 RETIRED_MODELS = (
-    "claude-opus-4-1-20250805", "claude-opus-4-20250514", "claude-sonnet-4-20250514",
-    "claude-3-7-sonnet-20250219", "claude-3-5-haiku-20241022", "claude-3-haiku-20240307",
-    "claude-3-5-sonnet-20241022", "claude-3-5-sonnet-20240620", "claude-3-opus-20240229",
-    "claude-3-sonnet-20240229", "claude-mythos-preview",
+    "claude-opus-4-1-20250805",
+    "claude-opus-4-20250514",
+    "claude-sonnet-4-20250514",
+    "claude-3-7-sonnet-20250219",
+    "claude-3-5-haiku-20241022",
+    "claude-3-haiku-20240307",
+    "claude-3-5-sonnet-20241022",
+    "claude-3-5-sonnet-20240620",
+    "claude-3-opus-20240229",
+    "claude-3-sonnet-20240229",
+    "claude-mythos-preview",
     # Retired 2026-11-30 on Anthropic-operated platforms (the Claude API answers
     # with an error); still a deprecated model on Amazon Bedrock (`bedrock-runtime`).
     # Deprecations page, read 2026-12-01; replacement claude-sonnet-5-5.
-    "claude-sonnet-4-5-20250929", "claude-sonnet-4-5",
+    "claude-sonnet-4-5-20250929",
+    "claude-sonnet-4-5",
 )
 #: Aliases the CLI resolves at run time; they never go stale but do move.
 ALIAS_MODELS = ("sonnet", "opus", "haiku", "fable", "best", "default", "opusplan")
@@ -125,24 +133,76 @@ ALIAS_MODELS = ("sonnet", "opus", "haiku", "fable", "best", "default", "opusplan
 #: `ClaudeAgentOptions` field names in declaration order (`types.py:2430` of
 #: claude-agent-sdk 0.2.189, 50 fields). "Is this even an option?" (EVC003).
 OPTION_NAMES = (
-    "tools", "allowed_tools", "system_prompt", "mcp_servers", "strict_mcp_config",
-    "permission_mode", "continue_conversation", "resume", "session_id", "max_turns",
-    "max_budget_usd", "disallowed_tools", "model", "fallback_model", "betas",
-    "permission_prompt_tool_name", "cwd", "cli_path", "settings", "add_dirs", "env",
-    "extra_args", "max_buffer_size", "debug_stderr", "stderr", "can_use_tool", "hooks",
-    "user", "include_partial_messages", "include_hook_events", "forward_subagent_text",
-    "verbatim_prompts", "fork_session", "resume_session_at", "resume_drops_turn", "agents",
-    "setting_sources", "skills", "sandbox", "plugins", "max_thinking_tokens", "thinking",
-    "effort", "output_format", "enable_file_checkpointing", "session_store",
-    "session_store_flush", "load_timeout_ms", "task_budget", "client_app",
+    "tools",
+    "allowed_tools",
+    "system_prompt",
+    "mcp_servers",
+    "strict_mcp_config",
+    "permission_mode",
+    "continue_conversation",
+    "resume",
+    "session_id",
+    "max_turns",
+    "max_budget_usd",
+    "disallowed_tools",
+    "model",
+    "fallback_model",
+    "betas",
+    "permission_prompt_tool_name",
+    "cwd",
+    "cli_path",
+    "settings",
+    "add_dirs",
+    "env",
+    "extra_args",
+    "max_buffer_size",
+    "debug_stderr",
+    "stderr",
+    "can_use_tool",
+    "hooks",
+    "user",
+    "include_partial_messages",
+    "include_hook_events",
+    "forward_subagent_text",
+    "verbatim_prompts",
+    "fork_session",
+    "resume_session_at",
+    "resume_drops_turn",
+    "agents",
+    "setting_sources",
+    "skills",
+    "sandbox",
+    "plugins",
+    "max_thinking_tokens",
+    "thinking",
+    "effort",
+    "output_format",
+    "enable_file_checkpointing",
+    "session_store",
+    "session_store_flush",
+    "load_timeout_ms",
+    "task_budget",
+    "client_app",
 )
 
 #: Options a case may set in `overrides`: JSON-expressible and not owned by the
 #: runner. A name in OPTION_NAMES but not here is EVC004 (exists, not overridable).
 RUNNER_OWNED_OPTIONS = (
-    "cwd", "cli_path", "hooks", "can_use_tool", "stderr", "debug_stderr", "mcp_servers",
-    "session_store", "resume", "resume_session_at", "resume_drops_turn", "fork_session",
-    "continue_conversation", "session_id", "permission_prompt_tool_name",
+    "cwd",
+    "cli_path",
+    "hooks",
+    "can_use_tool",
+    "stderr",
+    "debug_stderr",
+    "mcp_servers",
+    "session_store",
+    "resume",
+    "resume_session_at",
+    "resume_drops_turn",
+    "fork_session",
+    "continue_conversation",
+    "session_id",
+    "permission_prompt_tool_name",
     "enable_file_checkpointing",
 )
 OVERRIDABLE_OPTIONS = tuple(name for name in OPTION_NAMES if name not in RUNNER_OWNED_OPTIONS)
@@ -176,8 +236,16 @@ EFFORT_LEVELS = ("low", "medium", "high", "xhigh", "max")
 #: Hook events the Python SDK accepts (`HookEvent` literal, 10 values).
 #: `SessionStart`/`SessionEnd` are not among them (HOK020).
 PYTHON_HOOK_EVENTS = (
-    "PreToolUse", "PostToolUse", "PostToolUseFailure", "UserPromptSubmit", "Stop",
-    "SubagentStop", "PreCompact", "Notification", "SubagentStart", "PermissionRequest",
+    "PreToolUse",
+    "PostToolUse",
+    "PostToolUseFailure",
+    "UserPromptSubmit",
+    "Stop",
+    "SubagentStop",
+    "PreCompact",
+    "Notification",
+    "SubagentStart",
+    "PermissionRequest",
 )
 #: Events whose hook output has no `hookSpecificOutput` type at all. Since
 #: 0.2.166 the SDK types 21 `*HookSpecificOutput` classes; of the 10 Python events

@@ -27,9 +27,24 @@ from pathlib import Path
 from typing import Any
 
 SKIP_DIRS = {
-    ".git", ".hg", ".svn", ".venv", "venv", "env", "__pycache__", "node_modules",
-    ".mypy_cache", ".pytest_cache", ".ruff_cache", "dist", "build", ".tox",
-    "site-packages", ".idea", ".claude", ".dev",
+    ".git",
+    ".hg",
+    ".svn",
+    ".venv",
+    "venv",
+    "env",
+    "__pycache__",
+    "node_modules",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    "dist",
+    "build",
+    ".tox",
+    "site-packages",
+    ".idea",
+    ".claude",
+    ".dev",
 }
 
 SDK_MODULE = "claude_agent_sdk"
@@ -69,7 +84,10 @@ class SdkUsage:
     @property
     def is_agent(self) -> bool:
         return (self.imports_sdk or self.imports_legacy_sdk) and (
-            self.builds_options or self.builds_legacy_options or self.calls_query or self.uses_client
+            self.builds_options
+            or self.builds_legacy_options
+            or self.calls_query
+            or self.uses_client
         )
 
     @property
@@ -131,7 +149,8 @@ def scan_sdk_usage(path: Path | str) -> SdkUsage:
                 info.has_run = True
             constructs = any(
                 call_name(inner) in (OPTIONS_CLASS, LEGACY_OPTIONS_CLASS)
-                for inner in ast.walk(node) if isinstance(inner, ast.Call)
+                for inner in ast.walk(node)
+                if isinstance(inner, ast.Call)
             )
             if constructs:
                 builders_inside[node.name] = True
@@ -312,9 +331,9 @@ class LayoutInfo:
 
     root: str
     project_root: str | None = None
-    style: str = "none"                # convention | custom | inline | collection | none
+    style: str = "none"  # convention | custom | inline | collection | none
     entry_module: str | None = None
-    entry_spec: str | None = None      # "agent:build_options"
+    entry_spec: str | None = None  # "agent:build_options"
     agent_modules: list[SdkUsage] = field(default_factory=list)
     legacy_modules: list[str] = field(default_factory=list)
     evals: EvalsInfo | None = None
@@ -392,7 +411,9 @@ def detect_layout(path: Path | str) -> LayoutInfo:
         info.agent_modules = find_agent_modules(project_root)
 
     info.project_root = str(project_root)
-    info.legacy_modules = [m.path for m in info.agent_modules if m.imports_legacy_sdk or m.builds_legacy_options]
+    info.legacy_modules = [
+        m.path for m in info.agent_modules if m.imports_legacy_sdk or m.builds_legacy_options
+    ]
 
     agents = [m for m in info.agent_modules if m.is_agent or m.has_build_options]
     convention = [m for m in agents if m.has_build_options]
@@ -402,7 +423,9 @@ def detect_layout(path: Path | str) -> LayoutInfo:
         info.entry_module = preferred.path
         info.entry_spec = _module_spec(project_root, Path(preferred.path), ENTRY_FUNCTION)
         if len(convention) > 1:
-            info.notes.append(f"{len(convention)} modules define build_options(); using {Path(preferred.path).name}")
+            info.notes.append(
+                f"{len(convention)} modules define build_options(); using {Path(preferred.path).name}"
+            )
     elif len(agents) == 1:
         only = agents[0]
         info.entry_module = only.path
@@ -417,7 +440,9 @@ def detect_layout(path: Path | str) -> LayoutInfo:
             )
     elif len(agents) > 1:
         info.style = "collection"
-        info.notes.append(f"{len(agents)} agent modules found; name the entry point in eval_config.json")
+        info.notes.append(
+            f"{len(agents)} agent modules found; name the entry point in eval_config.json"
+        )
     else:
         info.style = "none"
         info.notes.append("no Claude Agent SDK usage found (no module imports claude_agent_sdk)")
@@ -439,7 +464,13 @@ def detect_layout(path: Path | str) -> LayoutInfo:
     gate = project_root / "tests" / "test_evals.py"
     if gate.is_file():
         info.pytest_gate = str(gate)
-    for name in ("pyproject.toml", "requirements.txt", "requirements-dev.txt", "uv.lock", "setup.py"):
+    for name in (
+        "pyproject.toml",
+        "requirements.txt",
+        "requirements-dev.txt",
+        "uv.lock",
+        "setup.py",
+    ):
         if (project_root / name).is_file():
             info.requirements.append(name)
     return info

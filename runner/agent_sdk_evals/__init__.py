@@ -24,7 +24,9 @@ from pathlib import Path
 #: Read from the sibling `VERSION` file so the copy in a project and the file
 #: the plugin's staleness check reads can never disagree.
 try:
-    RUNNER_VERSION = (Path(__file__).resolve().parent / "VERSION").read_text(encoding="utf-8").strip()
+    RUNNER_VERSION = (
+        (Path(__file__).resolve().parent / "VERSION").read_text(encoding="utf-8").strip()
+    )
 except OSError:  # pragma: no cover - the file ships with the package
     RUNNER_VERSION = "0.0.0"
 
@@ -69,48 +71,112 @@ DOCS_READ_AT_CLI = "2.1.334"
 #: are gone. Read 2026-10-11 from platform.claude.com/docs/en/models/overview;
 #: re-read 2026-11-14 (Fable 5.2 added; Fable 5.1 legacy but still available).
 CURRENT_MODELS = (
-    "claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-2", "claude-fable-5-1", "claude-haiku-5-5",
+    "claude-sonnet-5-5",
+    "claude-opus-5-5",
+    "claude-fable-5-2",
+    "claude-fable-5-1",
+    "claude-haiku-5-5",
 )
 DEPRECATED_MODELS = {
-    "claude-opus-4-5-20251101": "2027-01-22",     # deprecated 2026-11-23; replacement claude-opus-5-5 (read 2026-11-28)
-    "claude-opus-4-5": "2027-01-22",              # the dateless alias retires with it
+    "claude-opus-4-5-20251101": "2027-01-22",  # deprecated 2026-11-23; replacement claude-opus-5-5 (read 2026-11-28)
+    "claude-opus-4-5": "2027-01-22",  # the dateless alias retires with it
 }
 RETIRING_MODELS = (
-    "claude-haiku-4-5-20251001",    # retirement not sooner than 2026-10-15
-    "claude-opus-4-5-20251101",     # retires 2027-01-22 (deprecated 2026-11-23), within 60 days of 2026-11-28
+    "claude-haiku-4-5-20251001",  # retirement not sooner than 2026-10-15
+    "claude-opus-4-5-20251101",  # retires 2027-01-22 (deprecated 2026-11-23), within 60 days of 2026-11-28
 )
 RETIRED_MODELS = (
-    "claude-opus-4-1-20250805", "claude-opus-4-20250514", "claude-sonnet-4-20250514",
-    "claude-3-7-sonnet-20250219", "claude-3-5-haiku-20241022", "claude-3-haiku-20240307",
-    "claude-3-5-sonnet-20241022", "claude-3-5-sonnet-20240620", "claude-3-opus-20240229",
-    "claude-3-sonnet-20240229", "claude-mythos-preview",
+    "claude-opus-4-1-20250805",
+    "claude-opus-4-20250514",
+    "claude-sonnet-4-20250514",
+    "claude-3-7-sonnet-20250219",
+    "claude-3-5-haiku-20241022",
+    "claude-3-haiku-20240307",
+    "claude-3-5-sonnet-20241022",
+    "claude-3-5-sonnet-20240620",
+    "claude-3-opus-20240229",
+    "claude-3-sonnet-20240229",
+    "claude-mythos-preview",
     # Retired 2026-11-30 on Anthropic-operated platforms (the Claude API answers
     # with an error); still a deprecated model on Amazon Bedrock (`bedrock-runtime`).
     # Deprecations page, read 2026-12-01; replacement claude-sonnet-5-5.
-    "claude-sonnet-4-5-20250929", "claude-sonnet-4-5",
+    "claude-sonnet-4-5-20250929",
+    "claude-sonnet-4-5",
 )
 
 #: `ClaudeAgentOptions` field names in declaration order (50 fields). Used to
 #: answer "is this even an option?" before a single token is spent (EVC003).
 OPTION_NAMES = (
-    "tools", "allowed_tools", "system_prompt", "mcp_servers", "strict_mcp_config",
-    "permission_mode", "continue_conversation", "resume", "session_id", "max_turns",
-    "max_budget_usd", "disallowed_tools", "model", "fallback_model", "betas",
-    "permission_prompt_tool_name", "cwd", "cli_path", "settings", "add_dirs", "env",
-    "extra_args", "max_buffer_size", "debug_stderr", "stderr", "can_use_tool", "hooks",
-    "user", "include_partial_messages", "include_hook_events", "forward_subagent_text",
-    "verbatim_prompts", "fork_session", "resume_session_at", "resume_drops_turn", "agents",
-    "setting_sources", "skills", "sandbox", "plugins", "max_thinking_tokens", "thinking",
-    "effort", "output_format", "enable_file_checkpointing", "session_store",
-    "session_store_flush", "load_timeout_ms", "task_budget", "client_app",
+    "tools",
+    "allowed_tools",
+    "system_prompt",
+    "mcp_servers",
+    "strict_mcp_config",
+    "permission_mode",
+    "continue_conversation",
+    "resume",
+    "session_id",
+    "max_turns",
+    "max_budget_usd",
+    "disallowed_tools",
+    "model",
+    "fallback_model",
+    "betas",
+    "permission_prompt_tool_name",
+    "cwd",
+    "cli_path",
+    "settings",
+    "add_dirs",
+    "env",
+    "extra_args",
+    "max_buffer_size",
+    "debug_stderr",
+    "stderr",
+    "can_use_tool",
+    "hooks",
+    "user",
+    "include_partial_messages",
+    "include_hook_events",
+    "forward_subagent_text",
+    "verbatim_prompts",
+    "fork_session",
+    "resume_session_at",
+    "resume_drops_turn",
+    "agents",
+    "setting_sources",
+    "skills",
+    "sandbox",
+    "plugins",
+    "max_thinking_tokens",
+    "thinking",
+    "effort",
+    "output_format",
+    "enable_file_checkpointing",
+    "session_store",
+    "session_store_flush",
+    "load_timeout_ms",
+    "task_budget",
+    "client_app",
 )
 
 #: Options the runner owns: callables, objects, or things the runner sets itself.
 #: A case that names one of these gets EVC004, not EVC003.
 RUNNER_OWNED_OPTIONS = (
-    "cwd", "cli_path", "hooks", "can_use_tool", "stderr", "debug_stderr", "mcp_servers",
-    "session_store", "resume", "resume_session_at", "resume_drops_turn", "fork_session",
-    "continue_conversation", "session_id", "permission_prompt_tool_name",
+    "cwd",
+    "cli_path",
+    "hooks",
+    "can_use_tool",
+    "stderr",
+    "debug_stderr",
+    "mcp_servers",
+    "session_store",
+    "resume",
+    "resume_session_at",
+    "resume_drops_turn",
+    "fork_session",
+    "continue_conversation",
+    "session_id",
+    "permission_prompt_tool_name",
     "enable_file_checkpointing",
 )
 OVERRIDABLE_OPTIONS = tuple(name for name in OPTION_NAMES if name not in RUNNER_OWNED_OPTIONS)
@@ -173,8 +239,16 @@ EFFORT_LEVELS = ("low", "medium", "high", "xhigh", "max")
 #: The 10 hook events the Python SDK accepts. `SessionStart`/`SessionEnd` are
 #: not among them even though a `SessionStartHookSpecificOutput` type exists.
 PYTHON_HOOK_EVENTS = (
-    "PreToolUse", "PostToolUse", "PostToolUseFailure", "UserPromptSubmit", "Stop",
-    "SubagentStop", "PreCompact", "Notification", "SubagentStart", "PermissionRequest",
+    "PreToolUse",
+    "PostToolUse",
+    "PostToolUseFailure",
+    "UserPromptSubmit",
+    "Stop",
+    "SubagentStop",
+    "PreCompact",
+    "Notification",
+    "SubagentStart",
+    "PermissionRequest",
 )
 #: Of those 10, only `PreCompact` has no `*HookSpecificOutput` type (21 typed
 #: from SDK 0.2.166; `Stop`/`SubagentStop` take `additionalContext`, and blocking
@@ -248,17 +322,47 @@ class InconclusiveError(Exception):
 
 
 __all__ = [
-    "RUNNER_VERSION", "__version__",
-    "SCHEMA_TRACE", "SCHEMA_RESULT", "SCHEMA_AGGREGATE", "SCHEMA_EVAL_CONFIG",
-    "EXIT_OK", "EXIT_FINDINGS", "EXIT_USAGE", "EXIT_INCONCLUSIVE",
-    "DEFAULT_MODEL", "DEFAULT_JUDGE_MODEL", "MODEL_ENV_VAR", "DOCS_READ_AT_CLI",
-    "CURRENT_MODELS", "DEPRECATED_MODELS", "RETIRING_MODELS", "RETIRED_MODELS",
-    "OPTION_NAMES", "RUNNER_OWNED_OPTIONS", "OVERRIDABLE_OPTIONS", "DEPRECATED_OPTIONS",
-    "ISOLATION_DEFAULTS", "RUN_ENV_DEFAULTS", "PERMISSION_MODES", "SETTING_SOURCES", "EFFORT_LEVELS",
-    "PYTHON_HOOK_EVENTS", "HOOK_EVENTS_WITHOUT_SPECIFIC_OUTPUT",
-    "SYNTHETIC_TOOLS", "SUBAGENT_TOOL_NAMES",
-    "RESULT_SUBTYPES", "TERMINAL_REASONS", "RESULT_STOP_REASON_OUTCOMES",
+    "RUNNER_VERSION",
+    "__version__",
+    "SCHEMA_TRACE",
+    "SCHEMA_RESULT",
+    "SCHEMA_AGGREGATE",
+    "SCHEMA_EVAL_CONFIG",
+    "EXIT_OK",
+    "EXIT_FINDINGS",
+    "EXIT_USAGE",
+    "EXIT_INCONCLUSIVE",
+    "DEFAULT_MODEL",
+    "DEFAULT_JUDGE_MODEL",
+    "MODEL_ENV_VAR",
+    "DOCS_READ_AT_CLI",
+    "CURRENT_MODELS",
+    "DEPRECATED_MODELS",
+    "RETIRING_MODELS",
+    "RETIRED_MODELS",
+    "OPTION_NAMES",
+    "RUNNER_OWNED_OPTIONS",
+    "OVERRIDABLE_OPTIONS",
+    "DEPRECATED_OPTIONS",
+    "ISOLATION_DEFAULTS",
+    "RUN_ENV_DEFAULTS",
+    "PERMISSION_MODES",
+    "SETTING_SOURCES",
+    "EFFORT_LEVELS",
+    "PYTHON_HOOK_EVENTS",
+    "HOOK_EVENTS_WITHOUT_SPECIFIC_OUTPUT",
+    "SYNTHETIC_TOOLS",
+    "SUBAGENT_TOOL_NAMES",
+    "RESULT_SUBTYPES",
+    "TERMINAL_REASONS",
+    "RESULT_STOP_REASON_OUTCOMES",
     "RATE_LIMIT_STATUSES",
-    "PASSED", "FAILED", "NOT_EVALUATED", "INFORMATIONAL", "STATUSES",
-    "CLIENT_APP", "EvalError", "InconclusiveError",
+    "PASSED",
+    "FAILED",
+    "NOT_EVALUATED",
+    "INFORMATIONAL",
+    "STATUSES",
+    "CLIENT_APP",
+    "EvalError",
+    "InconclusiveError",
 ]

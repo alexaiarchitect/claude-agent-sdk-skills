@@ -62,7 +62,7 @@ class JudgeConfig:
     effort: str = "low"
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any] | None) -> "JudgeConfig":
+    def from_dict(cls, data: dict[str, Any] | None) -> JudgeConfig:
         data = data or {}
         return cls(
             model=str(data.get("model") or DEFAULT_JUDGE_MODEL),
@@ -157,8 +157,15 @@ class Judge:
         verdict_value, reason = parse_verdict(capture.result, capture.last_message)
         return verdict_value, reason, cost
 
-    async def run(self, criteria: str, evidence: str, *, focus: str | None = None,
-                  samples: int | None = None, model: str | None = None) -> JudgeOutcome:
+    async def run(
+        self,
+        criteria: str,
+        evidence: str,
+        *,
+        focus: str | None = None,
+        samples: int | None = None,
+        model: str | None = None,
+    ) -> JudgeOutcome:
         prompt = build_prompt(criteria, evidence, focus)
         wanted = max(1, int(samples if samples is not None else self.config.samples))
         votes: list[str] = []
@@ -183,7 +190,7 @@ class Judge:
                 status=NOT_EVALUATED,
                 votes=[],
                 reason="the judge could not be reached or returned nothing usable: "
-                       + "; ".join(errors[:3]),
+                + "; ".join(errors[:3]),
                 cost_usd=cost,
             )
         status = tally(votes, self.config.vote)

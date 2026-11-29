@@ -78,6 +78,7 @@ def _load(relative: str, name: str):
 
 # -- 1. pins and version ----------------------------------------------------------
 
+
 def _version(text: str) -> tuple[int, ...]:
     return tuple(int(part) for part in text.split("."))
 
@@ -86,6 +87,7 @@ def test_the_pins_moved_to_0_2_178_and_2_1_318():
     # 0.2.178 / 2.1.318 at this sync; the pins only move forward (0.2.179 / 2.1.319
     # from 2026-11-08, checked in `test_sync_2026_11_08.py`).
     import agent_sdk_skills as plugin
+
     assert _version(plugin.SDK_TARGET) >= (0, 2, 178)
     assert _version(plugin.CLI_BUNDLED_WITH_TARGET) >= (2, 1, 318)
     assert _version(plugin.DOCS_READ_AT_CLI) >= (2, 1, 318)
@@ -96,49 +98,75 @@ def test_the_runner_reads_the_docs_at_the_same_version():
     # Read as text: `agent_sdk_evals` is importable only under `tests/runner/`.
     # 2.1.318 at this sync; the runner follows the library's constant from 2026-11-08.
     import agent_sdk_skills as plugin
-    assert f'DOCS_READ_AT_CLI = "{plugin.DOCS_READ_AT_CLI}"' in read("runner/agent_sdk_evals/__init__.py")
+
+    assert f'DOCS_READ_AT_CLI = "{plugin.DOCS_READ_AT_CLI}"' in read(
+        "runner/agent_sdk_evals/__init__.py"
+    )
 
 
 def test_the_release_is_0_2_2_everywhere_lane_a_owns():
     # 0.2.2 at this sync; every carrier follows `__version__` from 0.2.3 on.
     import agent_sdk_skills as plugin
+
     version = plugin.__version__
     assert plugin.RUNNER_VERSION == version
     assert read("runner/agent_sdk_evals/VERSION").strip() == version
     assert json.loads(read(".claude-plugin/plugin.json"))["version"] == version
     assert f'version = "{version}"' in read("pyproject.toml")
-    assert read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip() == version
+    assert (
+        read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip()
+        == version
+    )
 
 
 def test_the_fixtures_carry_the_new_runner_version_and_pins():
     """Synthetic fixtures follow the pin; the measured `init_2_1_3xx` traces are history."""
     # 0.2.2 / 0.2.178 / 2.1.318 at this sync; the fixtures follow the current constants.
     from agent_sdk_skills import CLI_BUNDLED_WITH_TARGET, RUNNER_VERSION, SDK_TARGET
+
     for aggregate in (PLUGIN_ROOT / "tests" / "fixtures" / "results").glob("*/aggregate.json"):
         payload = json.loads(aggregate.read_text(encoding="utf-8"))
-        assert (payload["runner_version"], payload["sdk_version"], payload["cli_version"]) \
-            == (RUNNER_VERSION, SDK_TARGET, CLI_BUNDLED_WITH_TARGET), aggregate
+        assert (payload["runner_version"], payload["sdk_version"], payload["cli_version"]) == (
+            RUNNER_VERSION,
+            SDK_TARGET,
+            CLI_BUNDLED_WITH_TARGET,
+        ), aggregate
     for config in (PLUGIN_ROOT / "tests" / "fixtures").rglob("eval_config.json"):
         if "stale_runner" in config.parts:
-            continue                       # stale on purpose (0.0.1)
-        assert json.loads(config.read_text(encoding="utf-8"))["runner_version"] == RUNNER_VERSION, config
-    assert f"claude-agent-sdk=={SDK_TARGET}" in read("tests/fixtures/agents/ci_ready/requirements.txt")
+            continue  # stale on purpose (0.0.1)
+        assert json.loads(config.read_text(encoding="utf-8"))["runner_version"] == RUNNER_VERSION, (
+            config
+        )
+    assert f"claude-agent-sdk=={SDK_TARGET}" in read(
+        "tests/fixtures/agents/ci_ready/requirements.txt"
+    )
 
 
 def test_the_changelog_records_the_release_and_why_the_runner_hooks_fail_open():
     text = read("runner/agent_sdk_evals/CHANGELOG.md")
     assert "## 0.2.2 — 2026-11-04" in text
     section = flat(text.split("## 0.2.2 — 2026-11-04", 1)[1].split("## 0.2.1", 1)[0])
-    for needle in ("first sdk api change since 0.2.166", "hookmatcher.on_failure", "types.py:866",
-                   "hook_callback_failed", "its answer was treated as empty.",
-                   'failed; blocking because onfailure is "block"', "permission_denials",
-                   "the runner's own hooks stay on the default", "credential_expires_at",
-                   "changelog only", "turn.step", "exits 1", "saved effort level"):
+    for needle in (
+        "first sdk api change since 0.2.166",
+        "hookmatcher.on_failure",
+        "types.py:866",
+        "hook_callback_failed",
+        "its answer was treated as empty.",
+        'failed; blocking because onfailure is "block"',
+        "permission_denials",
+        "the runner's own hooks stay on the default",
+        "credential_expires_at",
+        "changelog only",
+        "turn.step",
+        "exits 1",
+        "saved effort level",
+    ):
         assert needle in section, needle
 
 
 def test_the_runner_stale_rubric_names_the_current_runner_version():  # awaits lane B
     from agent_sdk_skills import RUNNER_VERSION
+
     assert RUNNER_VERSION in read("plugin-evals/runner-stale/graders/criteria.md")
 
 
@@ -146,6 +174,7 @@ def test_the_sdk_venv_and_the_live_command_name_the_pin():
     # casdk-venv-0.2.178 at this sync; the venv follows the pin (0.2.179 from 2026-11-08,
     # with 0.2.178 kept as the fallback).
     from agent_sdk_skills import SDK_TARGET
+
     conftest = read("tests/conftest.py")
     assert f'SDK_VENV_NAME = "casdk-venv-{SDK_TARGET}"' in conftest
     assert f"casdk-venv-{SDK_TARGET}/bin/python" in read("tests/runner/test_live.py")
@@ -163,7 +192,7 @@ def test_the_sdk_venv_and_the_live_command_name_the_pin():
 #: goes here after its line was read in the wheel.
 CITED = {
     "25": ("PermissionMode = Literal[", ("permissionmode",)),
-    "30": ('SdkBeta = Literal[', ("sdkbeta", "betas")),
+    "30": ("SdkBeta = Literal[", ("sdkbeta", "betas")),
     "33": ("SettingSource = Literal[", ("settingsource", "setting_sources")),
     "37": ("EffortLevel: TypeAlias = Literal[", ("effortlevel", "effort")),
     "296": ("class PermissionResultAllow:", ("permissionresultallow",)),
@@ -193,9 +222,18 @@ CITED = {
     "138": ("class PermissionRuleValue:", ("permissionrulevalue", "rule_content", "rulecontent")),
     "148": ("class PermissionUpdate:", ("permissionupdate", "updated_permissions")),
     # 0.2.184's `PermissionUpdate` wire fix (read in the 0.2.187 wheel, 2026-11-21).
-    "143-144": ('"""What the rule matches within the tool', ("rule_content", "rulecontent", "permissionrulevalue")),
-    "148-232": ("class PermissionUpdate:", ("permissionupdate", "updated_permissions", "rulecontent")),
-    "148-255": ("class PermissionUpdate:", ("permissionupdate", "updated_permissions", "rulecontent")),
+    "143-144": (
+        '"""What the rule matches within the tool',
+        ("rule_content", "rulecontent", "permissionrulevalue"),
+    ),
+    "148-232": (
+        "class PermissionUpdate:",
+        ("permissionupdate", "updated_permissions", "rulecontent"),
+    ),
+    "148-255": (
+        "class PermissionUpdate:",
+        ("permissionupdate", "updated_permissions", "rulecontent"),
+    ),
     "164-166": ('"""Where the update applies and is kept', ("destination",)),
     "175-176": ("- leaves ``ruleContent`` out when", ("rulecontent", "rule_content")),
     "187": ('"destination": self.destination or "session"', ("destination",)),
@@ -203,14 +241,20 @@ CITED = {
     "296-304": ("class PermissionResultAllow:", ("permissionresultallow", "updated_permissions")),
     "302-304": ('"""Permission updates to apply along with this allow', ("updated_permissions",)),
     "1356": ("MessageOrigin = TypedDict(", ("messageorigin", "origin")),
-    "1397-1411": ("sessions, ...). ``origin`` tells you what started a turn.", ("messageorigin", "origin")),
+    "1397-1411": (
+        "sessions, ...). ``origin`` tells you what started a turn.",
+        ("messageorigin", "origin"),
+    ),
     "1439": ("class AssistantMessage:", ("assistantmessage",)),
     "1451-1460": ("user_message_uuid: str | None = None", ("user_message_uuid",)),
     "1766": ("class ResultMessage:", ("resultmessage",)),
     "1766-1826": ("class ResultMessage:", ("resultmessage",)),
     "1766-1824": ("class ResultMessage:", ("resultmessage",)),
     "1798": ("origin: MessageOrigin | None = None", ("origin",)),
-    "1798-1824": ("origin: MessageOrigin | None = None", ("origin", "user_message_uuid", "resultmessage")),
+    "1798-1824": (
+        "origin: MessageOrigin | None = None",
+        ("origin", "user_message_uuid", "resultmessage"),
+    ),
     "1805": ("user_message_uuid: str | None = None", ("user_message_uuid",)),
     "1805-1824": ("user_message_uuid: str | None = None", ("user_message_uuid",)),
     "1817": ("user_message_uuids: list[str] | None = None", ("user_message_uuids",)),
@@ -239,7 +283,10 @@ CITED = {
     "2637-2648": ("hooks: dict[HookEvent, list[HookMatcher]] | None = None", ("hooks",)),
     "2660": ("include_hook_events: bool = False", ("include_hook_events",)),
     "2660-2666": ("include_hook_events: bool = False", ("include_hook_events",)),
-    "2669-2679": ("forward_subagent_text: bool = False", ("forward_subagent_text", "parent_tool_use_id")),
+    "2669-2679": (
+        "forward_subagent_text: bool = False",
+        ("forward_subagent_text", "parent_tool_use_id"),
+    ),
     "2753": ("agents: dict[str, AgentDefinition] | None = None", ("agents",)),
     "2759": ("setting_sources: list[SettingSource] | None = None", ("setting_sources",)),
     "2772": ('skills: list[str] | Literal["all"] | None = None', ("skills",)),
@@ -275,25 +322,39 @@ def citing_files():
     """Skill, library and runner files; the runner CHANGELOG is history (its 0.2.5 entry
     cites 0.2.182's `types.py:2813`, written when that was the pin) and is left out."""
     roots = (SKILLS, PLUGIN_ROOT / "lib", PLUGIN_ROOT / "runner")
-    return sorted(p for root in roots for p in root.rglob("*")
-                  if p.is_file() and p.suffix in (".md", ".py") and "__pycache__" not in p.parts
-                  and p.name != "CHANGELOG.md")
+    return sorted(
+        p
+        for root in roots
+        for p in root.rglob("*")
+        if p.is_file()
+        and p.suffix in (".md", ".py")
+        and "__pycache__" not in p.parts
+        and p.name != "CHANGELOG.md"
+    )
 
 
 def test_the_scanner_finds_what_the_phase_1_table_found():
-    sample = ("`types.py:2341` (`ClaudeAgentOptions`), `:2393`, `__init__.py:267`, `:277`\n\n"
-              "claude-agent-sdk 0.2.178 types.py:842 `HookMatcher`, `:864`")
+    sample = (
+        "`types.py:2341` (`ClaudeAgentOptions`), `:2393`, `__init__.py:267`, `:277`\n\n"
+        "claude-agent-sdk 0.2.178 types.py:842 `HookMatcher`, `:864`"
+    )
     assert [n for n, _ in types_py_citations(sample)] == ["2341", "2393", "842", "864"]
 
 
 def test_every_types_py_citation_is_a_known_0_2_187_line():  # awaits lanes B/C
-    unknown = sorted({f"{p.relative_to(PLUGIN_ROOT)}: types.py:{n}"
-                      for p in citing_files()
-                      for n, _ in types_py_citations(p.read_text(encoding="utf-8"))
-                      if n not in CITED})
-    assert unknown == [], ("a citation this file does not know for 0.2.187: renumber it from "
-                           ".dev/measured/2026-11-04/types-citation-table.md, or read the "
-                           "wheel and add the line to CITED")
+    unknown = sorted(
+        {
+            f"{p.relative_to(PLUGIN_ROOT)}: types.py:{n}"
+            for p in citing_files()
+            for n, _ in types_py_citations(p.read_text(encoding="utf-8"))
+            if n not in CITED
+        }
+    )
+    assert unknown == [], (
+        "a citation this file does not know for 0.2.187: renumber it from "
+        ".dev/measured/2026-11-04/types-citation-table.md, or read the "
+        "wheel and add the line to CITED"
+    )
 
 
 def test_every_types_py_citation_names_its_symbol_nearby():  # awaits lanes B/C
@@ -301,8 +362,10 @@ def test_every_types_py_citation_names_its_symbol_nearby():  # awaits lanes B/C
     for path in citing_files():
         for number, paragraph in types_py_citations(path.read_text(encoding="utf-8")):
             if number in CITED and not any(n in paragraph.lower() for n in CITED[number][1]):
-                offenders.append(f"{path.relative_to(PLUGIN_ROOT)}: :{number} "
-                                 f"(expected one of {CITED[number][1]})")
+                offenders.append(
+                    f"{path.relative_to(PLUGIN_ROOT)}: :{number} "
+                    f"(expected one of {CITED[number][1]})"
+                )
     assert offenders == []
 
 
@@ -312,29 +375,73 @@ STALE_0_2_176 = (
     # `types.py:2380`/`:2380` left out since 2026-11-14: 0.2.182's `mcp_servers` sat at 2380 again;
     # `` `:2431` `` left out since 2026-11-17: 0.2.183's `mcp_servers` sat at 2431;
     # `` `:2759` `` left out since 2026-11-21: 0.2.187's `setting_sources` sits at 2759.
-    "types.py:2326-2786", "`:2326-2786`", "types.py:2326",
-    "types.py:1695", "`:1695`", "`:1695-1734`", "types.py:1126", "`:1126`",
-    "types.py:1141", "`:1141`", "types.py:1218", "types.py:1461", "`:1669`",
-    "types.py:1669", "`:2172-2185`", "`:2190-2279`", "`:2329-2348`", "types.py:2346",
-    "`:2346`", "`:2365`", "`:2373`", "types.py:2405", "`:2411`", "types.py:2425",
-    "types.py:2451", "`:2451`", "`:2460`", "types.py:2504", "`:2504`",
-    "`:2531-2542`", "types.py:2554", "`:2554-2560`", "`:2563-2573`", "types.py:2647",
-    "types.py:2653", "`:2653`", "types.py:2665", "types.py:2706", "`:2706`", "`:2728`",
-    "`:1443`", "`:1447`", "`:1747`", "`:1753`", "`:1821`", "`:2172`",
+    "types.py:2326-2786",
+    "`:2326-2786`",
+    "types.py:2326",
+    "types.py:1695",
+    "`:1695`",
+    "`:1695-1734`",
+    "types.py:1126",
+    "`:1126`",
+    "types.py:1141",
+    "`:1141`",
+    "types.py:1218",
+    "types.py:1461",
+    "`:1669`",
+    "types.py:1669",
+    "`:2172-2185`",
+    "`:2190-2279`",
+    "`:2329-2348`",
+    "types.py:2346",
+    "`:2346`",
+    "`:2365`",
+    "`:2373`",
+    "types.py:2405",
+    "`:2411`",
+    "types.py:2425",
+    "types.py:2451",
+    "`:2451`",
+    "`:2460`",
+    "types.py:2504",
+    "`:2504`",
+    "`:2531-2542`",
+    "types.py:2554",
+    "`:2554-2560`",
+    "`:2563-2573`",
+    "types.py:2647",
+    "types.py:2653",
+    "`:2653`",
+    "types.py:2665",
+    "types.py:2706",
+    "`:2706`",
+    "`:2728`",
+    "`:1443`",
+    "`:1447`",
+    "`:1747`",
+    "`:1753`",
+    "`:1821`",
+    "`:2172`",
 )
 
 
 def test_no_citation_is_left_at_its_0_2_176_line():  # awaits lanes B/C
-    offenders = [f"{p.relative_to(PLUGIN_ROOT)}: {old}" for p in citing_files()
-                 for old in STALE_0_2_176 if old in p.read_text(encoding="utf-8")]
+    offenders = [
+        f"{p.relative_to(PLUGIN_ROOT)}: {old}"
+        for p in citing_files()
+        for old in STALE_0_2_176
+        if old in p.read_text(encoding="utf-8")
+    ]
     assert offenders == []
 
 
 def test_no_citation_is_labelled_with_the_old_wheel():  # awaits lanes B/C
     """The table's "0.2.174 types.py" labels name the wheel the numbers were read in."""
     pattern = re.compile(r"0\.2\.17[46]`?\s+`?types\.py")
-    offenders = [str(p.relative_to(PLUGIN_ROOT)) for p in citing_files()
-                 if pattern.search(p.read_text(encoding="utf-8"))]
+    offenders = [
+        str(p.relative_to(PLUGIN_ROOT))
+        for p in citing_files()
+        if pattern.search(p.read_text(encoding="utf-8"))
+    ]
     assert offenders == []
 
 
@@ -350,6 +457,7 @@ def surface(sdk_python) -> dict:
 
 def test_the_wheel_is_the_pin(surface):
     from agent_sdk_skills import CLI_BUNDLED_WITH_TARGET, SDK_TARGET
+
     assert (surface["version"], surface["cli_version"]) == (SDK_TARGET, CLI_BUNDLED_WITH_TARGET)
 
 
@@ -357,8 +465,9 @@ def test_the_wheel_is_the_pin(surface):
 def test_every_known_line_reads_as_expected_on_the_wheel(surface, number):
     lines = Path(surface["types_path"]).read_text(encoding="utf-8").splitlines()
     first, *last = (int(n) for n in number.split("-"))
-    assert len(lines) == 3024, ("0.2.187's types.py has 3024 lines (0.2.183: 2986; 0.2.182: 2935; "
-                                "0.2.178-0.2.180: 2914)")
+    assert len(lines) == 3024, (
+        "0.2.187's types.py has 3024 lines (0.2.183: 2986; 0.2.182: 2935; 0.2.178-0.2.180: 2914)"
+    )
     assert lines[first - 1].strip().startswith(CITED[number][0]), (number, lines[first - 1])
     if last:
         assert first < last[0] <= len(lines)
@@ -373,12 +482,15 @@ def test_hook_matcher_on_the_pin_has_on_failure(surface):
 
 # -- 3. on_failure and HOK011 --------------------------------------------------------
 
+
 def test_every_skill_file_that_names_on_failure_names_its_floor():  # awaits lanes B/C
     """`on_failure` needs claude-agent-sdk 0.2.177 (and Claude Code 2.1.317); a file
     that teaches it without the floor sends a 0.2.176 project into a TypeError."""
-    offenders = [str(p.relative_to(PLUGIN_ROOT)) for p in skill_files()
-                 if "on_failure" in (text := flat(p.read_text(encoding="utf-8")))
-                 and "0.2.177" not in text]
+    offenders = [
+        str(p.relative_to(PLUGIN_ROOT))
+        for p in skill_files()
+        if "on_failure" in (text := flat(p.read_text(encoding="utf-8"))) and "0.2.177" not in text
+    ]
     assert offenders == []
 
 
@@ -396,6 +508,7 @@ def test_gen_hook_emits_on_failure_block_for_a_guard():  # awaits lane C
 
 def test_options_ast_records_on_failure():
     from agent_sdk_skills.options_ast import HookRegistration
+
     registration = HookRegistration(event="PreToolUse", lineno=1)
     assert registration.on_failure is None and registration.on_failure_dynamic is False
     assert {"on_failure", "on_failure_dynamic"} <= set(registration.to_dict())
@@ -438,31 +551,51 @@ def test_every_reference_re_read_in_this_sync_carries_the_new_note(name):  # awa
 
 
 ARTICLE_24 = "https://www.anthropic.com/research/alignment-assessment-ukaisi"
-ARTICLE_25 = ("https://claude.com/resources/articles/"
-              "how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud")
+ARTICLE_25 = (
+    "https://claude.com/resources/articles/"
+    "how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud"
+)
 
 #: (file, needles that must appear, lower-cased, whitespace-flattened). The plan's
 #: facts in the plan's words; the orchestrator appends the lanes' exact phrases.
 PRESENT = (  # awaits lanes B/C
-    ("skills/agent-harness/references/hooks-catalog.md",
-     ("on_failure", "0.2.177", "2.1.317", "hook_callback_failed", "return {}")),
+    (
+        "skills/agent-harness/references/hooks-catalog.md",
+        ("on_failure", "0.2.177", "2.1.317", "hook_callback_failed", "return {}"),
+    ),
     ("skills/agent-harness/references/permission-model.md", ("on_failure", "permissionrequest")),
-    ("skills/agent-harness/references/subagent-design.md", ("claude_code_subagent_effort", "2.1.317")),
-    ("skills/agent-harness/references/context-and-settings.md",
-     ("claude_code_disable_nested_session_id",)),
-    ("skills/agent-harness/references/mcp-patterns.md",
-     ("defer_loading", "tool_reference", "claude_project_dir")),
+    (
+        "skills/agent-harness/references/subagent-design.md",
+        ("claude_code_subagent_effort", "2.1.317"),
+    ),
+    (
+        "skills/agent-harness/references/context-and-settings.md",
+        ("claude_code_disable_nested_session_id",),
+    ),
+    (
+        "skills/agent-harness/references/mcp-patterns.md",
+        ("defer_loading", "tool_reference", "claude_project_dir"),
+    ),
     ("skills/agent-review/references/review-checklist.md", ("hok011", "on_failure")),
-    ("skills/agent-review/references/options-reference.md",
-     ("on_failure", "credential_expires_at")),
-    ("skills/agent-deploy/references/secure-deployment.md",
-     (ARTICLE_24, "failifunavailable", "allowmachlookup")),
+    (
+        "skills/agent-review/references/options-reference.md",
+        ("on_failure", "credential_expires_at"),
+    ),
+    (
+        "skills/agent-deploy/references/secure-deployment.md",
+        (ARTICLE_24, "failifunavailable", "allowmachlookup"),
+    ),
     ("skills/agent-deploy/references/cost-controls.md", (ARTICLE_25, "429")),
-    ("skills/agent-deploy/references/observability-otel.md",
-     (ARTICLE_25, "anthropic.seat_type", "otel_resource_attributes")),
+    (
+        "skills/agent-deploy/references/observability-otel.md",
+        (ARTICLE_25, "anthropic.seat_type", "otel_resource_attributes"),
+    ),
     ("skills/agent-deploy/references/hosting-options.md", ("2.1.317", "~/.claude.json")),
     ("skills/agent-debug/references/failure-shapes.md", (ARTICLE_24, "on_failure")),
-    ("skills/agent-debug/references/evidence.md", ("credential_expires_at", "hook_callback_failed")),
+    (
+        "skills/agent-debug/references/evidence.md",
+        ("credential_expires_at", "hook_callback_failed"),
+    ),
     ("skills/agent-create/references/eval-ready-architecture.md", ('on_failure="block"',)),
     ("skills/eval-create/references/case-taxonomy.md", (ARTICLE_24,)),
     ("skills/eval-run/references/running-in-ci.md", ("2.1.317",)),
@@ -472,8 +605,10 @@ PRESENT = (  # awaits lanes B/C
     # the article count and the cookbooks head move each sync: 25 and 785d7a0 here;
     # 29 and ce8b262 from 2026-11-05, checked in `test_sync_2026_11_05.py`
     ("README.md", ("documentation read at claude code 2.1.334",)),  # moved 2026-11-28
-    ("THIRD_PARTY_NOTICES.md",
-     ("3be907edb9c86269d30d1427a77937dd788d6419", "26382c08758260c9f5deb2019d8fe851f89fa9ae")),
+    (
+        "THIRD_PARTY_NOTICES.md",
+        ("3be907edb9c86269d30d1427a77937dd788d6419", "26382c08758260c9f5deb2019d8fe851f89fa9ae"),
+    ),
 )
 
 ABSENT = (  # awaits lanes B/C
@@ -498,16 +633,20 @@ def test_stale_wording_is_gone(relative, needles):
 
 #: Wording no skill file or the README may keep anywhere after this sync.
 ABSENT_EVERYWHERE = (  # awaits lanes B/C
-    "read at 2.1.316",              # docs are read at 2.1.318 now
+    "read at 2.1.316",  # docs are read at 2.1.318 now
     "read at claude code 2.1.316",
-    "byte-identical in 0.2.176",    # 0.2.177 added 13 lines to types.py
+    "byte-identical in 0.2.176",  # 0.2.177 added 13 lines to types.py
 )
 
 
 def test_no_skill_file_keeps_this_syncs_stale_wording():  # awaits lanes B/C
     sources = skill_files() + [PLUGIN_ROOT / "README.md"]
-    offenders = [f"{p.relative_to(PLUGIN_ROOT)}: {n}" for p in sources
-                 for n in ABSENT_EVERYWHERE if n in flat(p.read_text(encoding="utf-8"))]
+    offenders = [
+        f"{p.relative_to(PLUGIN_ROOT)}: {n}"
+        for p in sources
+        for n in ABSENT_EVERYWHERE
+        if n in flat(p.read_text(encoding="utf-8"))
+    ]
     assert offenders == []
 
 
@@ -549,85 +688,158 @@ def test_the_new_articles_are_dated_where_they_are_cited():  # awaits lane B
 # Verbatim substrings the lanes reported after editing, lowercased and whitespace-flattened.
 
 LANE_PRESENT = (
-    ("skills/agent-harness/references/hooks-catalog.md",
-     ("## when a callback fails: `on_failure` (sdk 0.2.177+, cli 2.1.317+)",
-      "a crashing `pretooluse` guard fails open",
-      'onfailure is "block", so this failure counts as a block.',
-      "the docs describe it only for the default path",
-      "let the error propagate from a guard",
-      'fails open** unless `onfailure: "block"`',
-      "a hook changed this call's input after auto mode reviewed it",
-      # "the hooks page read 2026-11-04 still says" until the 2026-11-05 re-read
-      'still says "if more than 12 of them are prompt or agent hooks, 12 of those run at once"',
-      "the pinned 0.2.189 (bundled cli 2.1.332) has all of this")),  # follows the pin (2026-11-28)
-    ("skills/agent-harness/references/permission-model.md",
-     ("can stop the turn after ten responses in a row with no verdict",
-      "on `permissionrequest` that block counts only if the failure lands before `can_use_tool` answers")),
-    ("skills/agent-harness/references/subagent-design.md",
-     ("effort level of subagents and teammates",
-      "the env-vars page read 2026-11-04 still does not list it",
-      "the subagent **stops** instead", "after 3 minutes on all providers")),
-    ("skills/agent-harness/references/context-and-settings.md",
-     ("claude_code_disable_nested_session_id=1",
-      "ignored in a project or local settings file's `env` block")),
-    ("skills/agent-harness/references/mcp-patterns.md",
-     ("forward `defer_loading` tool fields and `tool_reference` blocks",
-      "connects once without the token", "`claude_project_dir` substituted",
-      "returns an error carrying its input schema (2.1.318)", "field in 0.2.182")),
-    ("skills/agent-review/references/review-checklist.md",
-     ("| `hok011` | warn |",
-      "not reported when the project pins claude-agent-sdk below 0.2.177",
-      "an sdk `hookmatcher` can block on failure too")),
-    ("skills/agent-review/references/options-reference.md",
-     ("from 0.2.177 `on_failure`", "it is **not** a `resultmessage` field",
-      "no `permission_mode` key", "`ultrathink_typed_raises`", "types.py:2430-2902")),  # 2392-2864 until 2026-11-17
+    (
+        "skills/agent-harness/references/hooks-catalog.md",
+        (
+            "## when a callback fails: `on_failure` (sdk 0.2.177+, cli 2.1.317+)",
+            "a crashing `pretooluse` guard fails open",
+            'onfailure is "block", so this failure counts as a block.',
+            "the docs describe it only for the default path",
+            "let the error propagate from a guard",
+            'fails open** unless `onfailure: "block"`',
+            "a hook changed this call's input after auto mode reviewed it",
+            # "the hooks page read 2026-11-04 still says" until the 2026-11-05 re-read
+            'still says "if more than 12 of them are prompt or agent hooks, 12 of those run at once"',
+            "the pinned 0.2.189 (bundled cli 2.1.332) has all of this",
+        ),
+    ),  # follows the pin (2026-11-28)
+    (
+        "skills/agent-harness/references/permission-model.md",
+        (
+            "can stop the turn after ten responses in a row with no verdict",
+            "on `permissionrequest` that block counts only if the failure lands before `can_use_tool` answers",
+        ),
+    ),
+    (
+        "skills/agent-harness/references/subagent-design.md",
+        (
+            "effort level of subagents and teammates",
+            "the env-vars page read 2026-11-04 still does not list it",
+            "the subagent **stops** instead",
+            "after 3 minutes on all providers",
+        ),
+    ),
+    (
+        "skills/agent-harness/references/context-and-settings.md",
+        (
+            "claude_code_disable_nested_session_id=1",
+            "ignored in a project or local settings file's `env` block",
+        ),
+    ),
+    (
+        "skills/agent-harness/references/mcp-patterns.md",
+        (
+            "forward `defer_loading` tool fields and `tool_reference` blocks",
+            "connects once without the token",
+            "`claude_project_dir` substituted",
+            "returns an error carrying its input schema (2.1.318)",
+            "field in 0.2.182",
+        ),
+    ),
+    (
+        "skills/agent-review/references/review-checklist.md",
+        (
+            "| `hok011` | warn |",
+            "not reported when the project pins claude-agent-sdk below 0.2.177",
+            "an sdk `hookmatcher` can block on failure too",
+        ),
+    ),
+    (
+        "skills/agent-review/references/options-reference.md",
+        (
+            "from 0.2.177 `on_failure`",
+            "it is **not** a `resultmessage` field",
+            "no `permission_mode` key",
+            "`ultrathink_typed_raises`",
+            "types.py:2430-2902",
+        ),
+    ),  # 2392-2864 until 2026-11-17
     # model-policy's "as of 2026-11-04" moves each sync ("as of 2026-11-05" from 2026-11-05)
-    ("skills/agent-review/references/load-check.md",
-     ("the **0.2.178** wheel bundles **2.1.318**",)),
-    ("skills/agent-deploy/references/secure-deployment.md",
-     ("**the uk aisi cybertesting incident** (2026-10-23)",
-      "both keys are documented, not new",
-      "an sdk guard callback still fails open by default")),
-    ("skills/agent-deploy/references/cost-controls.md",
-     ("## caps at a gateway, in front of the agent", "past 75 % and again past 95 %",
-      "`modelpricing`")),
-    ("skills/agent-deploy/references/observability-otel.md",
-     ("`anthropic.plan`, `anthropic.seat_type`, `anthropic.provider` and `anthropic.custom_base_url`",
-      "only for debugging, not in production", "cost_center=eng-123")),
-    ("skills/agent-deploy/references/hosting-options.md",
-     ("**a full disk is now a failed run.**", "no longer replaces one that is not valid json")),
+    (
+        "skills/agent-review/references/load-check.md",
+        ("the **0.2.178** wheel bundles **2.1.318**",),
+    ),
+    (
+        "skills/agent-deploy/references/secure-deployment.md",
+        (
+            "**the uk aisi cybertesting incident** (2026-10-23)",
+            "both keys are documented, not new",
+            "an sdk guard callback still fails open by default",
+        ),
+    ),
+    (
+        "skills/agent-deploy/references/cost-controls.md",
+        (
+            "## caps at a gateway, in front of the agent",
+            "past 75 % and again past 95 %",
+            "`modelpricing`",
+        ),
+    ),
+    (
+        "skills/agent-deploy/references/observability-otel.md",
+        (
+            "`anthropic.plan`, `anthropic.seat_type`, `anthropic.provider` and `anthropic.custom_base_url`",
+            "only for debugging, not in production",
+            "cost_center=eng-123",
+        ),
+    ),
+    (
+        "skills/agent-deploy/references/hosting-options.md",
+        ("**a full disk is now a failed run.**", "no longer replaces one that is not valid json"),
+    ),
     ("skills/agent-debug/references/failure-shapes.md", ("## guard failed open",)),
-    ("skills/agent-debug/references/evidence.md",
-     ("its answer was treated as empty.",
-      "no longer report `success` when an api error cut off a reply")),
-    ("skills/eval-run/references/running-in-ci.md",
-     ("from **2.1.317** `claude -p` also exits 1",)),
+    (
+        "skills/agent-debug/references/evidence.md",
+        (
+            "its answer was treated as empty.",
+            "no longer report `success` when an api error cut off a reply",
+        ),
+    ),
+    ("skills/eval-run/references/running-in-ci.md", ("from **2.1.317** `claude -p` also exits 1",)),
     ("skills/eval-ci/references/subscription-and-secrets.md", ("`loginexpiresat`",)),
-    ("skills/eval-simulation/references/fault-injection.md",
-     ("**the runner's own matchers leave `on_failure` unset**",)),
+    (
+        "skills/eval-simulation/references/fault-injection.md",
+        ("**the runner's own matchers leave `on_failure` unset**",),
+    ),
     ("skills/agent-sdk/references/glossary.md", ("**fail open / fail closed (hooks)**",)),
-    ("skills/agent-sdk/references/environment.md",
-     ("0.2.177 is the first sdk api change since 0.2.166",)),
-    ("THIRD_PARTY_NOTICES.md",
-     ("and articles 24–25 on 2026-11-04", "on **2026-11-04** at claude code **2.1.318**")),
+    (
+        "skills/agent-sdk/references/environment.md",
+        ("0.2.177 is the first sdk api change since 0.2.166",),
+    ),
+    (
+        "THIRD_PARTY_NOTICES.md",
+        ("and articles 24–25 on 2026-11-04", "on **2026-11-04** at claude code **2.1.318**"),
+    ),
     ("plugin-evals/README.md", ("the local `claude` is **2.1.318**",)),
-    ("plugin-evals/harness-hooks/graders/criteria.md",
-     ("`agent.py line 44`, `agent.py line 50` and `agent.py hooks[sessionstart] line 109`",)),
+    (
+        "plugin-evals/harness-hooks/graders/criteria.md",
+        ("`agent.py line 44`, `agent.py line 50` and `agent.py hooks[sessionstart] line 109`",),
+    ),
     # lane C
     # The scripts' "claude-agent-sdk 0.2.178" label follows the pin (0.2.179 from
     # 2026-11-08, same line numbers; `test_sync_0_2_174.py` checks the label), so
     # the needles name the line and symbol only.
-    ("skills/agent-review/scripts/_checks.py",
-     ('id="hok011"', " types.py:904 (hookmatcher.on_failure)",
-      "hooks#block-the-action-when-a-callback-fails", 'on_failure_since_sdk = "0.2.177"',
-      " types.py:2484 (permission_mode)", " types.py:2450")),
-    ("skills/agent-review/scripts/lint_agent.py",
-     (" types.py:2813", " types.py:2610", "0.2.177+")),
-    ("skills/agent-harness/scripts/lint_harness.py",
-     (" types.py:2660 (include_hook_events)",)),
-    ("skills/agent-harness/scripts/gen_hook.py",
-     ('on_failure="block"', "# a guard fails closed: a callback that crashes refuses the call",
-      '"behavior": "deny"')),
+    (
+        "skills/agent-review/scripts/_checks.py",
+        (
+            'id="hok011"',
+            " types.py:904 (hookmatcher.on_failure)",
+            "hooks#block-the-action-when-a-callback-fails",
+            'on_failure_since_sdk = "0.2.177"',
+            " types.py:2484 (permission_mode)",
+            " types.py:2450",
+        ),
+    ),
+    ("skills/agent-review/scripts/lint_agent.py", (" types.py:2813", " types.py:2610", "0.2.177+")),
+    ("skills/agent-harness/scripts/lint_harness.py", (" types.py:2660 (include_hook_events)",)),
+    (
+        "skills/agent-harness/scripts/gen_hook.py",
+        (
+            'on_failure="block"',
+            "# a guard fails closed: a callback that crashes refuses the call",
+            '"behavior": "deny"',
+        ),
+    ),
 )
 
 LANE_ABSENT = (
@@ -656,6 +868,9 @@ def test_lane_stale_wording_is_gone(relative, needles):
 
 
 def test_no_script_keeps_the_old_wheel_label():
-    offenders = [str(p) for p in SKILLS.glob("*/scripts/*.py")
-                 if "0.2.174 types.py" in p.read_text(encoding="utf-8")]
+    offenders = [
+        str(p)
+        for p in SKILLS.glob("*/scripts/*.py")
+        if "0.2.174 types.py" in p.read_text(encoding="utf-8")
+    ]
     assert offenders == []

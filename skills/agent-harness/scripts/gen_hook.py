@@ -49,15 +49,21 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 
 from agent_sdk_skills import (  # noqa: E402
-    HOOK_EVENTS_WITHOUT_SPECIFIC_OUTPUT, PYTHON_HOOK_EVENTS,
+    HOOK_EVENTS_WITHOUT_SPECIFIC_OUTPUT,
+    PYTHON_HOOK_EVENTS,
 )
 from agent_sdk_skills.report import EXIT_FINDINGS, EXIT_OK, EXIT_USAGE  # noqa: E402
 from agent_sdk_skills.templating import WritePlan  # noqa: E402
 
 #: Events whose `hookSpecificOutput` accepts `additionalContext`.
 CONTEXT_EVENTS = (
-    "PostToolUse", "PostToolUseFailure", "UserPromptSubmit", "Notification",
-    "SubagentStart", "Stop", "SubagentStop",
+    "PostToolUse",
+    "PostToolUseFailure",
+    "UserPromptSubmit",
+    "Notification",
+    "SubagentStart",
+    "Stop",
+    "SubagentStop",
 )
 #: Events that can decide a tool call.
 DECIDING_EVENTS = ("PreToolUse", "PermissionRequest")
@@ -201,17 +207,17 @@ def _work_is_finished(input_data: dict[str, Any]) -> bool:
 '''
 
 
-PRE_TOOL_USE_DENY = '''            "hookSpecificOutput": {{
+PRE_TOOL_USE_DENY = """            "hookSpecificOutput": {{
                 "hookEventName": "PreToolUse",
                 "permissionDecision": "deny",
                 "permissionDecisionReason": (
                     "refused by policy: {tool} may not touch that path. "
                     "Use the project directory instead."
                 ),
-            }}'''
+            }}"""
 
 #: PermissionRequest decides with `decision.behavior`, not `permissionDecision`.
-PERMISSION_REQUEST_DENY = '''            "hookSpecificOutput": {{
+PERMISSION_REQUEST_DENY = """            "hookSpecificOutput": {{
                 "hookEventName": "PermissionRequest",
                 "decision": {{
                     "behavior": "deny",
@@ -220,15 +226,15 @@ PERMISSION_REQUEST_DENY = '''            "hookSpecificOutput": {{
                         "Use the project directory instead."
                     ),
                 }},
-            }}'''
+            }}"""
 
-ON_FAILURE_NOTE = '''
+ON_FAILURE_NOTE = """
 `on_failure="block"` makes this guard fail closed: if the callback raises,
 returns None or returns a value the CLI rejects, the call is refused instead of
 going ahead. It needs claude-agent-sdk 0.2.177+ and Claude Code 2.1.317+ (an
 older CLI makes connecting raise CLIConnectionError). On PermissionRequest a
 block counts only if it lands before can_use_tool answers.
-'''
+"""
 
 
 def on_failure_for(event: str, purpose: str) -> str | None:
@@ -253,8 +259,9 @@ def _registration_in_header(event: str, purpose: str, matcher: str | None, func:
     return f"[\n            {ON_FAILURE_COMMENT}\n            {line},\n        ]"
 
 
-def build(event: str, purpose: str, tool: str | None, probability: float,
-          seed: int) -> tuple[str, str, str]:
+def build(
+    event: str, purpose: str, tool: str | None, probability: float, seed: int
+) -> tuple[str, str, str]:
     """Return `(function_name, matcher, source)`."""
     func = f"{purpose}_{_snake(event)}"
     matcher = tool or None
@@ -274,23 +281,30 @@ def build(event: str, purpose: str, tool: str | None, probability: float,
         body = LATENCY_BODY
         title = f"{event} hook: inject latency, some of the time."
     blocks_a_stop = event in STOP_EVENTS and purpose == "deny"
-    if blocks_a_stop or (event in HOOK_EVENTS_WITHOUT_SPECIFIC_OUTPUT
-                         and purpose in ("deny", "inject")):
+    if blocks_a_stop or (
+        event in HOOK_EVENTS_WITHOUT_SPECIFIC_OUTPUT and purpose in ("deny", "inject")
+    ):
         body = BLOCKING_BODY
         imports = ["", "from typing import Any"]
         title = f"{event} hook: decide whether the agent may stop."
     guard = on_failure_for(event, purpose) == "block"
     tool_text = tool or "the matched tool"
-    deny_output = (PERMISSION_REQUEST_DENY if event == "PermissionRequest"
-                   else PRE_TOOL_USE_DENY).format(tool=tool_text)
+    deny_output = (
+        PERMISSION_REQUEST_DENY if event == "PermissionRequest" else PRE_TOOL_USE_DENY
+    ).format(tool=tool_text)
     source = HEADER.format(
-        title=title, event=event,
+        title=title,
+        event=event,
         registration=_registration_in_header(event, purpose, matcher, func),
         on_failure_note=ON_FAILURE_NOTE if guard else "",
         imports="\n".join(imports),
     ) + body.format(
-        func=func, event=event, tool=tool_text,
-        probability=probability, seed=seed, deny_output=deny_output,
+        func=func,
+        event=event,
+        tool=tool_text,
+        probability=probability,
+        seed=seed,
+        deny_output=deny_output,
     )
     return func, matcher or "(every occurrence)", source.rstrip() + "\n"
 
@@ -306,58 +320,88 @@ def _snake(event: str) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--event", required=True, help="one of the ten Python hook events")
     parser.add_argument("--purpose", required=True, choices=PURPOSES)
-    parser.add_argument("--tool", help="matcher: a tool name, or a regular expression. "
-                                      "Omit to fire on every occurrence of the event")
-    parser.add_argument("--probability", type=float, default=0.25,
-                        help="for --purpose latency: the chance of a delay (0-1)")
-    parser.add_argument("--seed", type=int, default=1729,
-                        help="RNG seed, so an injected fault is reproducible")
+    parser.add_argument(
+        "--tool",
+        help="matcher: a tool name, or a regular expression. "
+        "Omit to fire on every occurrence of the event",
+    )
+    parser.add_argument(
+        "--probability",
+        type=float,
+        default=0.25,
+        help="for --purpose latency: the chance of a delay (0-1)",
+    )
+    parser.add_argument(
+        "--seed", type=int, default=1729, help="RNG seed, so an injected fault is reproducible"
+    )
     parser.add_argument("--out", help="where to write (default: hooks/<event>_<purpose>.py)")
-    parser.add_argument("--dry-run", action="store_true",
-                        help="print the write plan and the snippet; write nothing")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="print the write plan and the snippet; write nothing"
+    )
     parser.add_argument("--force", action="store_true", help="replace an existing file")
     parser.add_argument("--json", action="store_true", help="print the plan as JSON")
     args = parser.parse_args(argv)
 
     if args.event not in PYTHON_HOOK_EVENTS:
-        print(f"error: {args.event} is not a hook event the Python SDK has. One of: "
-              + ", ".join(PYTHON_HOOK_EVENTS)
-              + ".\nSessionStart and SessionEnd are TypeScript-only; do that work before "
-                "query() instead.", file=sys.stderr)
+        print(
+            f"error: {args.event} is not a hook event the Python SDK has. One of: "
+            + ", ".join(PYTHON_HOOK_EVENTS)
+            + ".\nSessionStart and SessionEnd are TypeScript-only; do that work before "
+            "query() instead.",
+            file=sys.stderr,
+        )
         return EXIT_USAGE
     if not 0.0 <= args.probability <= 1.0:
         print("error: --probability must be between 0 and 1", file=sys.stderr)
         return EXIT_USAGE
     blocking = STOP_EVENTS + HOOK_EVENTS_WITHOUT_SPECIFIC_OUTPUT
     if args.purpose == "deny" and args.event not in DECIDING_EVENTS + blocking:
-        print(f"error: {args.event} cannot deny a call. Only "
-              + ", ".join(DECIDING_EVENTS)
-              + " carry a permission decision; "
-              + ", ".join(blocking)
-              + " can block with a top-level decision.", file=sys.stderr)
+        print(
+            f"error: {args.event} cannot deny a call. Only "
+            + ", ".join(DECIDING_EVENTS)
+            + " carry a permission decision; "
+            + ", ".join(blocking)
+            + " can block with a top-level decision.",
+            file=sys.stderr,
+        )
         return EXIT_USAGE
-    if args.purpose == "inject" and args.event not in CONTEXT_EVENTS + ("PreToolUse",) + HOOK_EVENTS_WITHOUT_SPECIFIC_OUTPUT:
-        print(f"error: {args.event} has no additionalContext field. One of: "
-              + ", ".join(CONTEXT_EVENTS) + ", PreToolUse.", file=sys.stderr)
+    if (
+        args.purpose == "inject"
+        and args.event not in CONTEXT_EVENTS + ("PreToolUse",) + HOOK_EVENTS_WITHOUT_SPECIFIC_OUTPUT
+    ):
+        print(
+            f"error: {args.event} has no additionalContext field. One of: "
+            + ", ".join(CONTEXT_EVENTS)
+            + ", PreToolUse.",
+            file=sys.stderr,
+        )
         return EXIT_USAGE
 
-    func, matcher, source = build(args.event, args.purpose, args.tool,
-                                  args.probability, args.seed)
+    func, matcher, source = build(args.event, args.purpose, args.tool, args.probability, args.seed)
     out = Path(args.out) if args.out else Path("hooks") / f"{_snake(args.event)}_{args.purpose}.py"
 
     plan = WritePlan()
-    plan.add(out, source, force=args.force,
-             reason=f"{args.purpose} hook for {args.event}, matcher {matcher}")
+    plan.add(
+        out,
+        source,
+        force=args.force,
+        reason=f"{args.purpose} hook for {args.event}, matcher {matcher}",
+    )
 
     payload = {
-        "event": args.event, "purpose": args.purpose, "callback": func,
-        "matcher": args.tool, "on_failure": on_failure_for(args.event, args.purpose),
+        "event": args.event,
+        "purpose": args.purpose,
+        "callback": func,
+        "matcher": args.tool,
+        "on_failure": on_failure_for(args.event, args.purpose),
         "registration": registration_line(args.event, args.purpose, args.tool, func),
-        "out": str(out), "dry_run": args.dry_run,
+        "out": str(out),
+        "dry_run": args.dry_run,
         "plan": plan.to_dict(),
     }
     if args.json:
@@ -380,9 +424,8 @@ def main(argv: list[str] | None = None) -> int:
         for path in written:
             print(f"wrote {path}")
         registration = registration_line(args.event, args.purpose, args.tool, func)
-        comment = (f"  {ON_FAILURE_COMMENT}"
-                   if on_failure_for(args.event, args.purpose) else "")
-        print(f"Register it: hooks={{\"{args.event}\": [{registration}]}}{comment}")
+        comment = f"  {ON_FAILURE_COMMENT}" if on_failure_for(args.event, args.purpose) else ""
+        print(f'Register it: hooks={{"{args.event}": [{registration}]}}{comment}')
     return EXIT_OK
 
 

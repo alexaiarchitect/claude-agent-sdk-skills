@@ -33,28 +33,61 @@ from agent_sdk_skills.report import GapReport, Option
 #: The articles this skill draws on: canonical URL, current title, date.
 #: Read 2026-10-29; `/engineering/` paths now 308 to `/research/`.
 ARTICLES: dict[int, tuple[str, str, str]] = {
-    1: ("https://claude.com/resources/articles/building-agents-with-the-claude-agent-sdk",
-        "Building agents with the Claude Agent SDK", "2025-09-29"),
-    2: ("https://www.anthropic.com/research/building-effective-agents",
-        "Building effective AI agents", "2024-12-19"),
-    3: ("https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
-        "Effective context engineering for AI agents", "2025-09-29"),
-    4: ("https://www.anthropic.com/research/writing-tools-for-agents",
-        "Writing effective tools for AI agents", "2025-09-11"),
-    5: ("https://www.anthropic.com/research/equipping-agents-for-the-real-world-with-agent-skills",
-        "Equipping agents with Agent Skills", "2025-10-16"),
-    6: ("https://www.anthropic.com/research/code-execution-with-mcp",
-        "Code execution with MCP for efficient agents", "2025-11-04"),
-    7: ("https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop",
-        "Building agents: When to fold subagents into your main agent loop", "2026-10-22"),
-    8: ("https://www.anthropic.com/research/effective-harnesses-for-long-running-agents",
-        "Effective harnesses for long-running agents", "2025-11-26"),
-    9: ("https://www.anthropic.com/research/harness-design-long-running-apps",
-        "Harness design for long-running apps", "2026-03-24"),
-    10: ("https://www.anthropic.com/research/multi-agent-research-system",
-         "How we built our multi-agent research system", "2025-06-13"),
-    11: ("https://www.anthropic.com/research/managed-agents",
-         "Scaling Managed Agents with stable interfaces", "2026-04-08"),
+    1: (
+        "https://claude.com/resources/articles/building-agents-with-the-claude-agent-sdk",
+        "Building agents with the Claude Agent SDK",
+        "2025-09-29",
+    ),
+    2: (
+        "https://www.anthropic.com/research/building-effective-agents",
+        "Building effective AI agents",
+        "2024-12-19",
+    ),
+    3: (
+        "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
+        "Effective context engineering for AI agents",
+        "2025-09-29",
+    ),
+    4: (
+        "https://www.anthropic.com/research/writing-tools-for-agents",
+        "Writing effective tools for AI agents",
+        "2025-09-11",
+    ),
+    5: (
+        "https://www.anthropic.com/research/equipping-agents-for-the-real-world-with-agent-skills",
+        "Equipping agents with Agent Skills",
+        "2025-10-16",
+    ),
+    6: (
+        "https://www.anthropic.com/research/code-execution-with-mcp",
+        "Code execution with MCP for efficient agents",
+        "2025-11-04",
+    ),
+    7: (
+        "https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop",
+        "Building agents: When to fold subagents into your main agent loop",
+        "2026-10-22",
+    ),
+    8: (
+        "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents",
+        "Effective harnesses for long-running agents",
+        "2025-11-26",
+    ),
+    9: (
+        "https://www.anthropic.com/research/harness-design-long-running-apps",
+        "Harness design for long-running apps",
+        "2026-03-24",
+    ),
+    10: (
+        "https://www.anthropic.com/research/multi-agent-research-system",
+        "How we built our multi-agent research system",
+        "2025-06-13",
+    ),
+    11: (
+        "https://www.anthropic.com/research/managed-agents",
+        "Scaling Managed Agents with stable interfaces",
+        "2026-04-08",
+    ),
 }
 
 DOCS = "https://code.claude.com/docs/en/agent-sdk"
@@ -79,29 +112,47 @@ def sources(*parts: str) -> str:
 
 
 SRC = {
-    "DSG001": sources(cite(4, "prompt-engineer tool descriptions as for a new hire"),
-                      cite(2, "Appendix 2, the agent-computer interface"),
-                      DOC_CUSTOM_TOOLS),
-    "DSG002": sources(cite(4, "unambiguous parameter names: user_id, not user"),
-                      cite(2, "Appendix 2, poka-yoke the arguments"),
-                      DOC_CUSTOM_TOOLS),
-    "DSG003": sources(cite(4, "search over list; pagination, filtering and truncation defaults"),
-                      DOC_MCP_OUTPUT),
-    "DSG004": sources(cite(4, "namespacing related tools by service and resource"),
-                      f"{DOCS}/mcp#tool-naming-convention"),
-    "DSG005": sources(cite(3, "bloated tool sets with overlapping functionality"),
-                      cite(4, "each tool needs a clear, distinct purpose"),
-                      DOC_CUSTOM_TOOLS),
-    "DSG006": sources(cite(7, "tool choice degrades past 30-50 tool definitions"),
-                      cite(3, "a minimal viable tool set"),
-                      DOC_TOOL_SEARCH),
-    "DSG007": sources(cite(10, "each subagent needs an objective, an output format, tool guidance "
-                               "and task boundaries"),
-                      cite(7, "split by context, return a compact result"),
-                      DOC_SUBAGENTS),
-    "DSG008": sources(cite(8, "sessions with no memory of the last; compaction is not enough"),
-                      cite(3, "compaction, note-taking and sub-agents for long horizons"),
-                      DOC_TURNS, DOC_COMPACTION),
+    "DSG001": sources(
+        cite(4, "prompt-engineer tool descriptions as for a new hire"),
+        cite(2, "Appendix 2, the agent-computer interface"),
+        DOC_CUSTOM_TOOLS,
+    ),
+    "DSG002": sources(
+        cite(4, "unambiguous parameter names: user_id, not user"),
+        cite(2, "Appendix 2, poka-yoke the arguments"),
+        DOC_CUSTOM_TOOLS,
+    ),
+    "DSG003": sources(
+        cite(4, "search over list; pagination, filtering and truncation defaults"), DOC_MCP_OUTPUT
+    ),
+    "DSG004": sources(
+        cite(4, "namespacing related tools by service and resource"),
+        f"{DOCS}/mcp#tool-naming-convention",
+    ),
+    "DSG005": sources(
+        cite(3, "bloated tool sets with overlapping functionality"),
+        cite(4, "each tool needs a clear, distinct purpose"),
+        DOC_CUSTOM_TOOLS,
+    ),
+    "DSG006": sources(
+        cite(7, "tool choice degrades past 30-50 tool definitions"),
+        cite(3, "a minimal viable tool set"),
+        DOC_TOOL_SEARCH,
+    ),
+    "DSG007": sources(
+        cite(
+            10,
+            "each subagent needs an objective, an output format, tool guidance and task boundaries",
+        ),
+        cite(7, "split by context, return a compact result"),
+        DOC_SUBAGENTS,
+    ),
+    "DSG008": sources(
+        cite(8, "sessions with no memory of the last; compaction is not enough"),
+        cite(3, "compaction, note-taking and sub-agents for long horizons"),
+        DOC_TURNS,
+        DOC_COMPACTION,
+    ),
 }
 
 # ---------------------------------------------------------------------------
@@ -116,15 +167,40 @@ AMBIGUOUS_PARAMS = ("id", "user", "data", "input", "value", "item", "obj")
 #: DSG003: names that promise "everything".
 LIST_LIKE = re.compile(r"(?:^|_)(list|get_all|fetch|dump)_")
 #: DSG003: any of these tokens in a parameter name bounds the response.
-BOUNDING_TOKENS = {"limit", "page", "offset", "query", "filter", "max", "results",
-                   "cursor", "q", "search", "size", "top", "since", "until"}
+BOUNDING_TOKENS = {
+    "limit",
+    "page",
+    "offset",
+    "query",
+    "filter",
+    "max",
+    "results",
+    "cursor",
+    "q",
+    "search",
+    "size",
+    "top",
+    "since",
+    "until",
+}
 #: DSG004: the SDK already prefixes every in-process tool with
 #: `mcp__<server>__`; at three tools that is namespace enough. From four on,
 #: resource-level naming is what lets the model tell them apart.
 NAMESPACE_MIN_TOOLS = 4
 #: DSG005: verbs that mean "read me something" to a model.
-READ_VERBS = {"find", "search", "lookup", "look", "get", "fetch", "query", "retrieve",
-              "read", "show", "locate"}
+READ_VERBS = {
+    "find",
+    "search",
+    "lookup",
+    "look",
+    "get",
+    "fetch",
+    "query",
+    "retrieve",
+    "read",
+    "show",
+    "locate",
+}
 FILLER = {"by", "the", "a", "an", "for", "of", "info", "details", "up"}
 #: DSG006: the low end of the 30-50 range in article #7.
 TOOL_COUNT_WARN = 30
@@ -138,10 +214,33 @@ BUDGET_HOOK = re.compile(r"budget|cost|spend", re.IGNORECASE)
 
 #: Claude Code's own tool names; DSG006 counts only what the agent adds.
 BUILT_IN_TOOLS = {
-    "Agent", "Task", "Bash", "BashOutput", "Edit", "Glob", "Grep", "KillBash", "KillShell",
-    "LS", "MultiEdit", "NotebookEdit", "NotebookRead", "Read", "SendMessage", "Skill",
-    "TaskStop", "TodoWrite", "ToolSearch", "WebFetch", "WebSearch", "Write",
-    "AskUserQuestion", "ExitPlanMode", "ListMcpResources", "ReadMcpResource", "Monitor",
+    "Agent",
+    "Task",
+    "Bash",
+    "BashOutput",
+    "Edit",
+    "Glob",
+    "Grep",
+    "KillBash",
+    "KillShell",
+    "LS",
+    "MultiEdit",
+    "NotebookEdit",
+    "NotebookRead",
+    "Read",
+    "SendMessage",
+    "Skill",
+    "TaskStop",
+    "TodoWrite",
+    "ToolSearch",
+    "WebFetch",
+    "WebSearch",
+    "Write",
+    "AskUserQuestion",
+    "ExitPlanMode",
+    "ListMcpResources",
+    "ReadMcpResource",
+    "Monitor",
 }
 
 # ---------------------------------------------------------------------------
@@ -176,9 +275,14 @@ class ToolView:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "name": self.name, "function": self.func, "server": self.server,
-            "description_chars": len(self.description), "params": self.params,
-            "params_known": self.params_known, "path": self.path, "lineno": self.lineno,
+            "name": self.name,
+            "function": self.func,
+            "server": self.server,
+            "description_chars": len(self.description),
+            "params": self.params,
+            "params_known": self.params_known,
+            "path": self.path,
+            "lineno": self.lineno,
             "findings": sorted(set(self.findings)),
         }
 
@@ -190,8 +294,9 @@ def _string_of(node: ast.AST | None, constants: dict[str, ast.AST], depth: int =
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return node.value
     if isinstance(node, ast.JoinedStr):
-        return "".join(v.value for v in node.values
-                       if isinstance(v, ast.Constant) and isinstance(v.value, str))
+        return "".join(
+            v.value for v in node.values if isinstance(v, ast.Constant) and isinstance(v.value, str)
+        )
     if isinstance(node, ast.Name) and node.id in constants:
         return _string_of(constants[node.id], constants, depth + 1)
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
@@ -199,7 +304,9 @@ def _string_of(node: ast.AST | None, constants: dict[str, ast.AST], depth: int =
         right = _string_of(node.right, constants, depth + 1)
         return None if left is None or right is None else left + right
     if isinstance(node, ast.Call) and node.args:
-        name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
+        name = (
+            node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
+        )
         if name in ("dedent", "cleandoc", "strip"):
             return _string_of(node.args[0], constants, depth + 1)
     return None
@@ -215,19 +322,29 @@ def agent_texts(paths: list[str]) -> dict[str, AgentText]:
             continue
         constants: dict[str, ast.AST] = {}
         for stmt in tree.body:
-            if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1 and isinstance(stmt.targets[0], ast.Name):
+            if (
+                isinstance(stmt, ast.Assign)
+                and len(stmt.targets) == 1
+                and isinstance(stmt.targets[0], ast.Name)
+            ):
                 constants[stmt.targets[0].id] = stmt.value
-            elif isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name) and stmt.value:
+            elif (
+                isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name) and stmt.value
+            ):
                 constants[stmt.target.id] = stmt.value
         for node in ast.walk(tree):
             if not isinstance(node, ast.Dict):
                 continue
-            for key, value in zip(node.keys, node.values):
+            for key, value in zip(node.keys, node.values, strict=True):
                 if not (isinstance(key, ast.Constant) and isinstance(key.value, str)):
                     continue
                 fields: dict[str, ast.AST] = {}
                 if isinstance(value, ast.Call):
-                    callee = value.func.attr if isinstance(value.func, ast.Attribute) else getattr(value.func, "id", "")
+                    callee = (
+                        value.func.attr
+                        if isinstance(value.func, ast.Attribute)
+                        else getattr(value.func, "id", "")
+                    )
                     if callee != "AgentDefinition":
                         continue
                     fields = {k.arg: k.value for k in value.keywords if k.arg}
@@ -237,7 +354,8 @@ def agent_texts(paths: list[str]) -> dict[str, AgentText]:
                     name=key.value,
                     description=_string_of(fields.get("description"), constants),
                     prompt=_string_of(fields.get("prompt"), constants),
-                    lineno=getattr(value, "lineno", 0), path=path,
+                    lineno=getattr(value, "lineno", 0),
+                    path=path,
                 )
     return found
 
@@ -267,12 +385,15 @@ def load(target_arg: str) -> Subject:
     facts = extract_project(target if target.is_file() else root)
     broken = [m for m in facts.modules if m.syntax_error]
     if broken:
-        raise LoadError("could not parse "
-                        + ", ".join(f"{m.path} ({m.syntax_error})" for m in broken)
-                        + "; a design review reads the source, so fix the syntax first")
+        raise LoadError(
+            "could not parse "
+            + ", ".join(f"{m.path} ({m.syntax_error})" for m in broken)
+            + "; a design review reads the source, so fix the syntax first"
+        )
     if not facts.modules:
-        raise LoadError(f"no Claude Agent SDK usage under {target} "
-                        "(no module imports claude_agent_sdk)")
+        raise LoadError(
+            f"no Claude Agent SDK usage under {target} (no module imports claude_agent_sdk)"
+        )
     return Subject(root=root, facts=facts, texts=agent_texts([m.path for m in facts.modules]))
 
 
@@ -282,7 +403,9 @@ def load(target_arg: str) -> Subject:
 
 
 def _tokens(name: str) -> list[str]:
-    return [t for t in re.split(r"[_\-\s]+", re.sub(r"([a-z])([A-Z])", r"\1_\2", name).lower()) if t]
+    return [
+        t for t in re.split(r"[_\-\s]+", re.sub(r"([a-z])([A-Z])", r"\1_\2", name).lower()) if t
+    ]
 
 
 def _singular(token: str) -> str:
@@ -300,12 +423,20 @@ def tool_views(facts: ProjectFacts) -> list[ToolView]:
     views: list[ToolView] = []
     for tool in facts.tools:
         known = tool.schema_kind in ("types", "json_schema", "missing")
-        views.append(ToolView(
-            name=tool.tool_name or tool.func_name, func=tool.func_name,
-            description=(tool.description or "").strip() if isinstance(tool.description, str) else "",
-            params=list(tool.schema_keys) if known else [], params_known=known,
-            server=server_of.get(tool.func_name), path=tool.path, lineno=tool.lineno,
-        ))
+        views.append(
+            ToolView(
+                name=tool.tool_name or tool.func_name,
+                func=tool.func_name,
+                description=(tool.description or "").strip()
+                if isinstance(tool.description, str)
+                else "",
+                params=list(tool.schema_keys) if known else [],
+                params_known=known,
+                server=server_of.get(tool.func_name),
+                path=tool.path,
+                lineno=tool.lineno,
+            )
+        )
     return views
 
 
@@ -347,38 +478,67 @@ def check(subject: Subject) -> tuple[GapReport, dict[str, Any]]:
     views = tool_views(facts)
     by_func = {v.func: v for v in views}
 
-    def add(view: ToolView | None, fid: str, severity: str, message: str, fix: str,
-            *, path: str | None = None, lineno: int = 0, area: str = "tools") -> None:
+    def add(
+        view: ToolView | None,
+        fid: str,
+        severity: str,
+        message: str,
+        fix: str,
+        *,
+        path: str | None = None,
+        lineno: int = 0,
+        area: str = "tools",
+    ) -> None:
         if view is not None:
             view.findings.append(fid)
             path, lineno = view.path, view.lineno
-        report.add(fid, severity, area, message, path=path,
-                   locator=f"line {lineno}" if lineno else None, fix=fix, source=SRC[fid])
+        report.add(
+            fid,
+            severity,
+            area,
+            message,
+            path=path,
+            locator=f"line {lineno}" if lineno else None,
+            fix=fix,
+            source=SRC[fid],
+        )
 
     # DSG001 / DSG002 / DSG003: one tool at a time.
     for view in views:
         if len(view.description) < MIN_DESCRIPTION:
             shown = f"{len(view.description)} characters" if view.description else "no description"
-            add(view, "DSG001", "warn",
+            add(
+                view,
+                "DSG001",
+                "warn",
                 f"tool `{view.name}` has {shown}; the model chooses tools from their descriptions",
                 f"write at least {MIN_DESCRIPTION} characters: when to use it, what it returns, "
-                "input formats, and how it differs from its neighbours, as you would brief a new hire")
+                "input formats, and how it differs from its neighbours, as you would brief a new hire",
+            )
         if view.params_known:
             vague = [p for p in view.params if p.lower() in AMBIGUOUS_PARAMS]
             if vague:
-                add(view, "DSG002", "warn",
+                add(
+                    view,
+                    "DSG002",
+                    "warn",
                     f"tool `{view.name}` takes ambiguous parameter(s) {', '.join(vague)}",
                     "name what the value is: `book_id`, `member_id`, `isbn`, not `id`; the model "
-                    "fills arguments by reading names, and a vague one invites a guess")
+                    "fills arguments by reading names, and a vague one invites a guess",
+                )
             if LIST_LIKE.search(view.name):
                 tokens = {t for p in view.params for t in _tokens(p)}
                 if not tokens & BOUNDING_TOKENS:
-                    add(view, "DSG003", "warn",
-                        f"tool `{view.name}` reads like \"return everything\" and has no "
+                    add(
+                        view,
+                        "DSG003",
+                        "warn",
+                        f'tool `{view.name}` reads like "return everything" and has no '
                         "limit, page, offset, query or filter parameter",
                         "prefer a search tool (`search_<resource>` with `query` and `limit`), or "
                         "paginate with a sensible default; MCP results over 25,000 tokens are "
-                        "written to a file and replaced by an error the agent has to recover from")
+                        "written to a file and replaced by an error the agent has to recover from",
+                    )
 
     # DSG004: one server's tools with no common name part.
     for server in facts.sdk_servers:
@@ -389,13 +549,18 @@ def check(subject: Subject) -> tuple[GapReport, dict[str, Any]]:
         prefix = _shared(tokens, 0)
         suffix = _shared([t[::-1] for t in tokens], 0)
         if prefix is None and suffix is None:
-            add(None, "DSG004", "warn",
+            add(
+                None,
+                "DSG004",
+                "warn",
                 f"server `{server.name}` exposes {len(members)} tools "
                 f"({', '.join(m.name for m in members)}) with no shared prefix or suffix",
                 "namespace by resource and action (`catalog_search`, `catalog_get`, "
                 "`reservation_create`, `reservation_cancel`) and let your evals decide prefix "
                 "against suffix; the `mcp__<server>__` prefix only separates servers",
-                path=server.path, lineno=server.lineno)
+                path=server.path,
+                lineno=server.lineno,
+            )
             for member in members:
                 member.findings.append("DSG004")
 
@@ -415,7 +580,7 @@ def check(subject: Subject) -> tuple[GapReport, dict[str, Any]]:
         if left.name in seen or not lverb:
             continue
         group = [left]
-        for right, (rverb, rnouns) in signatures[i + 1:]:
+        for right, (rverb, rnouns) in signatures[i + 1 :]:
             if right.name in seen or rverb != lverb:
                 continue
             if lnouns == rnouns or not lnouns or not rnouns:
@@ -425,11 +590,16 @@ def check(subject: Subject) -> tuple[GapReport, dict[str, Any]]:
             clusters.append(group)
     for group in clusters:
         names = ", ".join(f"`{v.name}`" for v in group)
-        add(None, "DSG005", "warn",
+        add(
+            None,
+            "DSG005",
+            "warn",
             f"tools {names} overlap: same action on the same thing, as far as their names say",
             "consolidate into one tool with clear parameters, or rename and re-describe each so "
             "a person could say which one a request needs; overlapping tools split the model's choice",
-            path=group[0].path, lineno=group[0].lineno)
+            path=group[0].path,
+            lineno=group[0].lineno,
+        )
         for view in group:
             view.findings.append("DSG005")
 
@@ -437,29 +607,41 @@ def check(subject: Subject) -> tuple[GapReport, dict[str, Any]]:
     reachable = reachable_tool_names(facts, views)
     if len(reachable) > TOOL_COUNT_WARN:
         primary = facts.primary
-        add(None, "DSG006", "warn",
+        add(
+            None,
+            "DSG006",
+            "warn",
             f"{len(reachable)} tool definitions are reachable (in-process plus MCP tools named "
             f"in allowed_tools, built-ins excluded); above {TOOL_COUNT_WARN} tool choice tends to degrade",
             "group tools by user intent rather than one per API endpoint, drop what no eval task "
             "uses, and keep tool search on so schemas load on demand",
-            path=primary.path if primary else None, lineno=primary.lineno if primary else 0,
-            area="tools")
+            path=primary.path if primary else None,
+            lineno=primary.lineno if primary else 0,
+            area="tools",
+        )
 
     # DSG007: what a subagent is told to bring back.
     for agent in facts.agents:
         text = subject.texts.get(agent.name)
-        prose = " ".join(filter(None, [text.prompt if text else None,
-                                       text.description if text else None]))
+        prose = " ".join(
+            filter(None, [text.prompt if text else None, text.description if text else None])
+        )
         if text is None or (text.prompt is None and text.description is None):
             continue
         if not DELEGATION_WORDS.search(prose):
-            add(None, "DSG007", "info",
+            add(
+                None,
+                "DSG007",
+                "info",
                 f"subagent `{agent.name}`: its prompt and description name no output format, "
                 "objective or boundary (no return/report/output/format/only/do not/scope)",
-                "say what to return and in what shape (\"return at most five titles as "
-                "`title — shelf mark`\"), which tools or sources to use, and what is out of scope; "
+                'say what to return and in what shape ("return at most five titles as '
+                '`title — shelf mark`"), which tools or sources to use, and what is out of scope; '
                 "the parent sees only the final message",
-                path=text.path, lineno=text.lineno or agent.lineno, area="subagents")
+                path=text.path,
+                lineno=text.lineno or agent.lineno,
+                area="subagents",
+            )
 
     # DSG008: nothing bounds or sustains a long run.
     primary = facts.primary
@@ -472,28 +654,52 @@ def check(subject: Subject) -> tuple[GapReport, dict[str, Any]]:
         env_known = env is None or env.is_known
         compact_set = bool(env is not None and COMPACT_WINDOW_VAR in env.as_dict())
         pre_compact = any(h.event == "PreCompact" for h in facts.hooks)
-        long_running = {"max_turns": has_turns, "max_budget_usd": has_budget,
-                        "budget_hook": budget_hook, "compact_window": compact_set,
-                        "pre_compact_hook": pre_compact,
-                        "setting_sources": primary.str_list("setting_sources") if primary.has("setting_sources") else None}
+        long_running = {
+            "max_turns": has_turns,
+            "max_budget_usd": has_budget,
+            "budget_hook": budget_hook,
+            "compact_window": compact_set,
+            "pre_compact_hook": pre_compact,
+            "setting_sources": primary.str_list("setting_sources")
+            if primary.has("setting_sources")
+            else None,
+        }
         missing: list[str] = []
         if not (has_turns or has_budget or budget_hook):
-            missing.append("no max_turns, no max_budget_usd and no budget hook, so nothing ends a runaway loop")
+            missing.append(
+                "no max_turns, no max_budget_usd and no budget hook, so nothing ends a runaway loop"
+            )
         if env_known and not compact_set:
-            missing.append(f"{COMPACT_WINDOW_VAR} is not set in env, so compaction happens at the default point")
+            missing.append(
+                f"{COMPACT_WINDOW_VAR} is not set in env, so compaction happens at the default point"
+            )
         if missing:
             fixes: list[str] = []
             if not (has_turns or has_budget or budget_hook):
-                fixes.append("set max_turns (count each turn with tool calls plus one for the "
-                             "final text-only response) or max_budget_usd")
+                fixes.append(
+                    "set max_turns (count each turn with tool calls plus one for the "
+                    "final text-only response) or max_budget_usd"
+                )
             if env_known and not compact_set:
-                fixes.append(f"if a run can outgrow one window, choose the compaction point with "
-                             f"{COMPACT_WINDOW_VAR} in env and archive with a PreCompact hook")
-            fixes.append("for work that spans sessions, plan the handoff (progress file, JSON "
-                         "feature list, git checkpoints): agent-design "
-                         "references/long-running-harness.md")
-            add(None, "DSG008", "info", "long-running signals: " + "; ".join(missing),
-                "; ".join(fixes), path=primary.path, lineno=primary.lineno, area="long-running")
+                fixes.append(
+                    f"if a run can outgrow one window, choose the compaction point with "
+                    f"{COMPACT_WINDOW_VAR} in env and archive with a PreCompact hook"
+                )
+            fixes.append(
+                "for work that spans sessions, plan the handoff (progress file, JSON "
+                "feature list, git checkpoints): agent-design "
+                "references/long-running-harness.md"
+            )
+            add(
+                None,
+                "DSG008",
+                "info",
+                "long-running signals: " + "; ".join(missing),
+                "; ".join(fixes),
+                path=primary.path,
+                lineno=primary.lineno,
+                area="long-running",
+            )
 
     discovered = {
         "tools": [v.to_dict() for v in views],
@@ -503,27 +709,40 @@ def check(subject: Subject) -> tuple[GapReport, dict[str, Any]]:
         "long_running": long_running,
     }
     report.discovered = {
-        "tools": [f"{v.name} ({len(v.description)} chars; params: {', '.join(v.params) or 'none'})"
-                  for v in views],
-        "servers": [f"{s.name}: {', '.join(s.tool_refs) or '(dynamic)'}" for s in facts.sdk_servers],
+        "tools": [
+            f"{v.name} ({len(v.description)} chars; params: {', '.join(v.params) or 'none'})"
+            for v in views
+        ],
+        "servers": [
+            f"{s.name}: {', '.join(s.tool_refs) or '(dynamic)'}" for s in facts.sdk_servers
+        ],
         "reachable tool definitions": len(reachable),
         "subagents": [a.name for a in facts.agents],
     }
     if report.findings:
-        report.add_option(Option(
-            key="1", label="Walk through the design brief", recommended=True,
-            detail="design_brief.py turns these findings into the tool table, the keep-or-fold "
-                   "decision per subagent, the verification ladder and the long-running checklist",
-        ))
-    report.add_option(Option(
-        key=str(len(report.options) + 1), label="Check the wiring",
-        detail="hooks, permissions, MCP servers and subagent ceilings: /agent-sdk:agent-harness",
-    ))
+        report.add_option(
+            Option(
+                key="1",
+                label="Walk through the design brief",
+                recommended=True,
+                detail="design_brief.py turns these findings into the tool table, the keep-or-fold "
+                "decision per subagent, the verification ladder and the long-running checklist",
+            )
+        )
+    report.add_option(
+        Option(
+            key=str(len(report.options) + 1),
+            label="Check the wiring",
+            detail="hooks, permissions, MCP servers and subagent ceilings: /agent-sdk:agent-harness",
+        )
+    )
     return report, {"views": views, "agents": facts.agents, "discovered": discovered}
 
 
 def agent_signals(agent: AgentDef, text: AgentText | None) -> dict[str, Any]:
-    prose = " ".join(filter(None, [text.prompt if text else None, text.description if text else None]))
+    prose = " ".join(
+        filter(None, [text.prompt if text else None, text.description if text else None])
+    )
     return {
         "name": agent.name,
         "tools_scoped": agent.has_tools,
@@ -535,5 +754,13 @@ def agent_signals(agent: AgentDef, text: AgentText | None) -> dict[str, Any]:
 
 
 __all__ = [
-    "ARTICLES", "SRC", "LoadError", "Subject", "ToolDef", "agent_signals", "check", "cite", "load",
+    "ARTICLES",
+    "SRC",
+    "LoadError",
+    "Subject",
+    "ToolDef",
+    "agent_signals",
+    "check",
+    "cite",
+    "load",
 ]

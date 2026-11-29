@@ -41,7 +41,9 @@ def resolve(spec: str, cwd: str | None) -> Path | None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("session", help="a session id, or a path to the .jsonl file")
     parser.add_argument("--cwd", help="the working directory the session ran in (default: here)")
     parser.add_argument("--out", default="evals/results/imported", help="directory for the trace")
@@ -66,8 +68,13 @@ def main(argv: list[str] | None = None) -> int:
     target = out_dir / f"{path.stem}.trace.jsonl"
     write_trace(target, events)
     summary = to_summary(events)
-    payload = {"session": str(path), "trace": str(target), "events": len(events), "summary": summary,
-               "note": "imported: no cost or terminal fields; budget and terminal graders will be NOT_EVALUATED"}
+    payload = {
+        "session": str(path),
+        "trace": str(target),
+        "events": len(events),
+        "summary": summary,
+        "note": "imported: no cost or terminal fields; budget and terminal graders will be NOT_EVALUATED",
+    }
     if args.json:
         print(json.dumps(payload, indent=2))
     else:

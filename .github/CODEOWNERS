@@ -1,0 +1,3 @@
+# Every change, including CI and scanner configs (.github/, .gitleaks.toml,
+# .skill-scanner-policy.yaml), needs a review from the repository admin.
+* @Pivopil

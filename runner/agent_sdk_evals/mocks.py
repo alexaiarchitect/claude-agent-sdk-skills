@@ -26,8 +26,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import EvalError
-from . import frontmatter
+from . import EvalError, frontmatter
 
 _INPUT_REF = re.compile(r"\{\{\s*input\.([\w.]+)\s*(?:\|\s*([^}]*?))?\s*\}\}")
 _FILE_REF = re.compile(r"\{\{\s*file\s*:\s*([^}]+?)\s*\}\}")
@@ -55,6 +54,7 @@ class MockTool:
 
 def substitute(body: str, inputs: dict[str, Any], base_dir: Path) -> str:
     """Expand `{{input.x}}`, `{{input.x|fallback}}` and `{{file:fixtures/…}}`."""
+
     def _input(match: re.Match[str]) -> str:
         dotted, fallback = match.group(1), match.group(2)
         value: Any = inputs
@@ -95,18 +95,20 @@ def load_mock_tools(evals_dir: Path, server: str) -> list[MockTool]:
         unknown = sorted(set(meta) - MOCK_KEYS)
         if unknown:
             raise EvalError(f"{path}: unknown mock key(s) {', '.join(unknown)}", code="MCP010")
-        tools.append(MockTool(
-            server=server,
-            name=str(meta.get("name") or path.stem),
-            description=str(meta.get("description") or f"mock {path.stem} for {server}"),
-            schema=_default_schema(meta.get("schema")),
-            body=doc.body,
-            expect=dict(meta.get("expect") or {}),
-            error=meta.get("error"),
-            latency_ms=int(meta.get("latency_ms") or 0),
-            kind=str(meta.get("type") or "canned"),
-            path=path,
-        ))
+        tools.append(
+            MockTool(
+                server=server,
+                name=str(meta.get("name") or path.stem),
+                description=str(meta.get("description") or f"mock {path.stem} for {server}"),
+                schema=_default_schema(meta.get("schema")),
+                body=doc.body,
+                expect=dict(meta.get("expect") or {}),
+                error=meta.get("error"),
+                latency_ms=int(meta.get("latency_ms") or 0),
+                kind=str(meta.get("type") or "canned"),
+                path=path,
+            )
+        )
     if not tools:
         raise EvalError(f"{root}: no <tool>.md files", code="MCP010")
     return tools
@@ -118,8 +120,9 @@ class MockRecorder:
     def __init__(self) -> None:
         self.calls: list[dict[str, Any]] = []
 
-    def record(self, tool: MockTool, inputs: dict[str, Any], output: str, *, is_error: bool,
-               note: str = "") -> dict[str, Any]:
+    def record(
+        self, tool: MockTool, inputs: dict[str, Any], output: str, *, is_error: bool, note: str = ""
+    ) -> dict[str, Any]:
         entry = {
             "tool": tool.qualified,
             "server": tool.server,
@@ -162,7 +165,9 @@ def build_handler(mock: MockTool, recorder: MockRecorder, base_dir: Path):
     return handler
 
 
-def build_servers(evals_dir: Path, names: list[str], recorder: MockRecorder, sdk: Any) -> dict[str, Any]:
+def build_servers(
+    evals_dir: Path, names: list[str], recorder: MockRecorder, sdk: Any
+) -> dict[str, Any]:
     """`{server name: McpSdkServerConfig}` for every named mock server."""
     servers: dict[str, Any] = {}
     for server in names:
@@ -170,7 +175,11 @@ def build_servers(evals_dir: Path, names: list[str], recorder: MockRecorder, sdk
         built = []
         for mock in mocks:
             decorator = sdk.tool(mock.name, mock.description, mock.schema)
-            built.append(decorator(build_handler(mock, recorder, mock.path.parent if mock.path else Path("."))))
+            built.append(
+                decorator(
+                    build_handler(mock, recorder, mock.path.parent if mock.path else Path("."))
+                )
+            )
         servers[server] = sdk.create_sdk_mcp_server(name=server, version="1.0.0", tools=built)
     return servers
 

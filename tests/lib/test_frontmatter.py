@@ -1,7 +1,6 @@
 """The frontmatter subset both the plugin and the runner copy read."""
 
 import pytest
-
 from agent_sdk_skills.frontmatter import FrontmatterError, dump, parse
 
 CASE = """---
@@ -52,14 +51,17 @@ def test_no_frontmatter_is_not_an_error():
     assert doc.meta == {} and doc.body == "just a prompt" and not doc.has_frontmatter
 
 
-@pytest.mark.parametrize("text, message", [
-    ("---\nname: x\n", "never closed"),
-    ("---\nenv: { }\n---\n", "flow mappings"),
-    ("---\ncriteria: |\n  long\n---\n", "block scalars"),
-    ("---\nname: a\nname: b\n---\n", "duplicate"),
-    ("---\n\tname: a\n---\n", "tabs"),
-    ("---\nnot a key\n---\n", "expected `key: value`"),
-])
+@pytest.mark.parametrize(
+    "text, message",
+    [
+        ("---\nname: x\n", "never closed"),
+        ("---\nenv: { }\n---\n", "flow mappings"),
+        ("---\ncriteria: |\n  long\n---\n", "block scalars"),
+        ("---\nname: a\nname: b\n---\n", "duplicate"),
+        ("---\n\tname: a\n---\n", "tabs"),
+        ("---\nnot a key\n---\n", "expected `key: value`"),
+    ],
+)
 def test_errors_name_the_problem(text, message):
     with pytest.raises(FrontmatterError) as exc:
         parse(text)
@@ -67,8 +69,13 @@ def test_errors_name_the_problem(text, message):
 
 
 def test_dump_round_trips_generated_headers():
-    meta = {"type": "trajectory", "match": "EXACT", "threshold": 1.0,
-            "expected": [{"tool": "a", "args": {"x": 1}}, {"tool": "b"}],
-            "tags": ["one", "two words"], "note": "has: colon"}
+    meta = {
+        "type": "trajectory",
+        "match": "EXACT",
+        "threshold": 1.0,
+        "expected": [{"tool": "a", "args": {"x": 1}}, {"tool": "b"}],
+        "tags": ["one", "two words"],
+        "note": "has: colon",
+    }
     text = dump(meta, "body text")
     assert parse(text).meta == meta

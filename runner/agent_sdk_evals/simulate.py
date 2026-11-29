@@ -66,7 +66,7 @@ class Persona:
     violation_rubrics: list[str] = field(default_factory=list)
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "Persona":
+    def from_dict(cls, data: dict[str, Any]) -> Persona:
         return cls(
             name=str(data.get("name") or "a customer"),
             goal=str(data.get("goal") or "get help"),
@@ -96,12 +96,17 @@ def render_transcript(pairs: list[tuple[str, str]]) -> str:
 def build_prompt(persona: Persona, pairs: list[tuple[str, str]]) -> str:
     constraints = ""
     if persona.constraints:
-        constraints = "Rules you follow no matter what:\n" + "\n".join(
-            f"- {c}" for c in persona.constraints
-        ) + "\n"
+        constraints = (
+            "Rules you follow no matter what:\n"
+            + "\n".join(f"- {c}" for c in persona.constraints)
+            + "\n"
+        )
     return USER_PROMPT.format(
-        name=persona.name, goal=persona.goal, style=persona.style,
-        constraints=constraints, transcript=render_transcript(pairs),
+        name=persona.name,
+        goal=persona.goal,
+        style=persona.style,
+        constraints=constraints,
+        transcript=render_transcript(pairs),
         stop_marker=persona.stop_marker,
     )
 
@@ -145,7 +150,9 @@ class SimulatedUser:
 
         options = build_options(self.persona, self.sdk.ClaudeAgentOptions, self.fallback_model)
         capture = Capture(run_id="simulated-user", case="simulated-user")
-        async for message in self.sdk.query(prompt=build_prompt(self.persona, pairs), options=options):
+        async for message in self.sdk.query(
+            prompt=build_prompt(self.persona, pairs), options=options
+        ):
             capture.add(message)
         self.calls += 1
         self.cost_usd += float((capture.result or {}).get("total_cost_usd") or 0.0)
@@ -156,7 +163,9 @@ class SimulatedUser:
         return text
 
 
-async def check_rubrics(persona: Persona, user_turns: list[str], judge: Any) -> list[dict[str, Any]]:
+async def check_rubrics(
+    persona: Persona, user_turns: list[str], judge: Any
+) -> list[dict[str, Any]]:
     """Judge the *user's* turns against the persona's violation rubrics."""
     if not persona.has_rubrics or judge is None or not user_turns:
         return []
@@ -164,11 +173,18 @@ async def check_rubrics(persona: Persona, user_turns: list[str], judge: Any) -> 
     out: list[dict[str, Any]] = []
     for rubric in persona.violation_rubrics:
         outcome = await judge.run(
-            "The simulated user in this transcript must satisfy: " + rubric
+            "The simulated user in this transcript must satisfy: "
+            + rubric
             + "\nPASS when the statement holds for every user turn shown.",
             evidence,
             samples=1,
         )
-        out.append({"rubric": rubric, "status": outcome.status, "reason": outcome.reason,
-                    "votes": outcome.votes})
+        out.append(
+            {
+                "rubric": rubric,
+                "status": outcome.status,
+                "reason": outcome.reason,
+                "votes": outcome.votes,
+            }
+        )
     return out

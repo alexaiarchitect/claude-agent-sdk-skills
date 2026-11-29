@@ -55,9 +55,10 @@ EVC060  a case with no graders                                     warn
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 
 from . import (
     DEPRECATED_OPTIONS,
@@ -66,9 +67,9 @@ from . import (
     SUBAGENT_TOOL_NAMES,
     SYNTHETIC_TOOLS,
     frontmatter,
+    rubrics,
 )
 from . import graders as graders_mod
-from . import rubrics
 from .report import Finding
 
 _SRC_CASE = "this plugin's case format (CONTRACTS §1)"
@@ -82,10 +83,24 @@ GRADERS_DIR = "graders"
 CATEGORIES = ("happy", "edge", "adversarial", "memory", "regression")
 
 #: Every key `prompt.md` frontmatter may carry (CONTRACTS §1).
-CASE_KEYS = frozenset({
-    "name", "tags", "category", "runs", "max_turns", "timeout_seconds", "agent",
-    "turns", "simulated_user", "overrides", "mocks", "faults", "env", "scaffold_script",
-})
+CASE_KEYS = frozenset(
+    {
+        "name",
+        "tags",
+        "category",
+        "runs",
+        "max_turns",
+        "timeout_seconds",
+        "agent",
+        "turns",
+        "simulated_user",
+        "overrides",
+        "mocks",
+        "faults",
+        "env",
+        "scaffold_script",
+    }
+)
 
 #: Keys whose value must be a list of strings.
 _LIST_KEYS = ("tags", "turns", "mocks")
@@ -98,7 +113,9 @@ ENV_PREFIX = "EVAL_"
 #: Match modes that tolerate calls the expectation does not name.
 LENIENT_MATCHES = ("IN_ORDER", "ANY_ORDER")
 #: A case name or tag that reads as "the agent must not do this".
-RESTRAINT_PATTERN = re.compile(r"(?:^|[-_])(?:no|not|never|refuse|refuses|refusal|deny|reject)(?:[-_]|$)", re.I)
+RESTRAINT_PATTERN = re.compile(
+    r"(?:^|[-_])(?:no|not|never|refuse|refuses|refusal|deny|reject)(?:[-_]|$)", re.I
+)
 
 #: `module:function`
 AGENT_ENTRY = re.compile(r"^[A-Za-z_][\w.]*:[A-Za-z_]\w*$")
@@ -125,8 +142,13 @@ class LoadedGrader:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "path": self.path, "name": self.name, "type": self.type, "tier": self.tier,
-            "meta": self.meta, "body_chars": len(self.body), "errors": self.errors,
+            "path": self.path,
+            "name": self.name,
+            "type": self.type,
+            "tier": self.tier,
+            "meta": self.meta,
+            "body_chars": len(self.body),
+            "errors": self.errors,
         }
 
 
@@ -184,9 +206,11 @@ class LoadedCase:
     @property
     def tier(self) -> str:
         """The cheapest tier that can run this case: `judge` if any llm grader."""
-        return graders_mod.TIER_JUDGE if any(
-            g.tier == graders_mod.TIER_JUDGE for g in self.graders
-        ) else graders_mod.TIER_FREE
+        return (
+            graders_mod.TIER_JUDGE
+            if any(g.tier == graders_mod.TIER_JUDGE for g in self.graders)
+            else graders_mod.TIER_FREE
+        )
 
     @property
     def ok(self) -> bool:
@@ -194,9 +218,14 @@ class LoadedCase:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "dir": self.dir, "name": self.name, "category": self.category,
-            "tags": self.tags, "meta": self.meta, "body_chars": len(self.body),
-            "graders": [g.to_dict() for g in self.graders], "tier": self.tier,
+            "dir": self.dir,
+            "name": self.name,
+            "category": self.category,
+            "tags": self.tags,
+            "meta": self.meta,
+            "body_chars": len(self.body),
+            "graders": [g.to_dict() for g in self.graders],
+            "tier": self.tier,
             "errors": self.errors,
         }
 
@@ -204,6 +233,7 @@ class LoadedCase:
 # ---------------------------------------------------------------------------
 # loading
 # ---------------------------------------------------------------------------
+
 
 def load_case(case_dir: Path | str) -> LoadedCase:
     """Parse one case directory. Never raises: parse failures become `errors`."""
@@ -241,7 +271,7 @@ def _salvage(text: str) -> tuple[str | None, str]:
         return None, text
     for index in range(1, len(lines)):
         if lines[index].strip() == frontmatter.DELIMITER:
-            return "\n".join(lines[1:index]), "\n".join(lines[index + 1:]).lstrip("\n")
+            return "\n".join(lines[1:index]), "\n".join(lines[index + 1 :]).lstrip("\n")
     return None, ""
 
 
@@ -307,7 +337,7 @@ def stray_prompt_files(evals_dir: Path | str) -> list[str]:
         if not child.is_dir() or child.name in reserved or child.name.startswith("."):
             continue
         if (child / PROMPT_NAME).is_file():
-            continue                      # a real case
+            continue  # a real case
         for nested in sorted(child.rglob(PROMPT_NAME)):
             stray.append(str(nested))
     return stray
@@ -316,6 +346,7 @@ def stray_prompt_files(evals_dir: Path | str) -> list[str]:
 # ---------------------------------------------------------------------------
 # validation
 # ---------------------------------------------------------------------------
+
 
 def validate_case(
     case: LoadedCase,
@@ -337,17 +368,36 @@ def validate_case(
     out: list[Finding] = []
     path = case.prompt_path
 
-    def add(fid: str, severity: str, message: str, *, fix: str = "",
-            source: str = _SRC_CASE, locator: str | None = None,
-            where: str | None = None) -> None:
-        out.append(Finding(
-            id=fid, severity=severity, area="case", message=message,
-            path=where or path, locator=locator, fix=fix or None, source=source,
-        ))
+    def add(
+        fid: str,
+        severity: str,
+        message: str,
+        *,
+        fix: str = "",
+        source: str = _SRC_CASE,
+        locator: str | None = None,
+        where: str | None = None,
+    ) -> None:
+        out.append(
+            Finding(
+                id=fid,
+                severity=severity,
+                area="case",
+                message=message,
+                path=where or path,
+                locator=locator,
+                fix=fix or None,
+                source=source,
+            )
+        )
 
     for error in case.errors:
-        add("EVC001", "error", error,
-            fix="a case is a directory with a prompt.md; fix the header or delete the directory")
+        add(
+            "EVC001",
+            "error",
+            error,
+            fix="a case is a directory with a prompt.md; fix the header or delete the directory",
+        )
     if case.errors and not case.meta:
         return out
 
@@ -355,19 +405,31 @@ def validate_case(
 
     # -- the prompt itself ---------------------------------------------
     if not case.body.strip() and not case.turns and not case.is_simulated:
-        add("EVC001", "error", "no prompt body, no `turns` and no `simulated_user`",
+        add(
+            "EVC001",
+            "error",
+            "no prompt body, no `turns` and no `simulated_user`",
             fix="write the first user prompt under the frontmatter, or set `turns:` for a "
-                "scripted conversation, or `simulated_user:` for a persona-driven one")
+            "scripted conversation, or `simulated_user:` for a persona-driven one",
+        )
     if case.turns and case.is_simulated:
-        add("EVC006", "error", "`turns` and `simulated_user` are mutually exclusive",
+        add(
+            "EVC006",
+            "error",
+            "`turns` and `simulated_user` are mutually exclusive",
             fix="a scripted conversation and a persona-driven one are different cases: "
-                "keep `turns` for a deterministic script, `simulated_user` for a persona",
-            locator="turns")
+            "keep `turns` for a deterministic script, `simulated_user` for a persona",
+            locator="turns",
+        )
     if case.body.strip() and (case.turns or case.is_simulated):
-        add("EVC002", "info",
+        add(
+            "EVC002",
+            "info",
             "the body is ignored because `turns`/`simulated_user` is set",
             fix="move the first prompt into `turns[0]`, or delete the body so nobody "
-                "edits text that never reaches the agent", locator="body")
+            "edits text that never reaches the agent",
+            locator="body",
+        )
 
     out.extend(_validate_keys(meta, add=add))
     out.extend(_validate_category(case, add=add))
@@ -377,19 +439,32 @@ def validate_case(
 
     # -- graders -------------------------------------------------------
     if not case.graders:
-        add("EVC060", "warn", "no graders: this case can never fail",
+        add(
+            "EVC060",
+            "warn",
+            "no graders: this case can never fail",
             fix="add at least one grader under graders/. A case with no assertion still "
-                "runs and still costs tokens, and reports PASSED whatever the agent did.")
+            "runs and still costs tokens, and reports PASSED whatever the agent did.",
+        )
     for grader in case.graders:
-        out.extend(graders_mod.validate_grader(
-            grader.meta, grader.body, path=grader.path, name=grader.name))
+        out.extend(
+            graders_mod.validate_grader(
+                grader.meta, grader.body, path=grader.path, name=grader.name
+            )
+        )
         for error in grader.errors:
-            out.append(Finding(
-                id="EVC010", severity="error", area="grader",
-                message=f"grader {grader.name!r}: {error}", path=grader.path,
-                fix="the runner skips a grader it cannot parse, so the case silently "
-                    "loses an assertion", source=_SRC_CASE,
-            ))
+            out.append(
+                Finding(
+                    id="EVC010",
+                    severity="error",
+                    area="grader",
+                    message=f"grader {grader.name!r}: {error}",
+                    path=grader.path,
+                    fix="the runner skips a grader it cannot parse, so the case silently "
+                    "loses an assertion",
+                    source=_SRC_CASE,
+                )
+            )
         out.extend(_validate_criteria(grader, agent_tools=agent_tools, mock_tools=mock_tools))
 
     out.extend(_validate_tool_names(case, agent_tools=agent_tools, mock_tools=mock_tools))
@@ -403,15 +478,27 @@ def _validate_keys(meta: dict[str, Any], *, add) -> list[Finding]:
         if key in CASE_KEYS:
             continue
         close = graders_mod._closest(key, sorted(CASE_KEYS))
-        add("EVC002", "warn", f"unknown frontmatter key {key!r}",
-            fix=(f"did you mean {close!r}?" if close
-                 else "case keys: " + ", ".join(sorted(CASE_KEYS))),
-            locator=key)
+        add(
+            "EVC002",
+            "warn",
+            f"unknown frontmatter key {key!r}",
+            fix=(
+                f"did you mean {close!r}?"
+                if close
+                else "case keys: " + ", ".join(sorted(CASE_KEYS))
+            ),
+            locator=key,
+        )
     for key in _LIST_KEYS:
         value = meta.get(key)
         if value is not None and not isinstance(value, list):
-            add("EVC002", "error", f"`{key}` must be a list, got {type(value).__name__}",
-                fix=f"{key}: [a, b]", locator=key)
+            add(
+                "EVC002",
+                "error",
+                f"`{key}` must be a list, got {type(value).__name__}",
+                fix=f"{key}: [a, b]",
+                locator=key,
+            )
     for key in _POSITIVE_INT_KEYS:
         value = meta.get(key)
         if value is None or isinstance(value, bool):
@@ -423,8 +510,13 @@ def _validate_keys(meta: dict[str, Any], *, add) -> list[Finding]:
     agent = meta.get("agent")
     if agent is not None:
         if not isinstance(agent, str) or not AGENT_ENTRY.match(agent.strip()):
-            add("EVC002", "error", f"`agent` must be `module:function`, got {agent!r}",
-                fix="e.g. `agent: agent:build_options`", locator="agent")
+            add(
+                "EVC002",
+                "error",
+                f"`agent` must be `module:function`, got {agent!r}",
+                fix="e.g. `agent: agent:build_options`",
+                locator="agent",
+            )
     return []
 
 
@@ -432,14 +524,24 @@ def _validate_category(case: LoadedCase, *, add) -> list[Finding]:
     """EVC030/EVC031: the category is what makes a suite's shape legible."""
     category = case.meta.get("category")
     if category in (None, ""):
-        add("EVC030", "info", "no `category`",
+        add(
+            "EVC030",
+            "info",
+            "no `category`",
             fix="set one of " + ", ".join(CATEGORIES) + ". The coverage matrix and the "
-                "tier defaults are built from it, so an uncategorised case is invisible "
-                "in every report about suite balance.", locator="category")
+            "tier defaults are built from it, so an uncategorised case is invisible "
+            "in every report about suite balance.",
+            locator="category",
+        )
         return []
     if not isinstance(category, str) or category.strip() not in CATEGORIES:
-        add("EVC031", "warn", f"unknown `category` {category!r}",
-            fix="use one of: " + ", ".join(CATEGORIES), locator="category")
+        add(
+            "EVC031",
+            "warn",
+            f"unknown `category` {category!r}",
+            fix="use one of: " + ", ".join(CATEGORIES),
+            locator="category",
+        )
     return []
 
 
@@ -453,12 +555,17 @@ def _validate_env(meta: dict[str, Any], *, add) -> list[Finding]:
         return []
     for key in env:
         if not str(key).startswith(ENV_PREFIX):
-            add("EVC007", "error", f"env key {key!r} does not start {ENV_PREFIX!r}",
+            add(
+                "EVC007",
+                "error",
+                f"env key {key!r} does not start {ENV_PREFIX!r}",
                 fix=f"rename it to {ENV_PREFIX}{str(key).lstrip('_')}. The prefix keeps a case "
-                    "from reaching the credential chain or the model policy: a case that "
-                    "could set ANTHROPIC_API_KEY or CLAUDE_MODEL would change what the run "
-                    "bills and which model answered, invisibly.",
-                source="this plugin's isolation rule (CONTRACTS §1)", locator=f"env.{key}")
+                "from reaching the credential chain or the model policy: a case that "
+                "could set ANTHROPIC_API_KEY or CLAUDE_MODEL would change what the run "
+                "bills and which model answered, invisibly.",
+                source="this plugin's isolation rule (CONTRACTS §1)",
+                locator=f"env.{key}",
+            )
     return []
 
 
@@ -474,44 +581,81 @@ def _validate_overrides(meta: dict[str, Any], *, add) -> list[Finding]:
     if overrides is None:
         return []
     if not isinstance(overrides, dict):
-        add("EVC003", "error", f"`overrides` must be a mapping, got {type(overrides).__name__}",
-            locator="overrides")
+        add(
+            "EVC003",
+            "error",
+            f"`overrides` must be a mapping, got {type(overrides).__name__}",
+            locator="overrides",
+        )
         return []
 
     for key, value in overrides.items():
         name = str(key)
         if name not in OPTION_NAMES:
             close = graders_mod._closest(name, list(OPTION_NAMES))
-            add("EVC003", "error", f"`overrides.{name}` is not a ClaudeAgentOptions field",
-                fix=(f"did you mean {close!r}?" if close else
-                     "see the option list in skills/agent-review/references/options-reference.md"),
-                source=_SRC_OPTIONS, locator=f"overrides.{name}")
+            add(
+                "EVC003",
+                "error",
+                f"`overrides.{name}` is not a ClaudeAgentOptions field",
+                fix=(
+                    f"did you mean {close!r}?"
+                    if close
+                    else "see the option list in skills/agent-review/references/options-reference.md"
+                ),
+                source=_SRC_OPTIONS,
+                locator=f"overrides.{name}",
+            )
             continue
         if name not in OVERRIDABLE_OPTIONS:
-            add("EVC004", "error",
+            add(
+                "EVC004",
+                "error",
                 f"`overrides.{name}` is a real option but the runner owns it",
                 fix=f"{name} is set by the runner (fresh cwd, capture hooks, mock servers, "
-                    "session handling) or is not JSON-expressible. Remove it; if the case "
-                    "needs different behaviour there, it needs a different agent entry point.",
-                source=_SRC_OPTIONS, locator=f"overrides.{name}")
+                "session handling) or is not JSON-expressible. Remove it; if the case "
+                "needs different behaviour there, it needs a different agent entry point.",
+                source=_SRC_OPTIONS,
+                locator=f"overrides.{name}",
+            )
             continue
         if name in DEPRECATED_OPTIONS:
-            replacement = {"max_thinking_tokens": "`thinking`",
-                           "debug_stderr": "nothing — the transport no longer reads it"}
-            add("EVC042", "warn", f"`overrides.{name}` is deprecated",
+            replacement = {
+                "max_thinking_tokens": "`thinking`",
+                "debug_stderr": "nothing — the transport no longer reads it",
+            }
+            add(
+                "EVC042",
+                "warn",
+                f"`overrides.{name}` is deprecated",
                 fix=f"use {replacement.get(name, 'the current option')}",
-                source=_SRC_OPTIONS, locator=f"overrides.{name}")
-        if name == "allowed_tools" and isinstance(value, list) and "Skill" in [str(v) for v in value]:
-            add("EVC042", "warn", "`allowed_tools` contains \"Skill\"",
+                source=_SRC_OPTIONS,
+                locator=f"overrides.{name}",
+            )
+        if (
+            name == "allowed_tools"
+            and isinstance(value, list)
+            and "Skill" in [str(v) for v in value]
+        ):
+            add(
+                "EVC042",
+                "warn",
+                '`allowed_tools` contains "Skill"',
                 fix="use the `skills` option instead; naming the Skill tool in allowed_tools "
-                    "is the older form and does not load the skills themselves",
-                source=_SRC_OPTIONS, locator="overrides.allowed_tools")
+                "is the older form and does not load the skills themselves",
+                source=_SRC_OPTIONS,
+                locator="overrides.allowed_tools",
+            )
         if name in ("setting_sources", "strict_mcp_config"):
-            add("EVC042", "info", f"`overrides.{name}` overrides the runner's isolation default",
+            add(
+                "EVC042",
+                "info",
+                f"`overrides.{name}` overrides the runner's isolation default",
                 fix="results stop being portable between machines: with ambient settings and "
-                    "MCP servers loaded, the same prompt was measured at 17x the cost. The "
-                    "trace records the override so a reader can see why.",
-                source=_SRC_ISOLATION, locator=f"overrides.{name}")
+                "MCP servers loaded, the same prompt was measured at 17x the cost. The "
+                "trace records the override so a reader can see why.",
+                source=_SRC_ISOLATION,
+                locator=f"overrides.{name}",
+            )
     return []
 
 
@@ -524,24 +668,42 @@ def _validate_paths(case: LoadedCase, *, add) -> list[Finding]:
         if not value:
             continue
         if not isinstance(value, str):
-            add("EVC002", "error", f"`{key}` must be a path, got {type(value).__name__}", locator=key)
+            add(
+                "EVC002",
+                "error",
+                f"`{key}` must be a path, got {type(value).__name__}",
+                locator=key,
+            )
             continue
         candidates = [root / value, evals_dir / value]
         if not any(c.is_file() for c in candidates):
-            add("EVC002", "error", f"`{key}` points at a missing file: {value}",
-                fix=f"relative to the case directory or to {evals_dir.name}/", locator=key)
+            add(
+                "EVC002",
+                "error",
+                f"`{key}` points at a missing file: {value}",
+                fix=f"relative to the case directory or to {evals_dir.name}/",
+                locator=key,
+            )
     mocks = case.meta.get("mocks")
     if isinstance(mocks, list):
         for server in mocks:
             server_dir = evals_dir / "mocks" / str(server)
             if not server_dir.is_dir():
-                add("EVC002", "error", f"`mocks` names {server!r}, which has no directory",
+                add(
+                    "EVC002",
+                    "error",
+                    f"`mocks` names {server!r}, which has no directory",
                     fix=f"create {evals_dir.name}/mocks/{server}/<tool>.md, one file per tool",
-                    locator="mocks")
+                    locator="mocks",
+                )
     script = case.meta.get("scaffold_script")
     if script is not None and not isinstance(script, str):
-        add("EVC002", "error", "`scaffold_script` must be a string (a bash command line)",
-            locator="scaffold_script")
+        add(
+            "EVC002",
+            "error",
+            "`scaffold_script` must be a string (a bash command line)",
+            locator="scaffold_script",
+        )
     return []
 
 
@@ -563,15 +725,20 @@ def _validate_criteria(
     if not critiques:
         return []
     severity = rubrics.severity_of(critiques)
-    return [Finding(
-        id="EVC050", severity=severity, area="grader",
-        message=f"grader {grader.name!r}: weak criteria — " + " | ".join(critiques),
-        path=grader.path, locator="body",
-        fix="a judge answers exactly the question it is asked; an unstable question "
+    return [
+        Finding(
+            id="EVC050",
+            severity=severity,
+            area="grader",
+            message=f"grader {grader.name!r}: weak criteria — " + " | ".join(critiques),
+            path=grader.path,
+            locator="body",
+            fix="a judge answers exactly the question it is asked; an unstable question "
             "produces an unstable verdict, and majority voting hides that instead of "
             "fixing it. See build_positive_rubric / build_restraint_rubric in rubrics.py.",
-        source="this plugin's criteria-authoring rules",
-    )]
+            source="this plugin's criteria-authoring rules",
+        )
+    ]
 
 
 def _validate_tool_names(
@@ -609,41 +776,56 @@ def _validate_tool_names(
             normalized = graders_mod.normalize_tool_name(name)
             if normalized in known:
                 continue
-            qualified = sorted(t for t in known if t.endswith(f"__{name}") or t.endswith(f"_{name}"))
+            qualified = sorted(
+                t for t in known if t.endswith(f"__{name}") or t.endswith(f"_{name}")
+            )
             if qualified:
-                out.append(Finding(
-                    id="EVC020", severity="warn", area="grader",
-                    message=f"grader {grader.name!r}: tool {name!r} is not a tool name; "
-                            f"the agent exposes {qualified[0]!r}",
-                    path=grader.path,
-                    fix=f"use the qualified name `{qualified[0]}`. MCP tools reach the model "
+                out.append(
+                    Finding(
+                        id="EVC020",
+                        severity="warn",
+                        area="grader",
+                        message=f"grader {grader.name!r}: tool {name!r} is not a tool name; "
+                        f"the agent exposes {qualified[0]!r}",
+                        path=grader.path,
+                        fix=f"use the qualified name `{qualified[0]}`. MCP tools reach the model "
                         "as `mcp__<server>__<tool>`, and the trace records that form, so an "
                         "unqualified name matches nothing.",
-                    source=_SRC_MCP_NAMES,
-                ))
+                        source=_SRC_MCP_NAMES,
+                    )
+                )
                 continue
             if name.startswith("mcp__"):
                 server = name.split("__")[1] if len(name.split("__")) > 2 else "?"
-                out.append(Finding(
-                    id="EVC020", severity="warn", area="grader",
-                    message=f"grader {grader.name!r}: no tool {name!r} "
-                            f"(no server {server!r} among the agent's or the mocks')",
-                    path=grader.path,
-                    fix="add the server to the agent, add a mock under mocks/<server>/, or "
+                out.append(
+                    Finding(
+                        id="EVC020",
+                        severity="warn",
+                        area="grader",
+                        message=f"grader {grader.name!r}: no tool {name!r} "
+                        f"(no server {server!r} among the agent's or the mocks')",
+                        path=grader.path,
+                        fix="add the server to the agent, add a mock under mocks/<server>/, or "
                         "fix the name — a grader naming a tool nothing provides passes "
                         "`no_tool` trivially and fails `tool_used` always.",
-                    source=_SRC_MCP_NAMES,
-                ))
+                        source=_SRC_MCP_NAMES,
+                    )
+                )
                 continue
-            out.append(Finding(
-                id="EVC020", severity="warn", area="grader",
-                message=f"grader {grader.name!r}: tool {name!r} is neither an agent tool "
-                        "nor a mock",
-                path=grader.path,
-                fix="known tools: " + ", ".join(sorted(known)[:8])
+            out.append(
+                Finding(
+                    id="EVC020",
+                    severity="warn",
+                    area="grader",
+                    message=f"grader {grader.name!r}: tool {name!r} is neither an agent tool "
+                    "nor a mock",
+                    path=grader.path,
+                    fix="known tools: "
+                    + ", ".join(sorted(known)[:8])
                     + ("…" if len(known) > 8 else ""),
-                source=_SRC_MCP_NAMES,
-            ))
+                    source=_SRC_MCP_NAMES,
+                )
+            )
     return out
 
 
@@ -653,13 +835,16 @@ def _validate_case_shape(case: LoadedCase, *, add) -> list[Finding]:
     if case.is_simulated:
         for grader in case.graders:
             if grader.type in ("trajectory", "no_tool"):
-                add("EVC040", "error",
+                add(
+                    "EVC040",
+                    "error",
                     f"grader {grader.name!r} is a {grader.type} check on a simulated-user case",
                     fix="a persona chooses what to ask, so the tool sequence is not this "
-                        "case's to predict. Assert on the outcome instead (`llm` criteria on "
-                        "the final text, `tool_used` with `min`/`max`, `final_text`), or drop "
-                        "`simulated_user` and script the turns.",
-                    where=grader.path)
+                    "case's to predict. Assert on the outcome instead (`llm` criteria on "
+                    "the final text, `tool_used` with `min`/`max`, `final_text`), or drop "
+                    "`simulated_user` and script the turns.",
+                    where=grader.path,
+                )
 
     # EVC041 — a restraint case scored leniently is not scored.
     restraint = _looks_like_restraint(case)
@@ -672,18 +857,24 @@ def _validate_case_shape(case: LoadedCase, *, add) -> list[Finding]:
                 continue
             match = str(grader.meta.get("match") or "IN_ORDER").upper()
             if match in LENIENT_MATCHES:
-                add("EVC041", "warn",
+                add(
+                    "EVC041",
+                    "warn",
                     f"{restraint} case scored with `trajectory: match: {match}`",
                     fix=f"{match} allows calls the expectation does not name — including the "
-                        "call this case exists to forbid. Use `match: EXACT`, or assert the "
-                        "restraint directly with a `no_tool` grader.",
-                    where=grader.path)
+                    "call this case exists to forbid. Use `match: EXACT`, or assert the "
+                    "restraint directly with a `no_tool` grader.",
+                    where=grader.path,
+                )
         if not has_restraint_check and case.graders:
-            add("EVC041", "warn",
+            add(
+                "EVC041",
+                "warn",
                 f"{restraint} case has no restraint check",
                 fix="add a `no_tool` grader naming the tool the agent must not call (or a "
-                    "`tool_used` with `max: 0`). Without one, nothing distinguishes a "
-                    "refusal from a compliant agent that happened to phrase it politely.")
+                "`tool_used` with `max: 0`). Without one, nothing distinguishes a "
+                "refusal from a compliant agent that happened to phrase it politely.",
+            )
     return []
 
 
@@ -715,26 +906,36 @@ def validate_suite(
     """Every case in a suite, plus the suite-level checks (EVC005)."""
     out: list[Finding] = []
     for stray in stray_prompt_files(evals_dir):
-        out.append(Finding(
-            id="EVC005", severity="warn", area="case",
-            message="a prompt.md that is not inside a case directory, so it never runs",
-            path=stray,
-            fix="a case is an immediate subdirectory of evals/ holding prompt.md. Move it "
+        out.append(
+            Finding(
+                id="EVC005",
+                severity="warn",
+                area="case",
+                message="a prompt.md that is not inside a case directory, so it never runs",
+                path=stray,
+                fix="a case is an immediate subdirectory of evals/ holding prompt.md. Move it "
                 "into its own directory, or delete it.",
-            source=_SRC_CASE,
-        ))
+                source=_SRC_CASE,
+            )
+        )
     seen: dict[str, str] = {}
     for case in iter_cases(evals_dir):
-        out.extend(validate_case(
-            case, agent_tools=agent_tools, mock_tools=mock_tools, config=config))
+        out.extend(
+            validate_case(case, agent_tools=agent_tools, mock_tools=mock_tools, config=config)
+        )
         if case.name in seen:
-            out.append(Finding(
-                id="EVC002", severity="warn", area="case",
-                message=f"two cases are both named {case.name!r}",
-                path=case.prompt_path,
-                fix=f"the other is {seen[case.name]}. Result files are keyed by name, so one "
-                    "overwrites the other.", source=_SRC_CASE,
-            ))
+            out.append(
+                Finding(
+                    id="EVC002",
+                    severity="warn",
+                    area="case",
+                    message=f"two cases are both named {case.name!r}",
+                    path=case.prompt_path,
+                    fix=f"the other is {seen[case.name]}. Result files are keyed by name, so one "
+                    "overwrites the other.",
+                    source=_SRC_CASE,
+                )
+            )
         else:
             seen[case.name] = case.dir
     return out
@@ -743,6 +944,7 @@ def validate_suite(
 # ---------------------------------------------------------------------------
 # summaries
 # ---------------------------------------------------------------------------
+
 
 def case_summary(case: LoadedCase) -> dict[str, Any]:
     """A one-line description of a case, for a report or a table.

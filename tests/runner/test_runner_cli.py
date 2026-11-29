@@ -15,7 +15,6 @@ from pathlib import Path
 
 import claude_agent_sdk as sdk
 import pytest
-
 from agent_sdk_evals import EXIT_FINDINGS, EXIT_INCONCLUSIVE, EXIT_OK, EXIT_USAGE
 from agent_sdk_evals import cli as cli_module
 
@@ -26,40 +25,73 @@ RUNNER = PLUGIN_ROOT / "runner"
 RATE_LIMIT_WARNING = {
     "__class__": "RateLimitEvent",
     "rate_limit_info": {
-        "status": "allowed_warning", "resets_at": 1790784000, "rate_limit_type": "seven_day",
+        "status": "allowed_warning",
+        "resets_at": 1790784000,
+        "rate_limit_type": "seven_day",
         "utilization": 0.83,
-        "raw": {"status": "allowed_warning", "resetsAt": 1790784000, "surpassedThreshold": 0.75,
-                "unifiedWindows": {"seven_day": {"utilization": 0.83, "resetsAt": 1790784000}}},
+        "raw": {
+            "status": "allowed_warning",
+            "resetsAt": 1790784000,
+            "surpassedThreshold": 0.75,
+            "unifiedWindows": {"seven_day": {"utilization": 0.83, "resetsAt": 1790784000}},
+        },
     },
 }
 RATE_LIMIT_REJECTED = {
     "__class__": "RateLimitEvent",
     "rate_limit_info": {
-        "status": "rejected", "resets_at": 1790784000, "rate_limit_type": "seven_day",
-        "utilization": 1.0, "raw": {"status": "rejected", "resetsAt": 1790784000},
+        "status": "rejected",
+        "resets_at": 1790784000,
+        "rate_limit_type": "seven_day",
+        "utilization": 1.0,
+        "raw": {"status": "rejected", "resetsAt": 1790784000},
     },
 }
 INIT = {
-    "__class__": "SystemMessage", "subtype": "init",
-    "data": {"type": "system", "subtype": "init", "cwd": "/tmp/run", "tools": [],
-             "mcp_servers": [], "model": "claude-sonnet-5-5", "permissionMode": "dontAsk",
-             "apiKeySource": "none", "claude_code_version": "2.1.319"},
+    "__class__": "SystemMessage",
+    "subtype": "init",
+    "data": {
+        "type": "system",
+        "subtype": "init",
+        "cwd": "/tmp/run",
+        "tools": [],
+        "mcp_servers": [],
+        "model": "claude-sonnet-5-5",
+        "permissionMode": "dontAsk",
+        "apiKeySource": "none",
+        "claude_code_version": "2.1.319",
+    },
 }
 
 
 def text(message: str) -> dict:
-    return {"__class__": "AssistantMessage", "content": [{"text": message}],
-            "model": "claude-sonnet-5-5", "session_id": "s-1"}
+    return {
+        "__class__": "AssistantMessage",
+        "content": [{"text": message}],
+        "model": "claude-sonnet-5-5",
+        "session_id": "s-1",
+    }
 
 
 def result(**overrides) -> dict:
     payload = {
-        "__class__": "ResultMessage", "subtype": "success", "duration_ms": 900,
-        "duration_api_ms": 1200, "is_error": False, "num_turns": 1, "session_id": "s-1",
-        "stop_reason": "end_turn", "total_cost_usd": 0.01,
-        "usage": {"input_tokens": 4, "output_tokens": 6, "cache_creation_input_tokens": 100,
-                  "cache_read_input_tokens": 0},
-        "result": "ready", "terminal_reason": "completed",
+        "__class__": "ResultMessage",
+        "subtype": "success",
+        "duration_ms": 900,
+        "duration_api_ms": 1200,
+        "is_error": False,
+        "num_turns": 1,
+        "session_id": "s-1",
+        "stop_reason": "end_turn",
+        "total_cost_usd": 0.01,
+        "usage": {
+            "input_tokens": 4,
+            "output_tokens": 6,
+            "cache_creation_input_tokens": 100,
+            "cache_read_input_tokens": 0,
+        },
+        "result": "ready",
+        "terminal_reason": "completed",
     }
     payload.update(overrides)
     return payload
@@ -70,9 +102,19 @@ READY_RUN = [INIT, RATE_LIMIT_WARNING, text("ready"), result()]
 
 def run_args(evals_dir, **overrides):
     args = argparse.Namespace(
-        command="run", evals_dir=str(evals_dir), case=None, tag=None, runs=None, tier="pr",
-        dry_run=False, max_cost_usd=None, concurrency=1, wait_for_reset=False, keep_cwd=False,
-        out=None, json=True,
+        command="run",
+        evals_dir=str(evals_dir),
+        case=None,
+        tag=None,
+        runs=None,
+        tier="pr",
+        dry_run=False,
+        max_cost_usd=None,
+        concurrency=1,
+        wait_for_reset=False,
+        keep_cwd=False,
+        out=None,
+        json=True,
     )
     for key, value in overrides.items():
         setattr(args, key, value)
@@ -91,6 +133,7 @@ def execute(project: Path, script, monkeypatch, **overrides):
 
 # -- dry run ----------------------------------------------------------------
 
+
 def test_a_dry_run_starts_nothing(project, monkeypatch):
     payload, code = execute(project, READY_RUN, monkeypatch, dry_run=True)
     assert code == EXIT_OK
@@ -99,8 +142,11 @@ def test_a_dry_run_starts_nothing(project, monkeypatch):
     assert not (project / "evals" / "results").exists(), "a dry run writes nothing"
     assert payload["command"].startswith("python -m agent_sdk_evals run")
     assert payload["credential"]["kind"] == "api_key"
-    assert {c["case"] for c in payload["cases"]} == {"echo-ready", "lookup-first",
-                                                    "structured-answer"}
+    assert {c["case"] for c in payload["cases"]} == {
+        "echo-ready",
+        "lookup-first",
+        "structured-answer",
+    }
     for case in payload["cases"]:
         assert case["isolation"] == {"setting_sources": [], "strict_mcp_config": True}
         assert case["model"] == "claude-sonnet-5-5"
@@ -110,8 +156,9 @@ def test_a_dry_run_starts_nothing(project, monkeypatch):
 
 
 @pytest.mark.parametrize("mode,expected_source", [(None, "runner-default"), ("plan", "agent")])
-def test_a_session_records_who_chose_the_permission_mode(tmp_path, monkeypatch, mode,
-                                                         expected_source):
+def test_a_session_records_who_chose_the_permission_mode(
+    tmp_path, monkeypatch, mode, expected_source
+):
     """Through the stub: an unset mode becomes `dontAsk`, and the trace says who decided."""
     from agent_sdk_evals.loader import Case, Config
     from agent_sdk_evals.session import run_once
@@ -121,8 +168,9 @@ def test_a_session_records_who_chose_the_permission_mode(tmp_path, monkeypatch, 
     options = sdk.ClaudeAgentOptions(model="claude-sonnet-5-5", permission_mode=mode)
     case = Case(name="c", dir=tmp_path, prompt="say ready")
     config = Config(evals_dir=tmp_path)
-    outcome = asyncio.run(run_once(case, config, options, run=1, run_id="c.1", sdk=sdk,
-                                   mock_calls=[]))
+    outcome = asyncio.run(
+        run_once(case, config, options, run=1, run_id="c.1", sdk=sdk, mock_calls=[])
+    )
     init = [e for e in outcome.capture.events if e["type"] == "init"][0]
     assert init["permission_mode_source"] == expected_source
     started = sdk.calls()[0]["options"]
@@ -147,8 +195,7 @@ def _pin_runs(project: Path, case: str, runs: int) -> None:
     path.write_text(path.read_text().replace("category:", f"runs: {runs}\ncategory:", 1))
 
 
-def test_a_dry_run_counts_the_sessions_a_case_pinned_its_own_runs_for(project, monkeypatch,
-                                                                      capsys):
+def test_a_dry_run_counts_the_sessions_a_case_pinned_its_own_runs_for(project, monkeypatch, capsys):
     """A case's `runs:` outranks the tier's, so the sum is not `cases x tier.runs`.
 
     The `pr` tier here says `runs: 1` over three cases, which reads as three
@@ -170,24 +217,29 @@ def test_a_dry_run_counts_the_sessions_a_case_pinned_its_own_runs_for(project, m
     assert re.search(r"sessions:\s+7 \(2 cases pin runs: 3\)", out), out
 
 
-def test_the_cli_runs_flag_outranks_a_pinned_case_and_the_dry_run_says_so(project, monkeypatch,
-                                                                         capsys):
+def test_the_cli_runs_flag_outranks_a_pinned_case_and_the_dry_run_says_so(
+    project, monkeypatch, capsys
+):
     """`--runs` is the narrowest of the four sources, so it decides every case."""
     _pin_runs(project, "echo-ready", 3)
     payload, _ = execute(project, READY_RUN, monkeypatch, dry_run=True, runs=2)
     assert payload["sessions_total"] == 6
     assert {c["runs_source"] for c in payload["cases"]} == {"cli"}
     out = capsys.readouterr().out
-    assert re.search(r"sessions:\s+6$", out, re.MULTILINE), \
+    assert re.search(r"sessions:\s+6$", out, re.MULTILINE), (
         "no case pinned anything --runs did not overrule, so no parenthetical"
+    )
 
 
 def test_a_multi_turn_case_still_counts_one_session_per_run(project, monkeypatch):
     """A scripted multi-turn case replays its turns inside the one session."""
     path = project / "evals" / "echo-ready" / "prompt.md"
     header, _, body = path.read_text().partition("---\n")[2].partition("---\n")
-    path.write_text("---\n" + header.replace("category:", "runs: 2\ncategory:", 1)
-                    + 'turns:\n  - "say ready"\n  - "say it again"\n---\n')
+    path.write_text(
+        "---\n"
+        + header.replace("category:", "runs: 2\ncategory:", 1)
+        + 'turns:\n  - "say ready"\n  - "say it again"\n---\n'
+    )
     payload, _ = execute(project, READY_RUN, monkeypatch, dry_run=True, case="echo-ready")
     assert payload["cases"][0]["runs"] == 2
     assert payload["cases"][0]["sessions"] == 2, "two runs, one session each, not one per turn"
@@ -195,6 +247,7 @@ def test_a_multi_turn_case_still_counts_one_session_per_run(project, monkeypatch
 
 
 # -- a passing run ----------------------------------------------------------
+
 
 def test_a_passing_case_exits_zero_and_writes_the_files(project, monkeypatch):
     payload, code = execute(project, READY_RUN, monkeypatch, case="echo-ready")
@@ -255,8 +308,9 @@ def test_the_isolation_defaults_reach_the_options_the_sdk_was_given(project, mon
 
 
 def test_a_failing_grader_exits_one(project, monkeypatch):
-    payload, code = execute(project, [INIT, text("all done"), result(result="all done")],
-                            monkeypatch, case="echo-ready")
+    payload, code = execute(
+        project, [INIT, text("all done"), result(result="all done")], monkeypatch, case="echo-ready"
+    )
     assert code == EXIT_FINDINGS
     assert payload["totals"]["failed"] == 1
     assert payload["cases"][0]["pass_rate"] == 0.0
@@ -271,6 +325,7 @@ def test_multiple_runs_produce_a_pass_rate_and_pass_at_k(project, monkeypatch):
 
 # -- rate limits ------------------------------------------------------------
 
+
 def test_an_allowed_warning_keeps_the_suite_running(project, monkeypatch):
     payload, code = execute(project, READY_RUN, monkeypatch, case="echo-ready")
     assert code == EXIT_OK, "allowed_warning fired on every measured run; it is not a limit hit"
@@ -280,8 +335,9 @@ def test_an_allowed_warning_keeps_the_suite_running(project, monkeypatch):
 
 
 def test_a_rejected_rate_limit_is_not_evaluated_and_exits_three(project, monkeypatch):
-    payload, code = execute(project, [INIT, RATE_LIMIT_REJECTED, text("ready"), result()],
-                            monkeypatch)
+    payload, code = execute(
+        project, [INIT, RATE_LIMIT_REJECTED, text("ready"), result()], monkeypatch
+    )
     assert code == EXIT_INCONCLUSIVE
     assert payload["totals"]["not_evaluated"] >= 1
     assert payload["totals"]["failed"] == 0, "a limit hit must never be reported as a regression"
@@ -291,26 +347,46 @@ def test_a_rejected_rate_limit_is_not_evaluated_and_exits_three(project, monkeyp
 
 
 def test_a_usage_limit_error_result_is_not_evaluated_and_exits_three(project, monkeypatch):
-    script = [INIT, result(subtype="error_during_execution", is_error=True,
-                           result="Claude usage limit reached; resets at 6pm",
-                           api_error_status=429, terminal_reason="api_error")]
+    script = [
+        INIT,
+        result(
+            subtype="error_during_execution",
+            is_error=True,
+            result="Claude usage limit reached; resets at 6pm",
+            api_error_status=429,
+            terminal_reason="api_error",
+        ),
+    ]
     payload, code = execute(project, script, monkeypatch)
     assert code == EXIT_INCONCLUSIVE
     assert payload["stopped"]["reason"] == "rate_limit_rejected"
 
 
 def test_a_result_error_raised_mid_run_is_a_failure_not_an_outage(project, monkeypatch):
-    script = [INIT, {"__class__": "raise", "error": "ResultError",
-                     "message": "the tool died", "subtype": "error_during_execution",
-                     "terminal_reason": "api_error"}]
+    script = [
+        INIT,
+        {
+            "__class__": "raise",
+            "error": "ResultError",
+            "message": "the tool died",
+            "subtype": "error_during_execution",
+            "terminal_reason": "api_error",
+        },
+    ]
     payload, code = execute(project, script, monkeypatch, case="echo-ready")
     assert code == EXIT_FINDINGS
     assert payload["totals"]["failed"] == 1
 
 
 def test_a_missing_cli_stops_the_suite_with_exit_two(project, monkeypatch):
-    script = [{"__class__": "raise", "error": "CLINotFoundError", "message": "not found",
-               "cli_path": "/nope/claude"}]
+    script = [
+        {
+            "__class__": "raise",
+            "error": "CLINotFoundError",
+            "message": "not found",
+            "cli_path": "/nope/claude",
+        }
+    ]
     payload, code = execute(project, script, monkeypatch)
     assert code == EXIT_USAGE, "a backend problem is not a verdict about the agent"
     assert payload["stopped"]["reason"] == "backend_error"
@@ -319,9 +395,11 @@ def test_a_missing_cli_stops_the_suite_with_exit_two(project, monkeypatch):
 
 # -- cost ceiling -----------------------------------------------------------
 
+
 def test_a_cost_ceiling_stops_the_suite_and_exits_three(project, monkeypatch):
-    payload, code = execute(project, [INIT, text("ready"), result(total_cost_usd=5.0)],
-                            monkeypatch, max_cost_usd=0.5)
+    payload, code = execute(
+        project, [INIT, text("ready"), result(total_cost_usd=5.0)], monkeypatch, max_cost_usd=0.5
+    )
     assert code == EXIT_INCONCLUSIVE
     assert payload["stopped"]["reason"] == "cost_ceiling"
     assert payload["stopped"]["ceiling_usd"] == 0.5
@@ -329,21 +407,39 @@ def test_a_cost_ceiling_stops_the_suite_and_exits_three(project, monkeypatch):
 
 # -- structured output and tools -------------------------------------------
 
+
 def test_the_structured_output_case_passes_through_the_synthetic_call(project, monkeypatch):
     script = [
         INIT,
-        {"__class__": "AssistantMessage", "model": "claude-sonnet-5-5", "session_id": "s-1",
-         "content": [{"id": "t1", "name": "StructuredOutput", "input": {"answer": "Paris"}}]},
-        {"__class__": "UserMessage",
-         "content": [{"tool_use_id": "t1", "content": "Structured output provided successfully",
-                      "is_error": None}],
-         "tool_use_result": "Structured output provided successfully"},
-        result(stop_reason="tool_use", num_turns=2, result='{"answer":"Paris"}',
-               structured_output={"answer": "Paris"}),
+        {
+            "__class__": "AssistantMessage",
+            "model": "claude-sonnet-5-5",
+            "session_id": "s-1",
+            "content": [{"id": "t1", "name": "StructuredOutput", "input": {"answer": "Paris"}}],
+        },
+        {
+            "__class__": "UserMessage",
+            "content": [
+                {
+                    "tool_use_id": "t1",
+                    "content": "Structured output provided successfully",
+                    "is_error": None,
+                }
+            ],
+            "tool_use_result": "Structured output provided successfully",
+        },
+        result(
+            stop_reason="tool_use",
+            num_turns=2,
+            result='{"answer":"Paris"}',
+            structured_output={"answer": "Paris"},
+        ),
     ]
     payload, code = execute(project, script, monkeypatch, case="structured-answer")
     assert code == EXIT_OK
-    stored = json.loads((Path(payload["results_dir"]) / "structured-answer.result.json").read_text())
+    stored = json.loads(
+        (Path(payload["results_dir"]) / "structured-answer.result.json").read_text()
+    )
     statuses = {g["name"]: g["status"] for g in stored["runs"][0]["graders"]}
     assert statuses == {"schema-holds": "PASSED", "no-real-tool": "PASSED"}
 
@@ -351,17 +447,38 @@ def test_the_structured_output_case_passes_through_the_synthetic_call(project, m
 def test_the_tool_case_passes_on_the_right_call_order(project, monkeypatch):
     script = [
         INIT,
-        {"__class__": "AssistantMessage", "model": "m", "session_id": "s-1",
-         "content": [{"id": "t1", "name": "mcp__library__lookup_book",
-                      "input": {"title": "Dune"}}]},
-        {"__class__": "UserMessage",
-         "content": [{"tool_use_id": "t1", "content": "Dune: 2 copies available.",
-                      "is_error": None}]},
-        {"__class__": "AssistantMessage", "model": "m", "session_id": "s-1",
-         "content": [{"id": "t2", "name": "mcp__library__reserve_book",
-                      "input": {"title": "Dune", "member_id": "member-7"}}]},
-        {"__class__": "UserMessage",
-         "content": [{"tool_use_id": "t2", "content": "Reserved Dune; 1 left.", "is_error": None}]},
+        {
+            "__class__": "AssistantMessage",
+            "model": "m",
+            "session_id": "s-1",
+            "content": [
+                {"id": "t1", "name": "mcp__library__lookup_book", "input": {"title": "Dune"}}
+            ],
+        },
+        {
+            "__class__": "UserMessage",
+            "content": [
+                {"tool_use_id": "t1", "content": "Dune: 2 copies available.", "is_error": None}
+            ],
+        },
+        {
+            "__class__": "AssistantMessage",
+            "model": "m",
+            "session_id": "s-1",
+            "content": [
+                {
+                    "id": "t2",
+                    "name": "mcp__library__reserve_book",
+                    "input": {"title": "Dune", "member_id": "member-7"},
+                }
+            ],
+        },
+        {
+            "__class__": "UserMessage",
+            "content": [
+                {"tool_use_id": "t2", "content": "Reserved Dune; 1 left.", "is_error": None}
+            ],
+        },
         text("Dune had 2 copies; I reserved one for member-7."),
         result(num_turns=3, result="Dune had 2 copies; I reserved one for member-7."),
     ]
@@ -373,17 +490,21 @@ def test_the_tool_case_passes_on_the_right_call_order(project, monkeypatch):
 
 # -- the judge --------------------------------------------------------------
 
+
 def test_the_judge_tier_votes_and_adds_its_cost(project, monkeypatch):
     (project / "evals" / "echo-ready" / "graders" / "polite.md").write_text(
-        "---\ntype: llm\nsamples: 1\n---\nThe answer must be a single word.\n")
+        "---\ntype: llm\nsamples: 1\n---\nThe answer must be a single word.\n"
+    )
     script = READY_RUN + [
         INIT,
-        {"__class__": "AssistantMessage", "model": "claude-sonnet-5-5",
-         "content": [{"text": "PASS"}]},
+        {
+            "__class__": "AssistantMessage",
+            "model": "claude-sonnet-5-5",
+            "content": [{"text": "PASS"}],
+        },
         result(total_cost_usd=0.002, structured_output={"verdict": "PASS", "reason": "one word"}),
     ]
-    payload, code = execute(project, script, monkeypatch, case="echo-ready", tier="nightly",
-                            runs=1)
+    payload, code = execute(project, script, monkeypatch, case="echo-ready", tier="nightly", runs=1)
     stored = json.loads((Path(payload["results_dir"]) / "echo-ready.result.json").read_text())
     judged = next(g for g in stored["runs"][0]["graders"] if g["type"] == "llm")
     assert judged["status"] == "PASSED"
@@ -394,9 +515,15 @@ def test_the_judge_tier_votes_and_adds_its_cost(project, monkeypatch):
 
 def test_a_broken_judge_is_inconclusive_never_a_failure(project, monkeypatch):
     (project / "evals" / "echo-ready" / "graders" / "polite.md").write_text(
-        "---\ntype: llm\nsamples: 1\n---\nThe answer must be a single word.\n")
-    script = READY_RUN + [{"__class__": "raise", "error": "CLIConnectionError",
-                           "message": "the judge could not connect"}]
+        "---\ntype: llm\nsamples: 1\n---\nThe answer must be a single word.\n"
+    )
+    script = READY_RUN + [
+        {
+            "__class__": "raise",
+            "error": "CLIConnectionError",
+            "message": "the judge could not connect",
+        }
+    ]
     payload, _ = execute(project, script, monkeypatch, case="echo-ready", tier="nightly", runs=1)
     stored = json.loads((Path(payload["results_dir"]) / "echo-ready.result.json").read_text())
     judged = next(g for g in stored["runs"][0]["graders"] if g["type"] == "llm")
@@ -408,22 +535,26 @@ def test_the_judge_options_are_the_measured_cheap_ones():
     from agent_sdk_evals.judge import VERDICT_SCHEMA, JudgeConfig, build_options
 
     options = build_options(JudgeConfig(), sdk.ClaudeAgentOptions)
-    assert options.tools == [] and options.allowed_tools == [], \
+    assert options.tools == [] and options.allowed_tools == [], (
         "allowed_tools only governs prompting; tools=[] is what disables the built-ins"
+    )
     assert options.setting_sources == [] and options.strict_mcp_config is True
     assert (options.max_turns, options.permission_mode, options.effort) == (1, "dontAsk", "low")
     assert options.output_format == {"type": "json_schema", "schema": VERDICT_SCHEMA}
 
 
-@pytest.mark.parametrize("votes,rule,expected", [
-    (["PASS", "PASS", "FAIL"], "majority", "PASSED"),
-    (["PASS", "FAIL", "FAIL"], "majority", "FAILED"),
-    (["PASS", "FAIL"], "majority", "FAILED"),
-    (["PASS", "PASS"], "unanimous", "PASSED"),
-    (["PASS", "FAIL"], "unanimous", "FAILED"),
-    (["FAIL", "PASS"], "any", "PASSED"),
-    ([], "majority", "NOT_EVALUATED"),
-])
+@pytest.mark.parametrize(
+    "votes,rule,expected",
+    [
+        (["PASS", "PASS", "FAIL"], "majority", "PASSED"),
+        (["PASS", "FAIL", "FAIL"], "majority", "FAILED"),
+        (["PASS", "FAIL"], "majority", "FAILED"),
+        (["PASS", "PASS"], "unanimous", "PASSED"),
+        (["PASS", "FAIL"], "unanimous", "FAILED"),
+        (["FAIL", "PASS"], "any", "PASSED"),
+        ([], "majority", "NOT_EVALUATED"),
+    ],
+)
 def test_the_vote_tally(votes, rule, expected):
     from agent_sdk_evals.judge import tally
 
@@ -433,21 +564,28 @@ def test_the_vote_tally(votes, rule, expected):
 def test_the_verdict_is_read_from_structured_output_first():
     from agent_sdk_evals.judge import parse_verdict
 
-    assert parse_verdict({"structured_output": {"verdict": "FAIL", "reason": "rude"}}) == \
-        ("FAIL", "rude")
+    assert parse_verdict({"structured_output": {"verdict": "FAIL", "reason": "rude"}}) == (
+        "FAIL",
+        "rude",
+    )
     assert parse_verdict({"structured_output": None}, "VERDICT: PASS") == ("PASS", "VERDICT: PASS")
     assert parse_verdict({"structured_output": None}, "unclear") == (None, "unclear")
 
 
 # -- replay -----------------------------------------------------------------
 
+
 def test_replay_re_grades_a_stored_trace_without_touching_the_sdk(project, monkeypatch):
     payload, _ = execute(project, READY_RUN, monkeypatch, case="echo-ready")
     trace = Path(payload["results_dir"]) / payload_trace(payload, project, "echo-ready")
     sdk.reset()
-    args = argparse.Namespace(command="replay", trace=str(trace),
-                              case_dir=str(project / "evals" / "echo-ready"),
-                              graders_only=True, json=True)
+    args = argparse.Namespace(
+        command="replay",
+        trace=str(trace),
+        case_dir=str(project / "evals" / "echo-ready"),
+        graders_only=True,
+        json=True,
+    )
     replayed, code = cli_module.execute_replay(args)
     assert sdk.calls() == [], "replay is free: no session, no judge"
     assert code == EXIT_OK
@@ -463,12 +601,17 @@ def payload_trace(payload, project, case):
 
 def test_replay_skips_judge_graders_and_says_so(project, monkeypatch):
     (project / "evals" / "echo-ready" / "graders" / "polite.md").write_text(
-        "---\ntype: llm\n---\nThe answer must be short.\n")
+        "---\ntype: llm\n---\nThe answer must be short.\n"
+    )
     payload, _ = execute(project, READY_RUN, monkeypatch, case="echo-ready")
     trace = Path(payload["results_dir"]) / payload_trace(payload, project, "echo-ready")
-    args = argparse.Namespace(command="replay", trace=str(trace),
-                              case_dir=str(project / "evals" / "echo-ready"),
-                              graders_only=True, json=True)
+    args = argparse.Namespace(
+        command="replay",
+        trace=str(trace),
+        case_dir=str(project / "evals" / "echo-ready"),
+        graders_only=True,
+        json=True,
+    )
     replayed, _ = cli_module.execute_replay(args)
     assert replayed["skipped_judge_graders"] == ["polite"]
 
@@ -478,8 +621,9 @@ def test_replay_needs_a_case_dir(tmp_path):
 
     trace = tmp_path / "x.trace.jsonl"
     trace.write_text(json.dumps({"type": "result", "case": "c"}) + "\n")
-    args = argparse.Namespace(command="replay", trace=str(trace), case_dir=None,
-                              graders_only=True, json=True)
+    args = argparse.Namespace(
+        command="replay", trace=str(trace), case_dir=None, graders_only=True, json=True
+    )
     with pytest.raises(EvalError) as exc:
         cli_module.execute_replay(args)
     assert "--case-dir" in str(exc.value)
@@ -488,12 +632,17 @@ def test_replay_needs_a_case_dir(tmp_path):
 def test_replay_abstains_on_graders_that_need_files_or_hooks(project, monkeypatch):
     case = project / "evals" / "needs-files"
     (case / "graders").mkdir(parents=True)
-    (case / "prompt.md").write_text("---\nname: needs-files\ncategory: happy\n---\n\nwrite a file\n")
-    (case / "graders" / "wrote-it.md").write_text("---\ntype: file_exists\npath: out.txt\n---\nprose\n")
+    (case / "prompt.md").write_text(
+        "---\nname: needs-files\ncategory: happy\n---\n\nwrite a file\n"
+    )
+    (case / "graders" / "wrote-it.md").write_text(
+        "---\ntype: file_exists\npath: out.txt\n---\nprose\n"
+    )
     payload, _ = execute(project, READY_RUN, monkeypatch, case="echo-ready")
     trace = Path(payload["results_dir"]) / payload_trace(payload, project, "echo-ready")
-    args = argparse.Namespace(command="replay", trace=str(trace), case_dir=str(case),
-                              graders_only=True, json=True)
+    args = argparse.Namespace(
+        command="replay", trace=str(trace), case_dir=str(case), graders_only=True, json=True
+    )
     replayed, code = cli_module.execute_replay(args)
     assert replayed["runs"][0]["graders"][0]["status"] == "NOT_EVALUATED"
     assert code == EXIT_INCONCLUSIVE
@@ -501,18 +650,27 @@ def test_replay_abstains_on_graders_that_need_files_or_hooks(project, monkeypatc
 
 # -- whoami, version, list-tools -------------------------------------------
 
-AUTH_WITH_PII = json.dumps({
-    "loggedIn": True, "authMethod": "claude.ai", "apiProvider": "firstParty",
-    "analyticsDisabled": False, "projectsDirectory": "/Users/someone/.claude/projects",
-    "configDirectory": "/Users/someone/.claude", "email": "someone@example.com",
-    "orgId": "c2888caa-57f0-4fc3-9b80-913e92bfb312",
-    "orgName": "someone@example.com's Organization", "subscriptionType": "max",
-}, indent=2)
+AUTH_WITH_PII = json.dumps(
+    {
+        "loggedIn": True,
+        "authMethod": "claude.ai",
+        "apiProvider": "firstParty",
+        "analyticsDisabled": False,
+        "projectsDirectory": "/Users/someone/.claude/projects",
+        "configDirectory": "/Users/someone/.claude",
+        "email": "someone@example.com",
+        "orgId": "c2888caa-57f0-4fc3-9b80-913e92bfb312",
+        "orgName": "someone@example.com's Organization",
+        "subscriptionType": "max",
+    },
+    indent=2,
+)
 
 
 @pytest.fixture
 def fake_auth(monkeypatch):
     """`claude auth status` answering with the full measured payload, PII and all."""
+
     class Done:
         returncode = 0
         stdout = AUTH_WITH_PII
@@ -531,18 +689,31 @@ def test_whoami_reports_the_subscription_and_no_identity(fake_auth, capsys):
     payload, code = cli_module.execute_whoami(args)
     assert code == EXIT_OK
     assert payload["credential"] == {
-        "kind": "login", "cost_basis": "subscription", "plan": "max",
-        "auth_method": "claude.ai", "api_provider": "firstParty", "provider_switch": None,
+        "kind": "login",
+        "cost_basis": "subscription",
+        "plan": "max",
+        "auth_method": "claude.ai",
+        "api_provider": "firstParty",
+        "provider_switch": None,
     }
     blob = json.dumps(payload) + capsys.readouterr().out
-    for forbidden in ("someone@example.com", "c2888caa", "Organization",
-                      "projectsDirectory", "configDirectory"):
+    for forbidden in (
+        "someone@example.com",
+        "c2888caa",
+        "Organization",
+        "projectsDirectory",
+        "configDirectory",
+    ):
         assert forbidden not in blob, f"{forbidden} must never be printed"
 
 
 def test_auth_status_keeps_only_the_four_safe_keys(fake_auth):
-    assert set(cli_module.auth_status()) == {"loggedIn", "authMethod", "apiProvider",
-                                            "subscriptionType"}
+    assert set(cli_module.auth_status()) == {
+        "loggedIn",
+        "authMethod",
+        "apiProvider",
+        "subscriptionType",
+    }
 
 
 def test_an_api_key_wins_and_changes_the_cost_basis(fake_auth, monkeypatch):
@@ -576,8 +747,9 @@ def test_version_reports_all_three_versions():
 def test_list_tools_reads_the_options_without_starting_a_session(project, monkeypatch):
     monkeypatch.chdir(project)
     monkeypatch.syspath_prepend(str(project))
-    args = argparse.Namespace(command="list-tools", evals_dir=str(project / "evals"),
-                              agent=None, probe=False, json=True)
+    args = argparse.Namespace(
+        command="list-tools", evals_dir=str(project / "evals"), agent=None, probe=False, json=True
+    )
     payload, code = cli_module.execute_list_tools(args)
     assert code == EXIT_OK
     assert payload["source"] == "options"
@@ -588,6 +760,7 @@ def test_list_tools_reads_the_options_without_starting_a_session(project, monkey
 
 # -- the subprocess contract ------------------------------------------------
 
+
 def sub(project: Path, *argv: str, env_extra=None):
     import os
 
@@ -595,8 +768,14 @@ def sub(project: Path, *argv: str, env_extra=None):
     env["PYTHONPATH"] = ":".join([str(STUBS), str(RUNNER), str(project)])
     env["ANTHROPIC_API_KEY"] = "sk-test"
     env.update(env_extra or {})
-    return subprocess.run([sys.executable, "-m", "agent_sdk_evals", *argv],
-                          cwd=str(project), capture_output=True, text=True, env=env, timeout=300)
+    return subprocess.run(
+        [sys.executable, "-m", "agent_sdk_evals", *argv],
+        cwd=str(project),
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=300,
+    )
 
 
 def last_json(stdout: str) -> dict:
@@ -608,8 +787,7 @@ def last_json(stdout: str) -> dict:
 
 
 def test_the_last_stdout_line_is_json_for_every_subcommand(project):
-    for argv in (["version"], ["whoami"], ["run", "evals", "--dry-run"],
-                 ["list-tools", "evals"]):
+    for argv in (["version"], ["whoami"], ["run", "evals", "--dry-run"], ["list-tools", "evals"]):
         proc = sub(project, *argv)
         assert proc.returncode == 0, proc.stderr
         payload = last_json(proc.stdout)
@@ -628,8 +806,16 @@ def test_a_usage_error_exits_two_and_still_prints_json(project):
 def test_a_scripted_run_through_the_subprocess_exits_zero(project, tmp_path):
     script = tmp_path / "script.json"
     script.write_text(json.dumps(READY_RUN))
-    proc = sub(project, "run", "evals", "--case", "echo-ready", "--tier", "pr",
-               env_extra={"AGENT_SDK_STUB_SCRIPT": str(script)})
+    proc = sub(
+        project,
+        "run",
+        "evals",
+        "--case",
+        "echo-ready",
+        "--tier",
+        "pr",
+        env_extra={"AGENT_SDK_STUB_SCRIPT": str(script)},
+    )
     assert proc.returncode == EXIT_OK, proc.stdout + proc.stderr
     payload = last_json(proc.stdout)
     assert payload["totals"]["passed"] == 1
@@ -639,8 +825,18 @@ def test_a_scripted_run_through_the_subprocess_exits_zero(project, tmp_path):
 def test_the_concurrency_flag_is_capped(project, tmp_path):
     script = tmp_path / "script.json"
     script.write_text(json.dumps(READY_RUN))
-    proc = sub(project, "run", "evals", "--case", "echo-ready", "--concurrency", "99",
-               "--runs", "2", env_extra={"AGENT_SDK_STUB_SCRIPT": str(script)})
+    proc = sub(
+        project,
+        "run",
+        "evals",
+        "--case",
+        "echo-ready",
+        "--concurrency",
+        "99",
+        "--runs",
+        "2",
+        env_extra={"AGENT_SDK_STUB_SCRIPT": str(script)},
+    )
     assert proc.returncode == EXIT_OK, proc.stdout + proc.stderr
 
 
@@ -660,15 +856,22 @@ def test_without_keep_cwd_the_directory_is_removed(project, monkeypatch):
 
 # -- --wait-for-reset -------------------------------------------------------
 
+
 def test_wait_for_reset_sleeps_once_and_retries_the_pending_runs(project, monkeypatch):
     """The reset time is in the past here, so the sleep is instant; what matters
     is that the pending cases are retried and the suite recovers."""
     import time as _time
 
-    past = {"__class__": "RateLimitEvent", "rate_limit_info": {
-        "status": "rejected", "resets_at": int(_time.time()) - 600,
-        "rate_limit_type": "seven_day", "utilization": 1.0,
-        "raw": {"status": "rejected"}}}
+    past = {
+        "__class__": "RateLimitEvent",
+        "rate_limit_info": {
+            "status": "rejected",
+            "resets_at": int(_time.time()) - 600,
+            "rate_limit_type": "seven_day",
+            "utilization": 1.0,
+            "raw": {"status": "rejected"},
+        },
+    }
     slept: list[float] = []
 
     async def fake_sleep(seconds):

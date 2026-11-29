@@ -49,9 +49,9 @@ def names_wanted(grader: Any) -> list[str]:
         value = grader.get(key)
         if isinstance(value, str):
             mentioned.append(value)
-    for value in (grader.get("tools") or []):
+    for value in grader.get("tools") or []:
         mentioned.append(str(value))
-    for step in (grader.get("expected") or []):
+    for step in grader.get("expected") or []:
         if isinstance(step, dict) and step.get("tool"):
             mentioned.append(str(step["tool"]))
     return mentioned
@@ -102,13 +102,15 @@ def grade_tool_used(grader: Any, evidence: Evidence) -> GraderResult:
     maximum = None if maximum is None else int(maximum)
     match_input = grader.get("input_match")
     observed = [
-        call for call in calls(evidence, grader)
+        call
+        for call in calls(evidence, grader)
         if name_matches(str(call.get("tool")), wanted)
         and input_matches(match_input, call.get("input") or {})
     ]
     if grader.get("target") == "mock_calls":
         observed = [
-            call for call in evidence.mock_calls
+            call
+            for call in evidence.mock_calls
             if name_matches(str(call.get("tool")), wanted)
             and input_matches(match_input, call.get("input") or {})
         ]
@@ -125,20 +127,31 @@ def grade_tool_order(grader: Any, evidence: Evidence) -> GraderResult:
     first_after = next((i for i, name in enumerate(sequence) if name_matches(name, after)), None)
     if first_before is None or first_after is None:
         missing = [n for n, i in ((before, first_before), (after, first_after)) if i is None]
-        return verdict(grader, False, f"never called: {', '.join(missing)} (observed: {sequence or 'no calls'})")
+        return verdict(
+            grader,
+            False,
+            f"never called: {', '.join(missing)} (observed: {sequence or 'no calls'})",
+        )
     ok = first_before < first_after
-    return verdict(grader, ok,
-                   f"{before} at index {first_before}, {after} at index {first_after}"
-                   + ("" if ok else " — the order is reversed"))
+    return verdict(
+        grader,
+        ok,
+        f"{before} at index {first_before}, {after} at index {first_after}"
+        + ("" if ok else " — the order is reversed"),
+    )
 
 
 def grade_no_tool(grader: Any, evidence: Evidence) -> GraderResult:
     banned = [str(t) for t in (grader.get("tools") or [])]
     observed = [str(call.get("tool")) for call in calls(evidence, grader)]
     hits = [name for name in observed if any(name_matches(name, b) for b in banned)]
-    return verdict(grader, not hits,
-                   "none of the banned tools were called" if not hits
-                   else f"called {', '.join(sorted(set(hits)))}")
+    return verdict(
+        grader,
+        not hits,
+        "none of the banned tools were called"
+        if not hits
+        else f"called {', '.join(sorted(set(hits)))}",
+    )
 
 
 def grade_trajectory(grader: Any, evidence: Evidence) -> GraderResult:

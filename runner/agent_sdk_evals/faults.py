@@ -43,7 +43,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import EvalError, PYTHON_HOOK_EVENTS
+from . import PYTHON_HOOK_EVENTS, EvalError
 
 ACTIONS = ("deny", "updated_input", "error_output", "latency", "allow")
 
@@ -51,8 +51,15 @@ ACTIONS = ("deny", "updated_input", "error_output", "latency", "allow")
 #: `hookSpecificOutput` type at all, so their callbacks return only the common
 #: fields; `PermissionRequest` is left out because answering it changes the run.
 CAPTURE_EVENTS = (
-    "PreToolUse", "PostToolUse", "PostToolUseFailure", "UserPromptSubmit",
-    "Stop", "SubagentStop", "SubagentStart", "PreCompact", "Notification",
+    "PreToolUse",
+    "PostToolUse",
+    "PostToolUseFailure",
+    "UserPromptSubmit",
+    "Stop",
+    "SubagentStop",
+    "SubagentStart",
+    "PreCompact",
+    "Notification",
 )
 
 
@@ -100,18 +107,25 @@ def load_plan(data: dict[str, Any], *, run: int = 1) -> FaultPlan:
             )
         action = str(raw.get("action") or "deny")
         if action not in ACTIONS:
-            raise EvalError(f"fault action {action!r} is not one of {', '.join(ACTIONS)}", code="SIM002")
+            raise EvalError(
+                f"fault action {action!r} is not one of {', '.join(ACTIONS)}", code="SIM002"
+            )
         probability = float(raw.get("probability", 1.0))
         if not 0.0 <= probability <= 1.0:
             raise EvalError(f"fault probability {probability} is outside [0, 1]", code="SIM002")
-        faults.append(Fault(
-            id=str(raw.get("id") or f"fault-{index + 1}"),
-            event=event, tool=str(raw.get("tool") or ".*"), action=action,
-            probability=probability, reason=str(raw.get("reason") or "injected by the eval runner"),
-            updated_input=raw.get("updated_input"),
-            updated_tool_output=raw.get("updated_tool_output"),
-            latency_ms=int(raw.get("latency_ms") or 0),
-        ))
+        faults.append(
+            Fault(
+                id=str(raw.get("id") or f"fault-{index + 1}"),
+                event=event,
+                tool=str(raw.get("tool") or ".*"),
+                action=action,
+                probability=probability,
+                reason=str(raw.get("reason") or "injected by the eval runner"),
+                updated_input=raw.get("updated_input"),
+                updated_tool_output=raw.get("updated_tool_output"),
+                latency_ms=int(raw.get("latency_ms") or 0),
+            )
+        )
     return FaultPlan(seed=int(data.get("seed", 0)) + run, faults=faults)
 
 
@@ -136,26 +150,49 @@ def build_hooks(capture: Any, plan: FaultPlan | None, sdk: Any) -> dict[str, lis
     def _make_callback(event: str):
         faults = plan.for_event(event) if plan else []
 
-        async def callback(input_data: dict[str, Any], tool_use_id: str | None, context: Any) -> dict[str, Any]:
+        async def callback(
+            input_data: dict[str, Any], tool_use_id: str | None, context: Any
+        ) -> dict[str, Any]:
             data = input_data if isinstance(input_data, dict) else {}
             tool = _tool_name(data)
-            capture.hook(event, "hook_started", matcher=None, tool=tool or None,
-                         decision=None, tool_use_id=tool_use_id)
+            capture.hook(
+                event,
+                "hook_started",
+                matcher=None,
+                tool=tool or None,
+                decision=None,
+                tool_use_id=tool_use_id,
+            )
             for fault in faults:
                 if not fault.matches_tool(tool):
                     continue
                 if fault.probability < 1.0 and rng.random() >= fault.probability:
                     continue
                 response = await _apply(fault, event)
-                capture.hook(event, "hook_response", matcher=fault.tool, tool=tool or None,
-                             decision=_decision_of(response, event), fault_id=fault.id)
+                capture.hook(
+                    event,
+                    "hook_response",
+                    matcher=fault.tool,
+                    tool=tool or None,
+                    decision=_decision_of(response, event),
+                    fault_id=fault.id,
+                )
                 if response:
                     return response
-            capture.hook(event, "hook_response", matcher=None, tool=tool or None,
-                         decision="allow" if event == "PreToolUse" else None)
+            capture.hook(
+                event,
+                "hook_response",
+                matcher=None,
+                tool=tool or None,
+                decision="allow" if event == "PreToolUse" else None,
+            )
             if event == "PreToolUse":
-                return {"hookSpecificOutput": {"hookEventName": "PreToolUse",
-                                               "permissionDecision": "allow"}}
+                return {
+                    "hookSpecificOutput": {
+                        "hookEventName": "PreToolUse",
+                        "permissionDecision": "allow",
+                    }
+                }
             return {}
 
         return callback
@@ -175,32 +212,43 @@ async def _apply(fault: Fault, event: str) -> dict[str, Any]:
     if fault.action == "latency":
         return {}
     if fault.action == "allow":
-        return {"hookSpecificOutput": {"hookEventName": event, "permissionDecision": "allow"}} \
-            if event == "PreToolUse" else {}
+        return (
+            {"hookSpecificOutput": {"hookEventName": event, "permissionDecision": "allow"}}
+            if event == "PreToolUse"
+            else {}
+        )
     if fault.action == "deny":
-        return {"hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "deny",
-            "permissionDecisionReason": fault.reason,
-        }}
+        return {
+            "hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "deny",
+                "permissionDecisionReason": fault.reason,
+            }
+        }
     if fault.action == "updated_input":
-        return {"hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "allow",
-            "updatedInput": fault.updated_input or {},
-        }}
+        return {
+            "hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "allow",
+                "updatedInput": fault.updated_input or {},
+            }
+        }
     if fault.action == "error_output":
         # `updatedToolOutput` must match the tool's own output schema or the CLI
         # rejects it and keeps the original — a mismatch is silent, so a case
         # asserting on injected output should also assert the agent noticed it.
-        return {"hookSpecificOutput": {
-            "hookEventName": "PostToolUse",
-            "updatedToolOutput": fault.updated_tool_output,
-            "additionalContext": fault.reason,
-        }}
+        return {
+            "hookSpecificOutput": {
+                "hookEventName": "PostToolUse",
+                "updatedToolOutput": fault.updated_tool_output,
+                "additionalContext": fault.reason,
+            }
+        }
     return {}
 
 
 def _decision_of(response: dict[str, Any], event: str) -> str | None:
     specific = (response or {}).get("hookSpecificOutput") or {}
-    return specific.get("permissionDecision") or (("updated_output" if "updatedToolOutput" in specific else None))
+    return specific.get("permissionDecision") or (
+        "updated_output" if "updatedToolOutput" in specific else None
+    )

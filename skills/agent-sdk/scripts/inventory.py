@@ -64,18 +64,20 @@ def main(argv: list[str] | None = None) -> int:
         layout = detect_layout(project)
         copy = inspect_runner_copy(project / "evals" / "runner")
         evals = layout.evals
-        rows.append({
-            "project": str(project.relative_to(root)) if project != root else ".",
-            "style": layout.style,
-            "entry": layout.entry_spec,
-            "modules": len(modules),
-            "legacy_sdk": bool(layout.legacy_modules),
-            "cases": evals.case_count if evals else 0,
-            "config": bool(evals and evals.config),
-            "runner_copy": copy.status,
-            "results": len(evals.result_runs) if evals else 0,
-            "ci": bool(layout.workflow_files or layout.pytest_gate),
-        })
+        rows.append(
+            {
+                "project": str(project.relative_to(root)) if project != root else ".",
+                "style": layout.style,
+                "entry": layout.entry_spec,
+                "modules": len(modules),
+                "legacy_sdk": bool(layout.legacy_modules),
+                "cases": evals.case_count if evals else 0,
+                "config": bool(evals and evals.config),
+                "runner_copy": copy.status,
+                "results": len(evals.result_runs) if evals else 0,
+                "ci": bool(layout.workflow_files or layout.pytest_gate),
+            }
+        )
 
     if args.json:
         print(json.dumps({"root": str(root), "projects": rows}, indent=2))
@@ -87,9 +89,11 @@ def main(argv: list[str] | None = None) -> int:
             print("| project | style | entry | cases | config | runner copy | results | ci |")
             print("|---|---|---|---|---|---|---|---|")
             for r in rows:
-                print(f"| {r['project']} | {r['style']}{' (legacy sdk)' if r['legacy_sdk'] else ''} | "
-                      f"{r['entry'] or '-'} | {r['cases']} | {'yes' if r['config'] else 'no'} | "
-                      f"{r['runner_copy']} | {r['results']} | {'yes' if r['ci'] else 'no'} |")
+                print(
+                    f"| {r['project']} | {r['style']}{' (legacy sdk)' if r['legacy_sdk'] else ''} | "
+                    f"{r['entry'] or '-'} | {r['cases']} | {'yes' if r['config'] else 'no'} | "
+                    f"{r['runner_copy']} | {r['results']} | {'yes' if r['ci'] else 'no'} |"
+                )
     return EXIT_OK
 
 

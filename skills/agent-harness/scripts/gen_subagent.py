@@ -105,40 +105,63 @@ tools: {tools_csv}
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--name", required=True, help="lower-case, hyphenated")
-    parser.add_argument("--description", required=True,
-                        help="when Claude should delegate to this agent; Claude reads it")
-    parser.add_argument("--tools", nargs="*", default=[],
-                        help="the tools it may use. Empty means it inherits every tool "
-                             "available to subagents, which is rarely what you want")
-    parser.add_argument("--model", default="inherit",
-                        help="an alias, a full id, or 'inherit' (default) to use the main "
-                             "model, which keeps an eval to one variable")
-    parser.add_argument("--max-turns", type=int, default=4,
-                        help="the subagent's own ceiling; the parent's max_turns does not "
-                             "cap it")
+    parser.add_argument(
+        "--description",
+        required=True,
+        help="when Claude should delegate to this agent; Claude reads it",
+    )
+    parser.add_argument(
+        "--tools",
+        nargs="*",
+        default=[],
+        help="the tools it may use. Empty means it inherits every tool "
+        "available to subagents, which is rarely what you want",
+    )
+    parser.add_argument(
+        "--model",
+        default="inherit",
+        help="an alias, a full id, or 'inherit' (default) to use the main "
+        "model, which keeps an eval to one variable",
+    )
+    parser.add_argument(
+        "--max-turns",
+        type=int,
+        default=4,
+        help="the subagent's own ceiling; the parent's max_turns does not cap it",
+    )
     parser.add_argument("--prompt-file", help="read the system prompt from this file")
     parser.add_argument("--as", dest="kind", choices=("python", "markdown"), default="python")
-    parser.add_argument("--out", help="where to write (default: agents_<name>.py or "
-                                     ".claude/agents/<name>.md)")
-    parser.add_argument("--dry-run", action="store_true",
-                        help="print the write plan and the snippet; write nothing")
+    parser.add_argument(
+        "--out", help="where to write (default: agents_<name>.py or .claude/agents/<name>.md)"
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="print the write plan and the snippet; write nothing"
+    )
     parser.add_argument("--force", action="store_true", help="replace an existing file")
     parser.add_argument("--json", action="store_true", help="print the plan as JSON")
     args = parser.parse_args(argv)
 
     if not NAME.match(args.name):
-        print(f"error: {args.name!r} is not a usable subagent name: lower-case letters, "
-              "digits and hyphens, starting with a letter or digit.", file=sys.stderr)
+        print(
+            f"error: {args.name!r} is not a usable subagent name: lower-case letters, "
+            "digits and hyphens, starting with a letter or digit.",
+            file=sys.stderr,
+        )
         return EXIT_USAGE
     if args.max_turns < 1:
         print("error: --max-turns must be at least 1", file=sys.stderr)
         return EXIT_USAGE
     if args.model not in ("inherit",) and classify_model_id(args.model) == "retired":
-        print(f"error: {args.model} is retired; requests to it fail. Retired ids: "
-              + ", ".join(RETIRED_MODELS[:4]) + ", ...", file=sys.stderr)
+        print(
+            f"error: {args.model} is retired; requests to it fail. Retired ids: "
+            + ", ".join(RETIRED_MODELS[:4])
+            + ", ...",
+            file=sys.stderr,
+        )
         return EXIT_USAGE
 
     if args.prompt_file:
@@ -154,40 +177,62 @@ def main(argv: list[str] | None = None) -> int:
     if args.kind == "python":
         out = Path(args.out) if args.out else Path(f"agents_{args.name.replace('-', '_')}.py")
         content = PYTHON_TEMPLATE.format(
-            name=args.name, constant=constant, description=args.description,
-            prompt=prompt, tools=list(args.tools) or None, model=args.model,
+            name=args.name,
+            constant=constant,
+            description=args.description,
+            prompt=prompt,
+            tools=list(args.tools) or None,
+            model=args.model,
             max_turns=args.max_turns,
         )
     else:
         out = Path(args.out) if args.out else Path(".claude") / "agents" / f"{args.name}.md"
         model_line = f"model: {args.model}\n" if args.model != "inherit" else ""
         content = MARKDOWN_TEMPLATE.format(
-            name=args.name, description=args.description,
+            name=args.name,
+            description=args.description,
             tools_csv=", ".join(args.tools) or "Read, Grep",
-            model_line=model_line, prompt=prompt.strip(),
+            model_line=model_line,
+            prompt=prompt.strip(),
         )
 
     plan = WritePlan()
-    plan.add(out, content, force=args.force,
-             reason=f'subagent "{args.name}", '
-                    f"tools={args.tools or 'inherited (SUB001)'}, "
-                    f"maxTurns={args.max_turns}")
+    plan.add(
+        out,
+        content,
+        force=args.force,
+        reason=f'subagent "{args.name}", '
+        f"tools={args.tools or 'inherited (SUB001)'}, "
+        f"maxTurns={args.max_turns}",
+    )
 
     notes: list[str] = []
     if not args.tools:
-        notes.append("no --tools given, so this subagent inherits every tool available to "
-                     "subagents (SUB001). Name the ones its prompt needs.")
+        notes.append(
+            "no --tools given, so this subagent inherits every tool available to "
+            "subagents (SUB001). Name the ones its prompt needs."
+        )
     if args.kind == "markdown":
-        notes.append(".claude/agents/ files load only when setting_sources includes "
-                     "`project`, so an eval with setting_sources=[] will not see this one. "
-                     "A programmatic `agents` entry of the same name wins anyway.")
-    notes.append('Claude reaches it through a tool named "Agent" in the docs and SDK and '
-                 'reported as "Task" by the CLI: allow both.')
+        notes.append(
+            ".claude/agents/ files load only when setting_sources includes "
+            "`project`, so an eval with setting_sources=[] will not see this one. "
+            "A programmatic `agents` entry of the same name wins anyway."
+        )
+    notes.append(
+        'Claude reaches it through a tool named "Agent" in the docs and SDK and '
+        'reported as "Task" by the CLI: allow both.'
+    )
 
     payload = {
-        "name": args.name, "kind": args.kind, "tools": list(args.tools),
-        "model": args.model, "max_turns": args.max_turns, "out": str(out),
-        "dry_run": args.dry_run, "notes": notes, "plan": plan.to_dict(),
+        "name": args.name,
+        "kind": args.kind,
+        "tools": list(args.tools),
+        "model": args.model,
+        "max_turns": args.max_turns,
+        "out": str(out),
+        "dry_run": args.dry_run,
+        "notes": notes,
+        "plan": plan.to_dict(),
     }
     if args.json:
         print(json.dumps(payload, indent=2))

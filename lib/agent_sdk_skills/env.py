@@ -34,8 +34,16 @@ from pathlib import Path
 from typing import Any
 
 from . import (
-    ALIAS_MODELS, CLI_BUNDLED_WITH_TARGET, CURRENT_MODELS, DEFAULT_MODEL, DEPRECATED_MODELS,
-    MODEL_ENV_VAR, RETIRED_MODELS, RETIRING_MODELS, SDK_MIN_SUPPORTED, SDK_TARGET,
+    ALIAS_MODELS,
+    CLI_BUNDLED_WITH_TARGET,
+    CURRENT_MODELS,
+    DEFAULT_MODEL,
+    DEPRECATED_MODELS,
+    MODEL_ENV_VAR,
+    RETIRED_MODELS,
+    RETIRING_MODELS,
+    SDK_MIN_SUPPORTED,
+    SDK_TARGET,
 )
 
 #: Pin used when the runner has to install the SDK on the fly.
@@ -56,9 +64,15 @@ PROVIDER_SWITCHES = {
 }
 
 CREDENTIAL_KEYS = (
-    "ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_AUTH_TOKEN",
-    "ANTHROPIC_BASE_URL", "ANTHROPIC_MODEL", MODEL_ENV_VAR, "AGENT_ENTRY",
-    "CLAUDE_CONFIG_DIR", *PROVIDER_SWITCHES,
+    "ANTHROPIC_API_KEY",
+    "CLAUDE_CODE_OAUTH_TOKEN",
+    "ANTHROPIC_AUTH_TOKEN",
+    "ANTHROPIC_BASE_URL",
+    "ANTHROPIC_MODEL",
+    MODEL_ENV_VAR,
+    "AGENT_ENTRY",
+    "CLAUDE_CONFIG_DIR",
+    *PROVIDER_SWITCHES,
 )
 
 SECRET_KEYS = ("ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_AUTH_TOKEN")
@@ -97,8 +111,8 @@ class LoginStatus:
 
     checked: bool = False
     logged_in: bool = False
-    auth_method: str | None = None      # claude.ai | console | ...
-    subscription: str | None = None     # max | pro | team | enterprise
+    auth_method: str | None = None  # claude.ai | console | ...
+    subscription: str | None = None  # max | pro | team | enterprise
     api_provider: str | None = None
     error: str | None = None
 
@@ -115,7 +129,10 @@ def query_login_status(*, timeout: float = 15.0) -> LoginStatus:
         return status
     try:
         proc = subprocess.run(
-            [cli, "auth", "status"], capture_output=True, text=True, timeout=timeout,
+            [cli, "auth", "status"],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         status.error = f"`claude auth status` failed: {exc}"
@@ -123,7 +140,7 @@ def query_login_status(*, timeout: float = 15.0) -> LoginStatus:
     status.checked = True
     text = proc.stdout.strip()
     try:
-        doc = json.loads(text[text.index("{"):])
+        doc = json.loads(text[text.index("{") :])
     except (ValueError, json.JSONDecodeError):
         status.error = (proc.stderr.strip() or text or "no output")[:200]
         return status
@@ -138,9 +155,9 @@ def query_login_status(*, timeout: float = 15.0) -> LoginStatus:
 class CredentialInfo:
     """Which credential the SDK subprocess would use, and what it means for cost."""
 
-    kind: str = "none"          # api_key | oauth_token | login | provider | none | unknown
+    kind: str = "none"  # api_key | oauth_token | login | provider | none | unknown
     provider: str | None = None
-    source: str | None = None   # env var name, .env path, or "claude auth status"
+    source: str | None = None  # env var name, .env path, or "claude auth status"
     plan: str | None = None
     login: LoginStatus | None = None
     model_env: str | None = None
@@ -274,7 +291,9 @@ def detect_credential(
             return info
 
     info.kind = "none"
-    info.missing.append("ANTHROPIC_API_KEY, CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token`), or `claude login`")
+    info.missing.append(
+        "ANTHROPIC_API_KEY, CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token`), or `claude login`"
+    )
     return info
 
 
@@ -326,7 +345,9 @@ def classify_model_id(model: str | None) -> str:
         return "retiring"
     if text in CURRENT_MODELS:
         return "current"
-    if text.startswith(("claude-", "anthropic.claude-", "us.anthropic.claude-", "eu.anthropic.claude-")):
+    if text.startswith(
+        ("claude-", "anthropic.claude-", "us.anthropic.claude-", "eu.anthropic.claude-")
+    ):
         return "pinned"
     return "unknown"
 
@@ -335,7 +356,7 @@ def classify_model_id(model: str | None) -> str:
 class RunnerSpec:
     """How to invoke a Python that can import `claude_agent_sdk`."""
 
-    kind: str                      # explicit | venv | system | uv | missing
+    kind: str  # explicit | venv | system | uv | missing
     argv: list[str] = field(default_factory=list)
     source: str | None = None
     sdk_version: str | None = None
@@ -369,7 +390,8 @@ def _has_sdk(argv: list[str], *, timeout: float = 90.0) -> str | None:
 
 
 def candidate_pythons(
-    project_dir: Path | str | None, extra_root: Path | str | None = None,
+    project_dir: Path | str | None,
+    extra_root: Path | str | None = None,
 ) -> list[tuple[str, list[str], str]]:
     """Interpreters worth probing, most specific first."""
     candidates: list[tuple[str, list[str], str]] = []
@@ -418,23 +440,33 @@ def resolve_runner(
     for kind, argv, source in candidate_pythons(project_dir, extra_root):
         if not probe:
             return RunnerSpec(
-                kind=kind, argv=argv, source=source, verified=False,
+                kind=kind,
+                argv=argv,
+                source=source,
+                verified=False,
                 note="not verified: run without --no-probe to confirm claude_agent_sdk imports",
             )
         version = _has_sdk(argv)
         if version:
-            return RunnerSpec(kind=kind, argv=argv, source=source, sdk_version=version, verified=True)
+            return RunnerSpec(
+                kind=kind, argv=argv, source=source, sdk_version=version, verified=True
+            )
 
     uv = shutil.which("uv")
     if allow_uv and uv:
         argv = [uv, "run", "--with", SDK_REQUIREMENT, "python"]
         return RunnerSpec(
-            kind="uv", argv=argv, source=f"{uv} run --with {SDK_REQUIREMENT}", verified=True,
+            kind="uv",
+            argv=argv,
+            source=f"{uv} run --with {SDK_REQUIREMENT}",
+            verified=True,
             note="first run downloads the SDK into a temporary environment",
         )
 
     return RunnerSpec(
-        kind="missing", argv=[], source=None,
+        kind="missing",
+        argv=[],
+        source=None,
         note=(
             "No interpreter with claude_agent_sdk. Create a venv: "
             f'`python3 -m venv .venv && .venv/bin/pip install "{SDK_REQUIREMENT}"`, '

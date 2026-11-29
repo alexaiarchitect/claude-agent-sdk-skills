@@ -58,8 +58,9 @@ def slug_for(tool: str) -> str:
     return text or "fault"
 
 
-def fault_entry(tool: str, *, error: str | None, latency_ms: int, probability: float,
-                fault_id: str) -> dict[str, Any]:
+def fault_entry(
+    tool: str, *, error: str | None, latency_ms: int, probability: float, fault_id: str
+) -> dict[str, Any]:
     """One `faults[]` entry: exactly the keys `faults.load_plan` reads."""
     if error:
         entry: dict[str, Any] = {
@@ -85,28 +86,44 @@ def fault_entry(tool: str, *, error: str | None, latency_ms: int, probability: f
     }
 
 
-def faults_file(tool: str, *, error: str | None, latency_ms: int, probability: float,
-                seed: int, fault_id: str) -> dict[str, Any]:
+def faults_file(
+    tool: str, *, error: str | None, latency_ms: int, probability: float, seed: int, fault_id: str
+) -> dict[str, Any]:
     return {
         "seed": seed,
-        "faults": [fault_entry(tool, error=error, latency_ms=latency_ms,
-                               probability=probability, fault_id=fault_id)],
+        "faults": [
+            fault_entry(
+                tool, error=error, latency_ms=latency_ms, probability=probability, fault_id=fault_id
+            )
+        ],
     }
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("project", help="the agent project whose evals/ to write into")
-    parser.add_argument("--tool", required=True,
-                        help="the tool to break: an exact name or a regex the runner "
-                             "fullmatches, e.g. mcp__library__.*")
+    parser.add_argument(
+        "--tool",
+        required=True,
+        help="the tool to break: an exact name or a regex the runner "
+        "fullmatches, e.g. mcp__library__.*",
+    )
     parser.add_argument("--error", help="the error text the tool's result is replaced with")
     parser.add_argument("--latency-ms", type=int, default=0, help="delay before the call")
-    parser.add_argument("--probability", type=float, default=1.0,
-                        help="share of matching calls hit, in [0, 1] (default 1.0)")
-    parser.add_argument("--seed", type=int, default=DEFAULT_SEED,
-                        help="RNG seed; the runner adds the run index to it")
+    parser.add_argument(
+        "--probability",
+        type=float,
+        default=1.0,
+        help="share of matching calls hit, in [0, 1] (default 1.0)",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=DEFAULT_SEED,
+        help="RNG seed; the runner adds the run index to it",
+    )
     parser.add_argument("--id", dest="fault_id", help="the fault id a hook_event grader names")
     parser.add_argument("--out", help="path to write (default: <evals>/faults/<slug>.json)")
     parser.add_argument("--force", action="store_true", help="replace an existing faults file")
@@ -127,14 +144,20 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_USAGE
 
     if not 0.0 <= args.probability <= 1.0:
-        return refuse("SIM002", f"probability {args.probability} is outside [0, 1]; it is the "
-                                "share of matching calls the fault hits")
+        return refuse(
+            "SIM002",
+            f"probability {args.probability} is outside [0, 1]; it is the "
+            "share of matching calls the fault hits",
+        )
     if args.latency_ms < 0:
         return refuse("SIM002", f"--latency-ms must be non-negative, got {args.latency_ms}")
     if not args.error and not args.latency_ms:
-        return refuse("SIM021", "a fault that neither replaces a result nor delays one injects "
-                                "nothing. Pass --error \"catalog service timed out\", "
-                                "--latency-ms 2500, or both")
+        return refuse(
+            "SIM021",
+            "a fault that neither replaces a result nor delays one injects "
+            'nothing. Pass --error "catalog service timed out", '
+            "--latency-ms 2500, or both",
+        )
 
     slug = slug_for(args.tool)
     fault_id = args.fault_id or (f"{slug}-error" if args.error else f"{slug}-latency")
@@ -143,12 +166,22 @@ def main(argv: list[str] | None = None) -> int:
     evals_dir = Path(layout.evals.dir) if layout.evals else project / "evals"
     out = Path(args.out).expanduser() if args.out else evals_dir / "faults" / f"{slug}.json"
 
-    data = faults_file(args.tool, error=args.error, latency_ms=args.latency_ms,
-                       probability=args.probability, seed=args.seed, fault_id=fault_id)
+    data = faults_file(
+        args.tool,
+        error=args.error,
+        latency_ms=args.latency_ms,
+        probability=args.probability,
+        seed=args.seed,
+        fault_id=fault_id,
+    )
 
     plan = WritePlan()
-    plan.add(out, dumps_json(data), force=args.force,
-             reason=f"{data['faults'][0]['action']} on {args.tool} at p={args.probability}")
+    plan.add(
+        out,
+        dumps_json(data),
+        force=args.force,
+        reason=f"{data['faults'][0]['action']} on {args.tool} at p={args.probability}",
+    )
 
     written: list[str] = []
     if not args.dry_run:
@@ -164,7 +197,7 @@ def main(argv: list[str] | None = None) -> int:
             "type": "hook_event",
             "fault_id": fault_id,
             "note": "a hook_event grader with this fault_id proves the fault fired; without "
-                    "one a fault run only proves the agent survived something unrecorded",
+            "one a fault run only proves the agent survived something unrecorded",
         },
     }
 
@@ -181,8 +214,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\nUse it from a case: `faults: faults/{out.name}`")
         print(f"Assert it fired: a `hook_event` grader with `fault_id: {fault_id}`.")
         if args.probability < 1.0:
-            print(f"p={args.probability}: seeded from {args.seed} + the run index, so a failure "
-                  "reproduces; keep p=1.0 in anything that gates a merge.")
+            print(
+                f"p={args.probability}: seeded from {args.seed} + the run index, so a failure "
+                "reproduces; keep p=1.0 in anything that gates a merge."
+            )
 
     if not args.dry_run and not written:
         return EXIT_FINDINGS

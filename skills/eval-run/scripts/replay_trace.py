@@ -29,11 +29,17 @@ from agent_sdk_skills.sdk_subprocess import run_project_runner  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("project")
     parser.add_argument("trace")
-    parser.add_argument("--case-dir", help="the case whose graders to apply (default: inferred from the trace)")
-    parser.add_argument("--judge", action="store_true", help="also run llm graders (spends judge calls)")
+    parser.add_argument(
+        "--case-dir", help="the case whose graders to apply (default: inferred from the trace)"
+    )
+    parser.add_argument(
+        "--judge", action="store_true", help="also run llm graders (spends judge calls)"
+    )
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
 
@@ -43,7 +49,10 @@ def main(argv: list[str] | None = None) -> int:
         print("error: project must be a directory and trace an existing file", file=sys.stderr)
         return EXIT_USAGE
     if not inspect_runner_copy(project / "evals" / "runner").present:
-        print("error: DEP003 no runner copy; run /agent-sdk:agent-create to install it", file=sys.stderr)
+        print(
+            "error: DEP003 no runner copy; run /agent-sdk:agent-create to install it",
+            file=sys.stderr,
+        )
         return EXIT_USAGE
     runner = resolve_runner(project, probe=True)
     if not runner.available:
@@ -56,8 +65,16 @@ def main(argv: list[str] | None = None) -> int:
     outcome = run_project_runner(project, runner_args, runner=runner, timeout=600)
     payload = outcome.last_json()
     if args.json:
-        print(json.dumps({"runner_exit": outcome.returncode, "result": payload,
-                          "stderr_tail": outcome.tail(5) if outcome.returncode == 2 else ""}, indent=2))
+        print(
+            json.dumps(
+                {
+                    "runner_exit": outcome.returncode,
+                    "result": payload,
+                    "stderr_tail": outcome.tail(5) if outcome.returncode == 2 else "",
+                },
+                indent=2,
+            )
+        )
     else:
         print(f"# replay: {trace.name}\n")
         if payload:

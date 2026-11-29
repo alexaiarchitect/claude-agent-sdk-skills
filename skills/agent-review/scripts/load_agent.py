@@ -40,7 +40,7 @@ from agent_sdk_skills.sdk_subprocess import describe_runner, run_probe  # noqa: 
 #: Executed by the resolved interpreter, never by this one. The literal
 #: `build_options` has to appear in this source: the test fake recognises the
 #: load probe by it and answers without a real SDK.
-PROBE = r'''
+PROBE = r"""
 import importlib, json, os, sys, traceback
 
 project, entry = sys.argv[1], sys.argv[2]
@@ -121,46 +121,43 @@ except BaseException as exc:
     result["traceback"] = traceback.format_exc().splitlines()[-12:]
 
 print(json.dumps(result))
-'''
+"""
 
 HINTS = {
-    "ModuleNotFoundError":
-        "the interpreter that ran this cannot see the module. Either the project is not "
-        "on sys.path (run from the project root), or a dependency is missing from that "
-        "interpreter - install the project's requirements into the same environment as "
-        "claude-agent-sdk.",
-    "ImportError":
-        "a name could not be imported. Several moved when claude_code_sdk became "
-        "claude_agent_sdk; check the migration reference. `MessageParseError` in "
-        "particular is not exported from the package root and must come from "
-        "claude_agent_sdk._errors.",
-    "AttributeError":
-        "the module imports but exposes no builder. Define "
-        "`build_options() -> ClaudeAgentOptions`, or name yours with "
-        "--entry module:function.",
-    "TypeError":
-        "ClaudeAgentOptions rejected a keyword. It is a plain dataclass, so an unknown "
-        "or misspelled field raises immediately - compare the name against the 49 fields "
-        "in references/options-reference.md.",
-    "ValueError":
-        "a value was rejected at construction. The `skills` option validates names "
-        "strictly (no parentheses, commas, wildcards or leading slash) since SDK 0.2.129.",
-    "FileNotFoundError":
-        "the builder read a file that is not there. A system prompt loaded from disk or a "
-        "catalog fixture is usually relative to the working directory.",
-    "CLINotFoundError":
-        "the SDK could not find a `claude` binary. Most installs bundle one; a source "
-        "checkout may not. Install Claude Code, or pass cli_path.",
+    "ModuleNotFoundError": "the interpreter that ran this cannot see the module. Either the project is not "
+    "on sys.path (run from the project root), or a dependency is missing from that "
+    "interpreter - install the project's requirements into the same environment as "
+    "claude-agent-sdk.",
+    "ImportError": "a name could not be imported. Several moved when claude_code_sdk became "
+    "claude_agent_sdk; check the migration reference. `MessageParseError` in "
+    "particular is not exported from the package root and must come from "
+    "claude_agent_sdk._errors.",
+    "AttributeError": "the module imports but exposes no builder. Define "
+    "`build_options() -> ClaudeAgentOptions`, or name yours with "
+    "--entry module:function.",
+    "TypeError": "ClaudeAgentOptions rejected a keyword. It is a plain dataclass, so an unknown "
+    "or misspelled field raises immediately - compare the name against the 49 fields "
+    "in references/options-reference.md.",
+    "ValueError": "a value was rejected at construction. The `skills` option validates names "
+    "strictly (no parentheses, commas, wildcards or leading slash) since SDK 0.2.129.",
+    "FileNotFoundError": "the builder read a file that is not there. A system prompt loaded from disk or a "
+    "catalog fixture is usually relative to the working directory.",
+    "CLINotFoundError": "the SDK could not find a `claude` binary. Most installs bundle one; a source "
+    "checkout may not. Install Claude Code, or pass cli_path.",
 }
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("project", nargs="?", default=".", help="project root")
-    parser.add_argument("--entry", help="module:function to load (default: the convention "
-                                       "agent:build_options, or AGENT_ENTRY)")
+    parser.add_argument(
+        "--entry",
+        help="module:function to load (default: the convention "
+        "agent:build_options, or AGENT_ENTRY)",
+    )
     parser.add_argument("--json", action="store_true", help="print the probe result as JSON")
     parser.add_argument("--timeout", type=float, default=120.0)
     args = parser.parse_args(argv)
@@ -178,8 +175,11 @@ def main(argv: list[str] | None = None) -> int:
         credential = detect_credential(root, ask_cli=False)
         entry = credential.entry_env or os.environ.get("AGENT_ENTRY") or layout.entry_spec
     if not entry:
-        print(f"error: nothing to load under {root}: no build_options(), no AGENT_ENTRY, "
-              "and no --entry", file=sys.stderr)
+        print(
+            f"error: nothing to load under {root}: no build_options(), no AGENT_ENTRY, "
+            "and no --entry",
+            file=sys.stderr,
+        )
         return EXIT_USAGE
 
     runner = resolve_runner(root)
@@ -206,21 +206,33 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Loaded    {payload['entry']}")
         print(f"Runner    {payload['runner']}")
         if payload.get("sdk_version"):
-            print(f"SDK       {payload['sdk_version']}"
-                  + (f" (bundled CLI {payload['cli_version']})" if payload.get("cli_version") else ""))
+            print(
+                f"SDK       {payload['sdk_version']}"
+                + (f" (bundled CLI {payload['cli_version']})" if payload.get("cli_version") else "")
+            )
         print(f"Model     {options.get('model')}")
-        print(f"Tools     tools={options.get('tools')!r} "
-              f"allowed={options.get('allowed_tools')} "
-              f"disallowed={options.get('disallowed_tools')}")
-        print(f"Limits    max_turns={options.get('max_turns')} "
-              f"max_budget_usd={options.get('max_budget_usd')} "
-              f"permission_mode={options.get('permission_mode')}")
-        print(f"Context   setting_sources={options.get('setting_sources')!r} "
-              f"strict_mcp_config={options.get('strict_mcp_config')}")
-        print(f"Harness   mcp={options.get('mcp_servers')} "
-              f"hooks={options.get('hook_events')} agents={options.get('agents')}")
-        print(f"Shape     system_prompt={options.get('system_prompt')} "
-              f"output_format={'set' if options.get('output_format_present') else 'none'}")
+        print(
+            f"Tools     tools={options.get('tools')!r} "
+            f"allowed={options.get('allowed_tools')} "
+            f"disallowed={options.get('disallowed_tools')}"
+        )
+        print(
+            f"Limits    max_turns={options.get('max_turns')} "
+            f"max_budget_usd={options.get('max_budget_usd')} "
+            f"permission_mode={options.get('permission_mode')}"
+        )
+        print(
+            f"Context   setting_sources={options.get('setting_sources')!r} "
+            f"strict_mcp_config={options.get('strict_mcp_config')}"
+        )
+        print(
+            f"Harness   mcp={options.get('mcp_servers')} "
+            f"hooks={options.get('hook_events')} agents={options.get('agents')}"
+        )
+        print(
+            f"Shape     system_prompt={options.get('system_prompt')} "
+            f"output_format={'set' if options.get('output_format_present') else 'none'}"
+        )
         print("No session was started; nothing was spent.")
     else:
         print(f"Did not load: {payload.get('error_type')}: {payload.get('error')}")

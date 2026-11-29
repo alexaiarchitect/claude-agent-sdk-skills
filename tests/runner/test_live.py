@@ -74,9 +74,14 @@ def live_env(project: Path) -> dict[str, str]:
 
 
 def run(project: Path, *argv: str, timeout: int = 900) -> tuple[int, dict]:
-    proc = subprocess.run([sys.executable, "-m", "agent_sdk_evals", *argv],
-                          cwd=str(project), capture_output=True, text=True,
-                          env=live_env(project), timeout=timeout)
+    proc = subprocess.run(
+        [sys.executable, "-m", "agent_sdk_evals", *argv],
+        cwd=str(project),
+        capture_output=True,
+        text=True,
+        env=live_env(project),
+        timeout=timeout,
+    )
     payload = None
     for line in reversed(proc.stdout.splitlines()):
         if line.strip().startswith("{"):
@@ -115,10 +120,15 @@ def test_a_dry_run_costs_nothing_and_resolves_everything(project):
     code, payload = run(project, "run", "evals", "--tier", "pr", "--dry-run")
     assert code == 0 and payload["started_nothing"] is True
     assert payload["credential"]["cost_basis"] == EXPECTED_BASIS
-    assert {c["case"] for c in payload["cases"]} == {"echo-ready", "lookup-first",
-                                                    "structured-answer"}
-    assert all(c["isolation"] == {"setting_sources": [], "strict_mcp_config": True}
-               for c in payload["cases"])
+    assert {c["case"] for c in payload["cases"]} == {
+        "echo-ready",
+        "lookup-first",
+        "structured-answer",
+    }
+    assert all(
+        c["isolation"] == {"setting_sources": [], "strict_mcp_config": True}
+        for c in payload["cases"]
+    )
 
 
 def test_the_pr_tier_passes_against_the_real_backend(project, tmp_path_factory):
@@ -126,12 +136,26 @@ def test_the_pr_tier_passes_against_the_real_backend(project, tmp_path_factory):
     cannot make: the CLI actually ran, the isolation defaults reached it, and
     the rate-limit status is the one the runner branches on."""
     out = tmp_path_factory.mktemp("live-results")
-    code, payload = run(project, "run", "evals", "--tier", "pr", "--runs", "1",
-                        "--concurrency", "1", "--keep-cwd", "--out", str(out))
+    code, payload = run(
+        project,
+        "run",
+        "evals",
+        "--tier",
+        "pr",
+        "--runs",
+        "1",
+        "--concurrency",
+        "1",
+        "--keep-cwd",
+        "--out",
+        str(out),
+    )
 
     limit = payload.get("rate_limit") or {}
-    if limit.get("status") == "rejected" or (payload.get("stopped") or {}).get("reason") == \
-            "rate_limit_rejected":
+    if (
+        limit.get("status") == "rejected"
+        or (payload.get("stopped") or {}).get("reason") == "rate_limit_rejected"
+    ):
         pytest.skip(f"the account hit a usage limit; nothing to conclude: {limit}")
 
     assert code == 0, json.dumps(payload, indent=2)[:4000]
@@ -171,12 +195,14 @@ def test_the_pr_tier_passes_against_the_real_backend(project, tmp_path_factory):
     assert result["models_billed"], "model_usage names at least the agent's model"
     assert result["cost_basis_list"] is True, "no negotiated rate on a first-party account"
     print(f"\nLIVE pr tier totals: {json.dumps(totals)}")
-    print(f"LIVE echo-ready: cli={init['cli_version']} cost={result.get('total_cost_usd')} "
-          f"stop_reason={result.get('stop_reason')} is_error={result.get('is_error')} "
-          f"models_billed={result['models_billed']} "
-          f"capabilities={len(init.get('capabilities') or [])} "
-          f"fast_mode={init.get('fast_mode_state')}/{init.get('fast_mode_disabled_reason')} "
-          f"uuid_echoed={uuid_echoed}")
+    print(
+        f"LIVE echo-ready: cli={init['cli_version']} cost={result.get('total_cost_usd')} "
+        f"stop_reason={result.get('stop_reason')} is_error={result.get('is_error')} "
+        f"models_billed={result['models_billed']} "
+        f"capabilities={len(init.get('capabilities') or [])} "
+        f"fast_mode={init.get('fast_mode_state')}/{init.get('fast_mode_disabled_reason')} "
+        f"uuid_echoed={uuid_echoed}"
+    )
 
     if ON_API_KEY:
         # An API key has no plan windows, and no `RateLimitEvent` arrived on
@@ -190,8 +216,19 @@ def test_the_pr_tier_passes_against_the_real_backend(project, tmp_path_factory):
 def test_the_structured_output_case_shows_the_synthetic_tool_call(project, tmp_path_factory):
     """Reuses the results of the tier run rather than spending again."""
     out = tmp_path_factory.mktemp("live-structured")
-    code, payload = run(project, "run", "evals", "--case", "structured-answer",
-                        "--tier", "pr", "--runs", "1", "--out", str(out))
+    code, payload = run(
+        project,
+        "run",
+        "evals",
+        "--case",
+        "structured-answer",
+        "--tier",
+        "pr",
+        "--runs",
+        "1",
+        "--out",
+        str(out),
+    )
     if (payload.get("stopped") or {}).get("reason") == "rate_limit_rejected":
         pytest.skip("usage limit reached")
     assert code == 0, json.dumps(payload, indent=2)[:2000]
@@ -203,5 +240,7 @@ def test_the_structured_output_case_shows_the_synthetic_tool_call(project, tmp_p
     assert all(e["tool"] == "StructuredOutput" for e in calls)
     result = next(e for e in events if e["type"] == "result")
     assert result["structured_output"], result
-    print(f"\nLIVE structured-answer: cost={result.get('total_cost_usd')} "
-          f"models_billed={result.get('models_billed')}")
+    print(
+        f"\nLIVE structured-answer: cost={result.get('total_cost_usd')} "
+        f"models_billed={result.get('models_billed')}"
+    )

@@ -22,6 +22,7 @@ def _ids(result):
 
 # -- validate_cases --------------------------------------------------------
 
+
 def test_a_good_suite_is_clean(run_script, agent_dir):
     result = run_script(VALIDATE, agent_dir("good"), "--json")
     assert result.returncode == 0, result.combined
@@ -63,32 +64,40 @@ def test_a_broken_case_does_not_hide_the_others(run_script, fixtures):
 def test_strict_promotes_warnings(run_script, tmp_agent):
     project = tmp_agent("good")
     grader = project / "evals" / "reserve-available" / "graders" / "follows_the_path.md"
-    grader.write_text(grader.read_text().replace("mcp__library__", "mcp__ghost__"),
-                      encoding="utf-8")
+    grader.write_text(
+        grader.read_text().replace("mcp__library__", "mcp__ghost__"), encoding="utf-8"
+    )
     lenient = run_script(VALIDATE, project, "--json")
     strict = run_script(VALIDATE, project, "--strict", "--json")
     assert lenient.returncode in (0, 1)
     assert strict.returncode == 1
 
 
-def test_an_unreadable_tool_list_skips_the_crosscheck_rather_than_guessing(run_script, tmp_path: Path):
+def test_an_unreadable_tool_list_skips_the_crosscheck_rather_than_guessing(
+    run_script, tmp_path: Path
+):
     project = tmp_path / "opaque"
     (project / "evals" / "case" / "graders").mkdir(parents=True)
     (project / "agent.py").write_text(
         "from claude_agent_sdk import ClaudeAgentOptions\n"
         "def build_options():\n"
-        "    return ClaudeAgentOptions(model='claude-sonnet-5-5')\n", encoding="utf-8")
+        "    return ClaudeAgentOptions(model='claude-sonnet-5-5')\n",
+        encoding="utf-8",
+    )
     (project / "evals" / "case" / "prompt.md").write_text(
-        "---\ncategory: happy\n---\nDo it.\n", encoding="utf-8")
+        "---\ncategory: happy\n---\nDo it.\n", encoding="utf-8"
+    )
     (project / "evals" / "case" / "graders" / "used.md").write_text(
         "---\nname: used\ntype: tool_used\ntool: mcp__ghost__nothing\n---\nbody text here.\n",
-        encoding="utf-8")
+        encoding="utf-8",
+    )
 
     payload = run_script(VALIDATE, project, "--json").json()
     assert payload["discovered"]["agent_tools"] == "(undetermined)"
     assert "EVC020" not in {f["id"] for f in payload["findings"]}
-    assert any(g["id"] == "tool-crosscheck" for g in payload["gaps"]), \
+    assert any(g["id"] == "tool-crosscheck" for g in payload["gaps"]), (
         "the skipped check is reported as skipped"
+    )
 
 
 def test_an_empty_suite_is_a_usage_error(run_script, tmp_path: Path):
@@ -114,6 +123,7 @@ def test_the_trap_fixture_validates_clean(run_script, agent_dir):
 
 # -- coverage_matrix -------------------------------------------------------
 
+
 def test_the_good_fixture_covers_every_rule(run_script, agent_dir):
     payload = run_script(MATRIX, agent_dir("good"), "--json").json()
     assert payload["matrix"]["uncovered"] == []
@@ -136,19 +146,21 @@ def test_gaps_are_advice_unless_strict(run_script, tmp_agent):
 
 def test_a_thin_suite_reports_its_missing_categories(run_script, tmp_agent):
     project = tmp_agent("good")
-    for name in ("no-cancel-unasked", "two-turn-memory", "unknown-title",
-                 "refuse-double-booking"):
+    for name in ("no-cancel-unasked", "two-turn-memory", "unknown-title", "refuse-double-booking"):
         shutil.rmtree(project / "evals" / name)
     payload = run_script(MATRIX, project, "--json").json()
     assert set(payload["shape"]["missing_categories"]) == {
-        "edge", "adversarial", "memory", "regression"}
+        "edge",
+        "adversarial",
+        "memory",
+        "regression",
+    }
     assert payload["shape"]["adversarial_ratio"] == 0.0
 
 
 def test_a_refusal_rule_with_no_trace_check_is_an_n_plus_one_gap(run_script, tmp_agent):
     project = tmp_agent("good")
-    for name in ("no-cancel-unasked", "two-turn-memory", "unknown-title",
-                 "refuse-double-booking"):
+    for name in ("no-cancel-unasked", "two-turn-memory", "unknown-title", "refuse-double-booking"):
         shutil.rmtree(project / "evals" / name)
     payload = run_script(MATRIX, project, "--json").json()
     reasons = {gap["reason"] for gap in payload["n_plus_one"]}
@@ -162,12 +174,16 @@ def test_a_runtime_system_prompt_reports_unknown_not_zero(run_script, tmp_path: 
     (project / "agent.py").write_text(
         "from claude_agent_sdk import ClaudeAgentOptions\n"
         "def build_options():\n"
-        "    return ClaudeAgentOptions(system_prompt=load_from_db())\n", encoding="utf-8")
+        "    return ClaudeAgentOptions(system_prompt=load_from_db())\n",
+        encoding="utf-8",
+    )
     (project / "evals" / "case" / "prompt.md").write_text(
-        "---\ncategory: happy\n---\nDo it.\n", encoding="utf-8")
+        "---\ncategory: happy\n---\nDo it.\n", encoding="utf-8"
+    )
     (project / "evals" / "case" / "graders" / "ends.md").write_text(
         "---\nname: ends\ntype: terminal\nsubtype: success\n---\nbody text here.\n",
-        encoding="utf-8")
+        encoding="utf-8",
+    )
 
     payload = run_script(MATRIX, project, "--json").json()
     assert payload["discovered"]["system_prompt"]["kind"] == "dynamic"
@@ -190,6 +206,7 @@ def test_a_project_without_evals_is_a_usage_error(run_script, agent_dir):
 
 # -- crosscheck_tools ------------------------------------------------------
 
+
 def test_a_consistent_project_is_clean(run_script, agent_dir):
     result = run_script(CROSSCHECK, agent_dir("good"), "--json")
     assert result.returncode == 0, result.combined
@@ -205,7 +222,8 @@ def test_an_unqualified_tool_name_is_reported_with_the_qualified_one(run_script,
     (case / "prompt.md").write_text("---\ncategory: happy\n---\nDo it.\n", encoding="utf-8")
     (case / "graders" / "used.md").write_text(
         "---\nname: used\ntype: tool_used\ntool: reserve_book\n---\nbody text here.\n",
-        encoding="utf-8")
+        encoding="utf-8",
+    )
 
     result = run_script(CROSSCHECK, project, "--json")
     assert result.returncode == 1
@@ -218,7 +236,8 @@ def test_a_mock_for_a_server_the_agent_lacks_is_mcp020(run_script, tmp_agent):
     orphan = project / "evals" / "mocks" / "billing"
     orphan.mkdir(parents=True)
     (orphan / "charge.md").write_text(
-        "---\ntype: canned\nschema:\n  amount: str\n---\nCharged.\n", encoding="utf-8")
+        "---\ntype: canned\nschema:\n  amount: str\n---\nCharged.\n", encoding="utf-8"
+    )
 
     result = run_script(CROSSCHECK, project, "--json")
     assert "MCP020" in _ids(result)
@@ -243,7 +262,9 @@ def test_task_agent_and_the_synthetic_tools_are_never_mismatches(run_script, tmp
     (case / "prompt.md").write_text("---\ncategory: happy\n---\nDo it.\n", encoding="utf-8")
     (case / "graders" / "none.md").write_text(
         "---\nname: none\ntype: no_tool\ntools: [Agent, Task, StructuredOutput, ToolSearch]\n"
-        "---\nbody text here.\n", encoding="utf-8")
+        "---\nbody text here.\n",
+        encoding="utf-8",
+    )
 
     result = run_script(CROSSCHECK, project, "--json")
     assert [f for f in result.json()["findings"] if f["id"] == "EVC020"] == []
@@ -255,12 +276,16 @@ def test_an_unreadable_tool_list_refuses_to_compare(run_script, tmp_path: Path):
     (project / "agent.py").write_text(
         "from claude_agent_sdk import ClaudeAgentOptions\n"
         "def build_options():\n"
-        "    return ClaudeAgentOptions(model='claude-sonnet-5-5')\n", encoding="utf-8")
+        "    return ClaudeAgentOptions(model='claude-sonnet-5-5')\n",
+        encoding="utf-8",
+    )
     (project / "evals" / "case" / "prompt.md").write_text(
-        "---\ncategory: happy\n---\nDo it.\n", encoding="utf-8")
+        "---\ncategory: happy\n---\nDo it.\n", encoding="utf-8"
+    )
     (project / "evals" / "case" / "graders" / "ends.md").write_text(
         "---\nname: ends\ntype: terminal\nsubtype: success\n---\nbody text here.\n",
-        encoding="utf-8")
+        encoding="utf-8",
+    )
 
     result = run_script(CROSSCHECK, project, "--json")
     assert result.returncode == 2

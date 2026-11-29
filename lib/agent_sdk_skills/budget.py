@@ -60,27 +60,36 @@ pass rate shows that.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Iterable, Sequence
+from typing import Any
 
 from .graders import BUDGET_CEILINGS, BUDGET_USAGE_KEYS
 from .report import Finding
 from .trace import TraceEvent, result_outcome
 
-_SRC_RESULT = "claude_agent_sdk types.py:1766 ResultMessage (0.2.187) + measured VERIFIED-FACTS §2.2"
-_SRC_TURNS = ("measured: VERIFIED-FACTS §8.1 — max_turns=1 produced num_turns=2; "
-              "code.claude.com/docs/en/agent-sdk/agent-loop (read 2026-10-29, Claude Code 2.1.312)")
+_SRC_RESULT = (
+    "claude_agent_sdk types.py:1766 ResultMessage (0.2.187) + measured VERIFIED-FACTS §2.2"
+)
+_SRC_TURNS = (
+    "measured: VERIFIED-FACTS §8.1 — max_turns=1 produced num_turns=2; "
+    "code.claude.com/docs/en/agent-sdk/agent-loop (read 2026-10-29, Claude Code 2.1.312)"
+)
 #: The documented "+1" rule for sizing `max_turns` (agent-loop page, read
 #: 2026-10-29; measured the same day on CLI 2.1.310: one tool call under
 #: `max_turns=1` ended `error_max_turns`, `stop_reason "tool_use"`, `num_turns 2`,
 #: `result None`; under `max_turns=2` it succeeded with the answer).
-MAX_TURNS_PLUS_ONE = ("count each turn with tool calls plus one for the final text-only "
-                      "response; without that extra turn the run ends `error_max_turns` with "
-                      "no final response (docs agent-loop, read 2026-10-29)")
+MAX_TURNS_PLUS_ONE = (
+    "count each turn with tool calls plus one for the final text-only "
+    "response; without that extra turn the run ends `error_max_turns` with "
+    "no final response (docs agent-loop, read 2026-10-29)"
+)
 _SRC_COST = "measured: VERIFIED-FACTS §8.2 — total_cost_usd is a session running total"
 _SRC_RATE = "measured: VERIFIED-FACTS §9 — RateLimitEvent on every run at allowed_warning"
-_SRC_STOP = ("code.claude.com/docs/en/agent-sdk/python (ResultMessage.is_error, read at Claude "
-             "Code 2.1.310): on subtype=\"success\" check stop_reason first")
+_SRC_STOP = (
+    "code.claude.com/docs/en/agent-sdk/python (ResultMessage.is_error, read at Claude "
+    'Code 2.1.310): on subtype="success" check stop_reason first'
+)
 
 #: Statuses a rate-limit event may carry, and what each one means for a run.
 RATE_LIMIT_VERDICTS = {
@@ -103,9 +112,19 @@ STATUS_INFORMATIONAL = "INFORMATIONAL"
 
 #: Text in an error result that names a usage limit rather than a rate limit.
 _USAGE_LIMIT_MARKERS = (
-    "usage limit", "usage_limit", "weekly limit", "5-hour limit", "five-hour limit",
-    "session limit", "quota", "plan limit", "rate limit", "rate_limit",
-    "resets at", "upgrade to", "too many requests",
+    "usage limit",
+    "usage_limit",
+    "weekly limit",
+    "5-hour limit",
+    "five-hour limit",
+    "session limit",
+    "quota",
+    "plan limit",
+    "rate limit",
+    "rate_limit",
+    "resets at",
+    "upgrade to",
+    "too many requests",
 )
 
 
@@ -133,8 +152,12 @@ class CeilingCheck:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "name": self.name, "limit": self.limit, "observed": self.observed,
-            "field": self.field, "ok": self.ok, "status": self.status,
+            "name": self.name,
+            "limit": self.limit,
+            "observed": self.observed,
+            "field": self.field,
+            "ok": self.ok,
+            "status": self.status,
             "headroom": self.headroom,
         }
 
@@ -161,8 +184,11 @@ class BudgetResult:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "status": self.status, "score": round(self.score, 4), "reason": self.reason,
-            "cost_basis": self.cost_basis, "informational": self.informational,
+            "status": self.status,
+            "score": round(self.score, 4),
+            "reason": self.reason,
+            "cost_basis": self.cost_basis,
+            "informational": self.informational,
             "checks": [c.to_dict() for c in self.checks],
         }
 
@@ -191,14 +217,18 @@ def check_budget(
 
     if not declared:
         return BudgetResult(
-            status=STATUS_NOT_EVALUATED, score=0.0, informational=informational,
+            status=STATUS_NOT_EVALUATED,
+            score=0.0,
+            informational=informational,
             reason="the grader declares no ceiling, so there is nothing to compare",
         )
     if data is None:
         return BudgetResult(
-            status=STATUS_NOT_EVALUATED, score=0.0, informational=informational,
+            status=STATUS_NOT_EVALUATED,
+            score=0.0,
+            informational=informational,
             reason="no result event: imported session evidence carries no cost, num_turns "
-                   "or duration, so a budget ceiling cannot be evaluated",
+            "or duration, so a budget ceiling cannot be evaluated",
         )
 
     usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
@@ -212,10 +242,15 @@ def check_budget(
         else:
             field_name = f"usage.{BUDGET_USAGE_KEYS[name]}"
             observed = _number(usage.get(BUDGET_USAGE_KEYS[name]))
-        checks.append(CeilingCheck(
-            name=name, limit=float(limit), observed=observed, field=field_name,
-            ok=observed is not None and observed <= float(limit),
-        ))
+        checks.append(
+            CeilingCheck(
+                name=name,
+                limit=float(limit),
+                observed=observed,
+                field=field_name,
+                ok=observed is not None and observed <= float(limit),
+            )
+        )
 
     evaluated = [c for c in checks if c.observed is not None]
     unmeasured = [c for c in checks if c.observed is None]
@@ -223,10 +258,13 @@ def check_budget(
 
     if not evaluated:
         return BudgetResult(
-            status=STATUS_NOT_EVALUATED, score=0.0, checks=checks, informational=informational,
+            status=STATUS_NOT_EVALUATED,
+            score=0.0,
+            checks=checks,
+            informational=informational,
             cost_basis=data.get("cost_basis"),
             reason="none of the declared ceilings has a value in this result: "
-                   + ", ".join(c.field for c in unmeasured),
+            + ", ".join(c.field for c in unmeasured),
         )
 
     score = (len(evaluated) - len(failures)) / len(evaluated)
@@ -236,14 +274,21 @@ def check_budget(
     elif failures:
         status = STATUS_FAILED
         reason = "over budget: " + ", ".join(
-            f"{c.name} {_fmt(c.observed)} > {_fmt(c.limit)}" for c in failures)
+            f"{c.name} {_fmt(c.observed)} > {_fmt(c.limit)}" for c in failures
+        )
     else:
         status = STATUS_PASSED
         reason = "within budget: " + _describe(checks)
     if unmeasured and status != STATUS_NOT_EVALUATED:
         reason += " (not measured: " + ", ".join(c.field for c in unmeasured) + ")"
-    return BudgetResult(status=status, score=score, checks=checks, reason=reason,
-                        cost_basis=data.get("cost_basis"), informational=informational)
+    return BudgetResult(
+        status=status,
+        score=score,
+        checks=checks,
+        reason=reason,
+        cost_basis=data.get("cost_basis"),
+        informational=informational,
+    )
 
 
 def _as_dict(event: TraceEvent | dict[str, Any] | None) -> dict[str, Any] | None:
@@ -311,9 +356,15 @@ def total_tokens(result_event: TraceEvent | dict[str, Any] | None) -> float:
     the isolation defaults exist to prevent.
     """
     usage = usage_of(result_event)
-    return sum(usage[k] for k in (
-        "input_tokens", "output_tokens", "cache_read_input_tokens",
-        "cache_creation_input_tokens"))
+    return sum(
+        usage[k]
+        for k in (
+            "input_tokens",
+            "output_tokens",
+            "cache_read_input_tokens",
+            "cache_creation_input_tokens",
+        )
+    )
 
 
 def model_usage_of(result_event: TraceEvent | dict[str, Any] | None) -> dict[str, dict[str, Any]]:
@@ -327,9 +378,7 @@ def model_usage_of(result_event: TraceEvent | dict[str, Any] | None) -> dict[str
     usage = data.get("model_usage")
     if not isinstance(usage, dict):
         return {}
-    return {
-        str(name): dict(entry) for name, entry in usage.items() if isinstance(entry, dict)
-    }
+    return {str(name): dict(entry) for name, entry in usage.items() if isinstance(entry, dict)}
 
 
 def models_billed(result_event: TraceEvent | dict[str, Any] | None) -> list[str]:
@@ -374,8 +423,7 @@ def model_thinking_tokens(result_event: TraceEvent | dict[str, Any] | None) -> f
     `.get()`; `usage.thinking_tokens` is the per-session figure beside it.
     """
     return sum(
-        _number(entry.get("thinkingTokens")) or 0
-        for entry in model_usage_of(result_event).values()
+        _number(entry.get("thinkingTokens")) or 0 for entry in model_usage_of(result_event).values()
     )
 
 
@@ -385,7 +433,14 @@ def model_thinking_tokens(result_event: TraceEvent | dict[str, Any] | None) -> f
 
 #: Columns of the efficiency table, all lower-is-better.
 EFFICIENCY_COLUMNS = (
-    "case", "runs", "turns", "tool_calls", "tokens", "cache_read", "duration_ms", "cost_usd",
+    "case",
+    "runs",
+    "turns",
+    "tool_calls",
+    "tokens",
+    "cache_read",
+    "duration_ms",
+    "cost_usd",
 )
 
 #: Row keys the table does not print but a reader of the rows needs: which
@@ -428,7 +483,8 @@ def efficiency_rows(results: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
         row["duration_ms"] = _mean(_number(r["result"].get("duration_ms")) for r in measured)
         row["tokens"] = _mean(total_tokens(r["result"]) for r in measured)
         row["cache_read"] = _mean(
-            usage_of(r["result"])["cache_read_input_tokens"] for r in measured)
+            usage_of(r["result"])["cache_read_input_tokens"] for r in measured
+        )
         row["output_tokens"] = _mean(usage_of(r["result"])["output_tokens"] for r in measured)
         # Cost is a session running total, so the case total is the last value of
         # each run, and the row averages those — never a sum across turns.
@@ -443,7 +499,9 @@ def efficiency_rows(results: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
                     billed.append(name)
         row["models_billed"] = sorted(billed)
         bases = [cost_basis_is_list(r["result"]) for r in measured]
-        row["cost_basis_list"] = all(b for b in bases) if any(b is not None for b in bases) else None
+        row["cost_basis_list"] = (
+            all(b for b in bases) if any(b is not None for b in bases) else None
+        )
         rows.append(row)
     return rows
 
@@ -460,17 +518,25 @@ def efficiency_table(rows: Sequence[dict[str, Any]]) -> str:
     header = "| case | runs | turns | tool calls | tokens | cache read | ms | est. USD |"
     lines = [header, "|---|---|---|---|---|---|---|---|"]
     for row in rows:
-        lines.append("| {} | {} | {} | {} | {} | {} | {} | {} |".format(
-            row.get("case") or "?", row.get("runs") or 0,
-            _cell(row.get("turns")), _cell(row.get("tool_calls")),
-            _cell(row.get("tokens")), _cell(row.get("cache_read")),
-            _cell(row.get("duration_ms")), _cell(row.get("cost_usd"), places=4),
-        ))
+        lines.append(
+            "| {} | {} | {} | {} | {} | {} | {} | {} |".format(
+                row.get("case") or "?",
+                row.get("runs") or 0,
+                _cell(row.get("turns")),
+                _cell(row.get("tool_calls")),
+                _cell(row.get("tokens")),
+                _cell(row.get("cache_read")),
+                _cell(row.get("duration_ms")),
+                _cell(row.get("cost_usd"), places=4),
+            )
+        )
     bases = {row.get("cost_basis") for row in rows if row.get("cost_basis")}
     note = "_Lower is better. Averages over each case's measured runs._"
     if bases == {"subscription"}:
-        note += (" _USD is a client-side estimate; on a subscription nothing is billed and "
-                 "the real ceiling is the plan's usage windows._")
+        note += (
+            " _USD is a client-side estimate; on a subscription nothing is billed and "
+            "the real ceiling is the plan's usage windows._"
+        )
     lines.append("")
     lines.append(note)
     return "\n".join(lines)
@@ -487,6 +553,7 @@ def _cell(value: Any, *, places: int = 0) -> str:
 # ---------------------------------------------------------------------------
 # rate limits and usage limits
 # ---------------------------------------------------------------------------
+
 
 def rate_limit_verdict(status: str | None) -> str:
     """`keep` | `warn` | `stop` for one rate-limit status.
@@ -529,7 +596,9 @@ def rate_limit_summary(events: Iterable[TraceEvent]) -> dict[str, Any] | None:
     }
 
 
-def usage_limit_from_result(result_event: TraceEvent | dict[str, Any] | None) -> dict[str, Any] | None:
+def usage_limit_from_result(
+    result_event: TraceEvent | dict[str, Any] | None,
+) -> dict[str, Any] | None:
     """Recognize a usage-limit hit in an error result.
 
     There is **no SDK message type for this** (CONTRACTS §11, gap 2): the plan
@@ -567,23 +636,30 @@ def usage_limit_from_result(result_event: TraceEvent | dict[str, Any] | None) ->
 
     if status_code == 429:
         return {
-            "kind": "usage_limit", "confidence": "certain",
-            "api_error_status": 429, "matched": markers or ["api_error_status=429"],
-            "status": "rejected", "verdict": "stop",
+            "kind": "usage_limit",
+            "confidence": "certain",
+            "api_error_status": 429,
+            "matched": markers or ["api_error_status=429"],
+            "status": "rejected",
+            "verdict": "stop",
             "reason": "the API refused the request with 429; the run proves nothing about "
-                      "the agent, so it is NOT_EVALUATED and the suite stops (exit 3)",
+            "the agent, so it is NOT_EVALUATED and the suite stops (exit 3)",
             "resets_at": data.get("resets_at"),
             "source": _SRC_RATE,
         }
     if is_error and markers:
         return {
-            "kind": "usage_limit", "confidence": "likely",
-            "api_error_status": status_code, "matched": markers,
-            "status": "rejected", "verdict": "stop",
-            "reason": "an error result whose text names a limit (" + ", ".join(markers[:3])
-                      + "). There is no SDK message type for a usage-limit hit, so this is "
-                        "inferred: record NOT_EVALUATED rather than FAILED, and say it was "
-                        "inferred",
+            "kind": "usage_limit",
+            "confidence": "likely",
+            "api_error_status": status_code,
+            "matched": markers,
+            "status": "rejected",
+            "verdict": "stop",
+            "reason": "an error result whose text names a limit ("
+            + ", ".join(markers[:3])
+            + "). There is no SDK message type for a usage-limit hit, so this is "
+            "inferred: record NOT_EVALUATED rather than FAILED, and say it was "
+            "inferred",
             "resets_at": data.get("resets_at"),
             "source": _SRC_RATE,
         }
@@ -593,6 +669,7 @@ def usage_limit_from_result(result_event: TraceEvent | dict[str, Any] | None) ->
 # ---------------------------------------------------------------------------
 # findings
 # ---------------------------------------------------------------------------
+
 
 def budget_findings(
     result_event: TraceEvent | dict[str, Any] | None,
@@ -606,62 +683,84 @@ def budget_findings(
         return out
     limit = usage_limit_from_result(data)
     if limit is not None:
-        out.append(Finding(
-            id="RES011", severity="warn", area="results",
-            message=f"a usage or rate limit stopped this run ({limit['confidence']}: "
-                    + ", ".join(limit["matched"][:2]) + ")",
-            path=path, fix=limit["reason"], source=limit["source"],
-        ))
+        out.append(
+            Finding(
+                id="RES011",
+                severity="warn",
+                area="results",
+                message=f"a usage or rate limit stopped this run ({limit['confidence']}: "
+                + ", ".join(limit["matched"][:2])
+                + ")",
+                path=path,
+                fix=limit["reason"],
+                source=limit["source"],
+            )
+        )
     outcome = result_outcome(data)
     if outcome == "refusal":
-        out.append(Finding(
-            id="RES012", severity="warn", area="results",
-            message="the model refused this run (stop_reason=refusal; is_error is set on "
-                    f"subtype={data.get('subtype')!r}, but it is not an API error)",
-            path=path,
-            fix="read the refusal text before blaming the agent or the API: either the case "
+        out.append(
+            Finding(
+                id="RES012",
+                severity="warn",
+                area="results",
+                message="the model refused this run (stop_reason=refusal; is_error is set on "
+                f"subtype={data.get('subtype')!r}, but it is not an API error)",
+                path=path,
+                fix="read the refusal text before blaming the agent or the API: either the case "
                 "asks for something the model declines, or the prompt makes an ordinary "
                 "request read that way. Not a usage limit and not a retryable error.",
-            source=_SRC_STOP,
-        ))
+                source=_SRC_STOP,
+            )
+        )
     elif outcome == "tool_deferred":
-        out.append(Finding(
-            id="RES013", severity="warn", area="results",
-            message="a deferred tool was unavailable when the session resumed "
-                    "(stop_reason=tool_deferred_unavailable; is_error on a success subtype)",
-            path=path,
-            fix="the deferred call (in `deferred_tool_use`) is still pending, and a prompt sent "
+        out.append(
+            Finding(
+                id="RES013",
+                severity="warn",
+                area="results",
+                message="a deferred tool was unavailable when the session resumed "
+                "(stop_reason=tool_deferred_unavailable; is_error on a success subtype)",
+                path=path,
+                fix="the deferred call (in `deferred_tool_use`) is still pending, and a prompt sent "
                 "with the resume did not reach Claude: make the tool available and resume again, "
                 "or drop the deferred call (hooks docs) and send the prompt again. To skip the "
                 "deferred call on resume, set CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME=1 in the "
                 "launch environment (Claude Code 2.1.328; ignored in a settings `env`). This is a "
                 "harness problem, not an agent failure.",
-            source=_SRC_STOP,
-        ))
+                source=_SRC_STOP,
+            )
+        )
     subtype = str(data.get("subtype") or "")
     if subtype == "error_max_budget_usd":
-        out.append(Finding(
-            id="RES020", severity="warn", area="results",
-            message=f"the cost ceiling stopped this run at "
-                    f"${_number(data.get('total_cost_usd')) or 0:.4f}",
-            path=path,
-            fix="partial results are inconclusive, not failing (exit 3). Either the agent is "
+        out.append(
+            Finding(
+                id="RES020",
+                severity="warn",
+                area="results",
+                message=f"the cost ceiling stopped this run at "
+                f"${_number(data.get('total_cost_usd')) or 0:.4f}",
+                path=path,
+                fix="partial results are inconclusive, not failing (exit 3). Either the agent is "
                 "doing too much work or the ceiling is too low for this case — check for a "
                 "loop signature before raising it.",
-            source=_SRC_RESULT,
-        ))
+                source=_SRC_RESULT,
+            )
+        )
     if subtype == "error_max_turns" or str(data.get("terminal_reason") or "") == "max_turns":
-        out.append(Finding(
-            id="RES010", severity="warn", area="results",
-            message=f"the turn limit stopped this run at num_turns="
-                    f"{data.get('num_turns')}",
-            path=path,
-            fix="read it as inconclusive: a cut-off run's answer proves nothing. When sizing "
+        out.append(
+            Finding(
+                id="RES010",
+                severity="warn",
+                area="results",
+                message=f"the turn limit stopped this run at num_turns={data.get('num_turns')}",
+                path=path,
+                fix="read it as inconclusive: a cut-off run's answer proves nothing. When sizing "
                 "the option, " + MAX_TURNS_PLUS_ONE + ". Note that "
                 "num_turns can exceed the option's value without the limit tripping, so "
                 "assert the limit with a `terminal` grader, not a `budget` one.",
-            source=_SRC_TURNS,
-        ))
+                source=_SRC_TURNS,
+            )
+        )
     return out
 
 
@@ -670,8 +769,10 @@ def cost_label(cost: float | None, cost_basis: str | None) -> str:
     if cost is None:
         return "cost unknown"
     if cost_basis == "subscription":
-        return (f"est. ${cost:.4f} API-equivalent (subscription: not billed; the real "
-                "ceiling is your plan's usage windows)")
+        return (
+            f"est. ${cost:.4f} API-equivalent (subscription: not billed; the real "
+            "ceiling is your plan's usage windows)"
+        )
     if cost_basis == "api_key":
         return f"est. ${cost:.4f} (API key: billed)"
     if cost_basis == "provider":
@@ -695,7 +796,9 @@ def total_cost(results: Iterable[dict[str, Any]]) -> dict[str, Any]:
             if not isinstance(run, dict):
                 continue
             result = run.get("result")
-            value = _number((result or {}).get("total_cost_usd")) if isinstance(result, dict) else None
+            value = (
+                _number((result or {}).get("total_cost_usd")) if isinstance(result, dict) else None
+            )
             if value is None:
                 missing += 1
             else:
@@ -706,6 +809,7 @@ def total_cost(results: Iterable[dict[str, Any]]) -> dict[str, Any]:
         "runs_counted": counted,
         "runs_without_cost": missing,
         "cost_basis": sorted(bases)[0] if len(bases) == 1 else ("mixed" if bases else None),
-        "label": cost_label(round(total, 6) if counted else None,
-                            sorted(bases)[0] if len(bases) == 1 else None),
+        "label": cost_label(
+            round(total, 6) if counted else None, sorted(bases)[0] if len(bases) == 1 else None
+        ),
     }

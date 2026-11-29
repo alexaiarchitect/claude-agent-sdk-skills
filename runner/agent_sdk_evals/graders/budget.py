@@ -84,6 +84,10 @@ def grade_budget(grader: Any, evidence: Evidence) -> GraderResult:
             breaches.append(rendered)
     if not checks:
         return not_evaluated(grader, "no ceiling on this grader could be read from the result")
-    return verdict(grader, not breaches,
-                   ("over budget: " + "; ".join(breaches)) if breaches
-                   else "within budget: " + "; ".join(checks))
+    return verdict(
+        grader,
+        not breaches,
+        ("over budget: " + "; ".join(breaches))
+        if breaches
+        else "within budget: " + "; ".join(checks),
+    )

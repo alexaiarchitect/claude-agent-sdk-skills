@@ -1,18 +1,25 @@
 """Credential precedence, model policy and the interpreter chain."""
 
-from pathlib import Path
-
 from agent_sdk_skills import CLI_BUNDLED_WITH_TARGET, DEFAULT_MODEL, SDK_TARGET
 from agent_sdk_skills.env import (
-    CHECKED_AGAINST, CredentialInfo, classify_model_id, detect_credential,
-    model_retirement_date, read_dotenv, resolve_runner, version_at_least,
-    version_is_supported, version_newer_than_target,
+    CHECKED_AGAINST,
+    CredentialInfo,
+    classify_model_id,
+    detect_credential,
+    model_retirement_date,
+    read_dotenv,
+    resolve_runner,
+    version_at_least,
+    version_is_supported,
+    version_newer_than_target,
 )
 
 
 def test_read_dotenv_handles_quotes_comments_and_export(tmp_path):
     env = tmp_path / ".env"
-    env.write_text('# c\nexport CLAUDE_MODEL="claude-sonnet-5-5"\nANTHROPIC_API_KEY=sk-x # trailing\n\n')
+    env.write_text(
+        '# c\nexport CLAUDE_MODEL="claude-sonnet-5-5"\nANTHROPIC_API_KEY=sk-x # trailing\n\n'
+    )
     assert read_dotenv(env) == {"CLAUDE_MODEL": "claude-sonnet-5-5", "ANTHROPIC_API_KEY": "sk-x"}
 
 
@@ -36,7 +43,9 @@ def test_dotenv_values_count_but_the_process_environment_wins(tmp_path, monkeypa
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("CLAUDE_CODE_OAUTH_TOKEN", raising=False)
     monkeypatch.delenv("CLAUDE_MODEL", raising=False)
-    (tmp_path / ".env").write_text("CLAUDE_CODE_OAUTH_TOKEN=from-file\nCLAUDE_MODEL=claude-opus-5-5\n")
+    (tmp_path / ".env").write_text(
+        "CLAUDE_CODE_OAUTH_TOKEN=from-file\nCLAUDE_MODEL=claude-opus-5-5\n"
+    )
     info = detect_credential(tmp_path, ask_cli=False)
     assert info.kind == "oauth_token" and info.source == str(tmp_path / ".env")
     assert info.model_env == "claude-opus-5-5"
@@ -52,8 +61,14 @@ def test_provider_switch_changes_the_cost_basis(tmp_path, monkeypatch):
 
 
 def test_no_credential_without_asking_the_cli(tmp_path, monkeypatch):
-    for key in ("ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK",
-                "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY", "CLAUDE_CODE_USE_ANTHROPIC_AWS"):
+    for key in (
+        "ANTHROPIC_API_KEY",
+        "CLAUDE_CODE_OAUTH_TOKEN",
+        "CLAUDE_CODE_USE_BEDROCK",
+        "CLAUDE_CODE_USE_VERTEX",
+        "CLAUDE_CODE_USE_FOUNDRY",
+        "CLAUDE_CODE_USE_ANTHROPIC_AWS",
+    ):
         monkeypatch.delenv(key, raising=False)
     info = detect_credential(tmp_path, ask_cli=False)
     assert info.kind == "none" and not info.ready
@@ -64,14 +79,20 @@ def test_model_policy_grades():
     assert classify_model_id("sonnet") == "alias"
     assert classify_model_id(DEFAULT_MODEL) == "current"
     assert classify_model_id("claude-haiku-5-5") == "current", "Haiku 5.5 joined the current ids"
-    assert classify_model_id("claude-sonnet-5-5-20260401") == "pinned", "a dated snapshot is not in the list"
+    assert classify_model_id("claude-sonnet-5-5-20260401") == "pinned", (
+        "a dated snapshot is not in the list"
+    )
     # Retired 2026-11-30 on Anthropic-operated platforms (deprecations page, read 2026-12-01);
     # Amazon Bedrock still serves it as deprecated, which the AGT012 message says.
     assert classify_model_id("claude-sonnet-4-5-20250929") == "retired", "retired 2026-11-30"
     assert classify_model_id("claude-sonnet-4-5") == "retired", "the dateless alias retired with it"
     assert classify_model_id("claude-haiku-4-5-20251001") == "retiring"
-    assert classify_model_id("claude-opus-4-5-20251101") == "deprecated", "deprecated 2026-11-23, retires 2027-01-22"
-    assert classify_model_id("claude-opus-4-5") == "deprecated", "the dateless alias retires with it"
+    assert classify_model_id("claude-opus-4-5-20251101") == "deprecated", (
+        "deprecated 2026-11-23, retires 2027-01-22"
+    )
+    assert classify_model_id("claude-opus-4-5") == "deprecated", (
+        "the dateless alias retires with it"
+    )
     assert classify_model_id("claude-3-5-sonnet-20241022") == "retired"
     assert classify_model_id("claude-opus-4-1-20250805") == "retired"
     assert classify_model_id("gpt-5") == "unknown"
@@ -83,7 +104,9 @@ def test_only_a_deprecated_id_reports_a_committed_retirement_date():
     # Sonnet 4.5 is retired (2026-11-30, read 2026-12-01), so it has no date left to promise.
     assert model_retirement_date("claude-sonnet-4-5-20250929") is None
     assert model_retirement_date("claude-sonnet-4-5") is None
-    assert model_retirement_date("claude-opus-4-5-20251101") == "2027-01-22", "deprecations page, read 2026-11-28"
+    assert model_retirement_date("claude-opus-4-5-20251101") == "2027-01-22", (
+        "deprecations page, read 2026-11-28"
+    )
     assert model_retirement_date("claude-opus-4-5") == "2027-01-22"
     assert model_retirement_date("claude-haiku-4-5-20251001") is None
     assert model_retirement_date(DEFAULT_MODEL) is None
@@ -114,7 +137,7 @@ def test_explicit_interpreter_is_used_first(monkeypatch, fixtures):
 
 def test_missing_interpreter_says_how_to_get_one(monkeypatch, tmp_path):
     monkeypatch.delenv("AGENT_SDK_PYTHON", raising=False)
-    monkeypatch.setenv("PATH", str(tmp_path))     # nothing on PATH
+    monkeypatch.setenv("PATH", str(tmp_path))  # nothing on PATH
     runner = resolve_runner(tmp_path, probe=True, allow_uv=False)
     assert not runner.available and "venv" in (runner.note or "")
 

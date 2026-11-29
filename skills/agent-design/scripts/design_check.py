@@ -45,14 +45,23 @@ from agent_sdk_skills.report import EXIT_FINDINGS, EXIT_OK, EXIT_USAGE  # noqa: 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("project", nargs="?", default=".", help="project root or agent module")
     parser.add_argument("--format", choices=("json", "md"), default="md")
-    parser.add_argument("--json", action="store_const", const="json", dest="format",
-                        help="print the report as JSON: path, findings, summary, discovered")
-    parser.add_argument("--strict", action="store_true",
-                        help="count notes (info) towards the exit code as well as warnings")
+    parser.add_argument(
+        "--json",
+        action="store_const",
+        const="json",
+        dest="format",
+        help="print the report as JSON: path, findings, summary, discovered",
+    )
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="count notes (info) towards the exit code as well as warnings",
+    )
     args = parser.parse_args(argv)
 
     try:

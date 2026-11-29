@@ -13,9 +13,10 @@ grader ran without its hook installed, a judge call errored) and INFORMATIONAL
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from .. import FAILED, INFORMATIONAL, NOT_EVALUATED, PASSED
 
@@ -38,7 +39,8 @@ class Evidence:
 
     def tool_uses(self, *, include_synthetic: bool = False) -> list[dict[str, Any]]:
         return [
-            e for e in self.events
+            e
+            for e in self.events
             if e.get("type") == "tool_use" and (include_synthetic or not e.get("synthetic"))
         ]
 
@@ -65,7 +67,10 @@ class GraderResult:
 
     def to_dict(self) -> dict[str, Any]:
         payload: dict[str, Any] = {
-            "name": self.name, "type": self.type, "status": self.status, "score": self.score,
+            "name": self.name,
+            "type": self.type,
+            "status": self.status,
+            "score": self.score,
         }
         if self.votes is not None:
             payload["votes"] = self.votes
@@ -88,15 +93,24 @@ def verdict(grader: Any, ok: bool, reason: str, *, score: float | None = None) -
     else:
         status = PASSED if ok else FAILED
     return GraderResult(
-        name=grader.name, type=grader.type, status=status,
+        name=grader.name,
+        type=grader.type,
+        status=status,
         score=(1.0 if ok else 0.0) if score is None else score,
-        reason=reason, tier=grader.tier,
+        reason=reason,
+        tier=grader.tier,
     )
 
 
 def not_evaluated(grader: Any, reason: str) -> GraderResult:
-    return GraderResult(name=grader.name, type=grader.type, status=NOT_EVALUATED,
-                        score=0.0, reason=reason, tier=grader.tier)
+    return GraderResult(
+        name=grader.name,
+        type=grader.type,
+        status=NOT_EVALUATED,
+        score=0.0,
+        reason=reason,
+        tier=grader.tier,
+    )
 
 
 def _registry() -> dict[str, Callable[..., GraderResult]]:
@@ -135,6 +149,13 @@ def grade_free(grader: Any, evidence: Evidence) -> GraderResult:
 
 
 __all__ = [
-    "Evidence", "GraderResult", "grade_free", "verdict", "not_evaluated",
-    "PASSED", "FAILED", "NOT_EVALUATED", "INFORMATIONAL",
+    "Evidence",
+    "GraderResult",
+    "grade_free",
+    "verdict",
+    "not_evaluated",
+    "PASSED",
+    "FAILED",
+    "NOT_EVALUATED",
+    "INFORMATIONAL",
 ]

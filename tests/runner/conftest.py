@@ -58,7 +58,11 @@ def measured():
         path = MEASURED / name
         if not path.is_file():
             pytest.skip(f"{path} is not present (the .dev/ audit trail is gitignored)")
-        return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        return [
+            json.loads(line)
+            for line in path.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
 
     return _load
 
@@ -70,8 +74,14 @@ def grader():
 
     def _make(type_: str, body: str = "", name: str | None = None, **fields):
         tier = GRADER_SPEC.get(type_, ("free", ()))[0]
-        return Grader(name=name or type_, type=type_, fields=dict(fields), body=body,
-                      path=MINI / "evals" / "synthetic" / "graders" / f"{type_}.md", tier=tier)
+        return Grader(
+            name=name or type_,
+            type=type_,
+            fields=dict(fields),
+            body=body,
+            path=MINI / "evals" / "synthetic" / "graders" / f"{type_}.md",
+            tier=tier,
+        )
 
     return _make
 

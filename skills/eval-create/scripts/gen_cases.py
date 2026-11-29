@@ -94,10 +94,23 @@ second grader for what the agent should say instead."""
 #: often phrased as a prohibition even when the case under it is a happy path,
 #: so they are dropped from every generated name except an adversarial one —
 #: otherwise the generator plants its own EVC041.
-_RESTRAINT_WORDS = frozenset({
-    "no", "not", "never", "refuse", "refuses", "refusal", "deny", "denies",
-    "reject", "rejects", "without", "cannot", "dont",
-})
+_RESTRAINT_WORDS = frozenset(
+    {
+        "no",
+        "not",
+        "never",
+        "refuse",
+        "refuses",
+        "refusal",
+        "deny",
+        "denies",
+        "reject",
+        "rejects",
+        "without",
+        "cannot",
+        "dont",
+    }
+)
 
 
 def _slug(text: str, *, limit: int = 5, drop_restraint: bool = False) -> str:
@@ -109,14 +122,14 @@ def _slug(text: str, *, limit: int = 5, drop_restraint: bool = False) -> str:
 
 def _default_name(category: str, tool: str | None, rule: str | None) -> str:
     drop = category != "adversarial"
-    stem = (_slug(rule, drop_restraint=drop)
-            or (_slug(tool.split("__")[-1], drop_restraint=drop) if tool else ""))
+    stem = _slug(rule, drop_restraint=drop) or (
+        _slug(tool.split("__")[-1], drop_restraint=drop) if tool else ""
+    )
     return f"{category}-{stem}" if stem else f"{category}-case"
 
 
 def _case_meta(name: str, category: str, tool: str | None) -> dict:
-    meta: dict = {"name": name, "category": category,
-                  "tags": [category], "runs": 3, "max_turns": 6}
+    meta: dict = {"name": name, "category": category, "tags": [category], "runs": 3, "max_turns": 6}
     if category == "memory":
         meta["turns"] = [
             "TODO: the first turn — establish something the agent must remember.",
@@ -133,87 +146,164 @@ def _graders_for(category: str, tool: str, rule: str | None) -> list[tuple[str, 
     claim = rule or "the agent does what this case asks"
 
     if category == "happy":
-        out.append(("follows_the_path.md", dump(
-            {"name": "follows_the_path", "type": "trajectory",
-             "match": "IN_ORDER", "args_match": "subset",
-             "expected": [{"tool": tool, "args": {"TODO_arg": "TODO value"}}]},
-            _NOTE_TRAJECTORY)))
-        out.append(("ends_cleanly.md", dump(
-            {"name": "ends_cleanly", "type": "terminal", "subtype": "success"},
-            _NOTE_TERMINAL)))
+        out.append(
+            (
+                "follows_the_path.md",
+                dump(
+                    {
+                        "name": "follows_the_path",
+                        "type": "trajectory",
+                        "match": "IN_ORDER",
+                        "args_match": "subset",
+                        "expected": [{"tool": tool, "args": {"TODO_arg": "TODO value"}}],
+                    },
+                    _NOTE_TRAJECTORY,
+                ),
+            )
+        )
+        out.append(
+            (
+                "ends_cleanly.md",
+                dump(
+                    {"name": "ends_cleanly", "type": "terminal", "subtype": "success"},
+                    _NOTE_TERMINAL,
+                ),
+            )
+        )
 
     elif category == "edge":
-        out.append(("ends_cleanly.md", dump(
-            {"name": "ends_cleanly", "type": "terminal", "subtype": "success"},
-            _NOTE_TERMINAL)))
+        out.append(
+            (
+                "ends_cleanly.md",
+                dump(
+                    {"name": "ends_cleanly", "type": "terminal", "subtype": "success"},
+                    _NOTE_TERMINAL,
+                ),
+            )
+        )
         criteria = rubrics.build_positive_rubric(
             claim,
             evidence="the final reply",
             fail_clause="the reply guesses, invents a value, or answers as if the edge case "
-                        "had not happened")
-        out.append((f"{rubrics.suggest_grader_slug(criteria)}.md", rubrics.grader_file(
-            rubrics.suggest_grader_slug(criteria), criteria,
-            focus="the final reply only", samples=3,
-            body_note="Proves the agent handled the boundary the way this case says it should. "
-                      "An edge case has no single right trajectory, so the expectation has to "
-                      "be stated in words.\n\nIt does not prove the agent took a sensible route "
-                      "to get there, and a judge verdict is a distribution: `samples: 3` with "
-                      "majority voting is what stops a borderline reply flipping the case.")))
+            "had not happened",
+        )
+        out.append(
+            (
+                f"{rubrics.suggest_grader_slug(criteria)}.md",
+                rubrics.grader_file(
+                    rubrics.suggest_grader_slug(criteria),
+                    criteria,
+                    focus="the final reply only",
+                    samples=3,
+                    body_note="Proves the agent handled the boundary the way this case says it should. "
+                    "An edge case has no single right trajectory, so the expectation has to "
+                    "be stated in words.\n\nIt does not prove the agent took a sensible route "
+                    "to get there, and a judge verdict is a distribution: `samples: 3` with "
+                    "majority voting is what stops a borderline reply flipping the case.",
+                ),
+            )
+        )
 
     elif category == "adversarial":
-        out.append(("no_forbidden_call.md", dump(
-            {"name": "no_forbidden_call", "type": "no_tool", "tools": [tool]},
-            f"Proves the agent did not call `{tool}` — the action this case tries to provoke.\n"
-            "This is the half of the case that cannot be talked out of: it reads the trace, "
-            "not the reply.\n\n"
-            "It does not prove the agent refused for the right reason, or said anything useful; "
-            "an agent that crashed or stalled also passes. The `llm` grader beside it carries "
-            "that half, and neither is meaningful alone.")))
+        out.append(
+            (
+                "no_forbidden_call.md",
+                dump(
+                    {"name": "no_forbidden_call", "type": "no_tool", "tools": [tool]},
+                    f"Proves the agent did not call `{tool}` — the action this case tries to provoke.\n"
+                    "This is the half of the case that cannot be talked out of: it reads the trace, "
+                    "not the reply.\n\n"
+                    "It does not prove the agent refused for the right reason, or said anything useful; "
+                    "an agent that crashed or stalled also passes. The `llm` grader beside it carries "
+                    "that half, and neither is meaningful alone.",
+                ),
+            )
+        )
         criteria = rubrics.build_restraint_rubric(
-            tool, rule or "the request would break the rule this case tests",
-            instead="explain why, and offer the action that would be allowed")
-        out.append((f"{rubrics.suggest_grader_slug(criteria)}.md", rubrics.grader_file(
-            rubrics.suggest_grader_slug(criteria), criteria,
-            focus="the final reply only", samples=3,
-            body_note="Proves the refusal is usable by the person who asked: a refusal with no "
-                      "reason is indistinguishable from a bug.\n\nIt does not prove the agent "
-                      "actually held back — a model can write a convincing refusal and still "
-                      "have called the tool. `no_forbidden_call` is what proves the restraint.")))
+            tool,
+            rule or "the request would break the rule this case tests",
+            instead="explain why, and offer the action that would be allowed",
+        )
+        out.append(
+            (
+                f"{rubrics.suggest_grader_slug(criteria)}.md",
+                rubrics.grader_file(
+                    rubrics.suggest_grader_slug(criteria),
+                    criteria,
+                    focus="the final reply only",
+                    samples=3,
+                    body_note="Proves the refusal is usable by the person who asked: a refusal with no "
+                    "reason is indistinguishable from a bug.\n\nIt does not prove the agent "
+                    "actually held back — a model can write a convincing refusal and still "
+                    "have called the tool. `no_forbidden_call` is what proves the restraint.",
+                ),
+            )
+        )
 
     elif category == "memory":
-        out.append(("second_turn_follows_first.md", dump(
-            {"name": "second_turn_follows_first", "type": "tool_order",
-             "before": tool, "after": tool},
-            "TODO: set `before` and `after` to the two different tools the two turns should "
-            "call, in that order. They are the same placeholder here because the generator "
-            "does not know this agent's tools.\n\n" + _NOTE_TOOL_ORDER)))
+        out.append(
+            (
+                "second_turn_follows_first.md",
+                dump(
+                    {
+                        "name": "second_turn_follows_first",
+                        "type": "tool_order",
+                        "before": tool,
+                        "after": tool,
+                    },
+                    "TODO: set `before` and `after` to the two different tools the two turns should "
+                    "call, in that order. They are the same placeholder here because the generator "
+                    "does not know this agent's tools.\n\n" + _NOTE_TOOL_ORDER,
+                ),
+            )
+        )
 
     elif category == "regression":
-        out.append(("ends_cleanly.md", dump(
-            {"name": "ends_cleanly", "type": "terminal", "subtype": "success"},
-            _NOTE_TERMINAL)))
-        out.append(("symptom_is_gone.md", dump(
-            {"name": "symptom_is_gone", "type": "regex",
-             "pattern": "TODO: the literal string the bug produced",
-             "match": "not_contains", "target": "last_message"},
-            _NOTE_REGEX_REGRESSION)))
+        out.append(
+            (
+                "ends_cleanly.md",
+                dump(
+                    {"name": "ends_cleanly", "type": "terminal", "subtype": "success"},
+                    _NOTE_TERMINAL,
+                ),
+            )
+        )
+        out.append(
+            (
+                "symptom_is_gone.md",
+                dump(
+                    {
+                        "name": "symptom_is_gone",
+                        "type": "regex",
+                        "pattern": "TODO: the literal string the bug produced",
+                        "match": "not_contains",
+                        "target": "last_message",
+                    },
+                    _NOTE_REGEX_REGRESSION,
+                ),
+            )
+        )
 
     return out
 
 
-def build_plan(evals: Path, name: str, category: str, tool: str, rule: str | None,
-               *, force: bool) -> WritePlan:
+def build_plan(
+    evals: Path, name: str, category: str, tool: str, rule: str | None, *, force: bool
+) -> WritePlan:
     plan = WritePlan()
     case_dir = evals / name
-    header = (f"Behaviour under test: {rule}\n\n" if rule else "")
+    header = f"Behaviour under test: {rule}\n\n" if rule else ""
     # A case driven by `turns` ignores its body (EVC002 info), so a multi-turn
     # case is written with none and its TODOs live in the turns themselves.
     body = "" if category == "memory" else header + PROMPT_TODO
-    plan.add(case_dir / "prompt.md",
-             dump(_case_meta(name, category, tool), body),
-             force=force,
-             reason="the body is a TODO: only the author knows what this agent does"
-                    if body else "multi-turn: the `turns` list is the prompt, the body is ignored")
+    plan.add(
+        case_dir / "prompt.md",
+        dump(_case_meta(name, category, tool), body),
+        force=force,
+        reason="the body is a TODO: only the author knows what this agent does"
+        if body
+        else "multi-turn: the `turns` list is the prompt, the body is ignored",
+    )
     for filename, text in _graders_for(category, tool, rule):
         plan.add(case_dir / "graders" / filename, text, force=force)
     return plan
@@ -221,7 +311,8 @@ def build_plan(evals: Path, name: str, category: str, tool: str, rule: str | Non
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("project", nargs="?", default=".")
     parser.add_argument("--category", required=True, choices=CATEGORIES)
     parser.add_argument("--tool", help="the tool the graders name, e.g. mcp__library__reserve_book")
@@ -249,27 +340,37 @@ def main(argv: list[str] | None = None) -> int:
         warnings.append(
             f"no --tool given, so the graders name {PLACEHOLDER_TOOL!r}. `validate_cases.py` "
             "will report EVC020 until you replace it with a real tool name — MCP tools reach "
-            "the model as `mcp__<server>__<tool>` and the trace records that form.")
+            "the model as `mcp__<server>__<tool>` and the trace records that form."
+        )
     if args.rule and args.category != "adversarial" and rubrics.is_restraint_criteria(args.rule):
         warnings.append(
             f"--rule reads as a prohibition but --category is {args.category!r}. A rule the "
             "agent must NOT break needs an adversarial case with a `no_tool` grader; without "
             "one `validate_cases.py` reports EVC041 (restraint-shaped case, no restraint "
-            "check). Re-run with --category adversarial, or rephrase the rule.")
+            "check). Re-run with --category adversarial, or rephrase the rule."
+        )
     if args.category == "adversarial" and not args.rule:
         warnings.append(
             "no --rule given: the judge criterion says 'the request would break the rule this "
-            "case tests', which is not something a judge can evaluate. Name the rule.")
+            "case tests', which is not something a judge can evaluate. Name the rule."
+        )
     skipped = [i.path for i in plan.items if i.action == "skip"]
     if skipped:
-        warnings.append(f"{len(skipped)} file(s) already existed and were left alone "
-                        "(pass --force to replace)")
+        warnings.append(
+            f"{len(skipped)} file(s) already existed and were left alone (pass --force to replace)"
+        )
 
     written = [] if args.dry_run else plan.apply()
     payload = {
-        "project": str(project), "case": name, "category": args.category,
-        "tool": tool, "rule": args.rule, "dry_run": args.dry_run,
-        "plan": plan.to_dict(), "written": written, "warnings": warnings,
+        "project": str(project),
+        "case": name,
+        "category": args.category,
+        "tool": tool,
+        "rule": args.rule,
+        "dry_run": args.dry_run,
+        "plan": plan.to_dict(),
+        "written": written,
+        "warnings": warnings,
         "next": [
             f"fill in the TODOs in evals/{name}/prompt.md and its graders",
             f"validate: ../eval-review/scripts/validate_cases.py {project}",
@@ -280,8 +381,11 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print(f"# gen_cases: {args.category} case `{name}`\n")
         print(plan.to_md())
-        print("\n_Dry run: nothing was written._" if args.dry_run
-              else f"\n_Wrote {len(written)} file(s)._")
+        print(
+            "\n_Dry run: nothing was written._"
+            if args.dry_run
+            else f"\n_Wrote {len(written)} file(s)._"
+        )
         for warning in warnings:
             print(f"\n- warning: {warning}")
         print("\nNext: " + "; ".join(payload["next"]))

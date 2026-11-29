@@ -46,12 +46,20 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 
 from agent_sdk_skills.coverage import (  # noqa: E402
-    extract_rules, matrix, n_plus_one_gaps, read_system_prompt, shape,
-    summarize_cases, tool_coverage,
+    extract_rules,
+    matrix,
+    n_plus_one_gaps,
+    read_system_prompt,
+    shape,
+    summarize_cases,
+    tool_coverage,
 )
 from agent_sdk_skills.layout import detect_layout  # noqa: E402
 from agent_sdk_skills.report import (  # noqa: E402
-    EXIT_FINDINGS, EXIT_OK, EXIT_USAGE, GapReport,
+    EXIT_FINDINGS,
+    EXIT_OK,
+    EXIT_USAGE,
+    GapReport,
 )
 
 # The sibling script holds the AST tool reader both of these need. No
@@ -64,7 +72,8 @@ from validate_cases import agent_tools_for  # noqa: E402
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("project", nargs="?", default=".")
     parser.add_argument("--agent-dir", help="where the agent modules live, if not the project root")
     parser.add_argument("--strict", action="store_true", help="gaps count towards the exit code")
@@ -102,47 +111,62 @@ def main(argv: list[str] | None = None) -> int:
         "cases": suite_shape["total"],
         "by_category": suite_shape["counts"],
         "adversarial_share": f"{suite_shape['adversarial_ratio']:.0%} "
-                             f"(target {suite_shape['adversarial_target']:.0%})",
-        "rule_coverage": (f"{grid['covered']}/{grid['total_rules']}"
-                          if rules else "unknown — no literal system prompt to read"),
-        "tool_coverage": (f"{tools['covered']}/{tools['total']}"
-                          if tools["status"] == "ok" else "unknown"),
+        f"(target {suite_shape['adversarial_target']:.0%})",
+        "rule_coverage": (
+            f"{grid['covered']}/{grid['total_rules']}"
+            if rules
+            else "unknown — no literal system prompt to read"
+        ),
+        "tool_coverage": (
+            f"{tools['covered']}/{tools['total']}" if tools["status"] == "ok" else "unknown"
+        ),
         "agent_tools_source": tools_source,
     }
 
     if not prompt.readable:
         report.add_gap(
-            "system-prompt", f"the system prompt could not be read ({prompt.kind})",
+            "system-prompt",
+            f"the system prompt could not be read ({prompt.kind})",
             (prompt.note or "no literal prompt found")
             + " — so the rule matrix below is empty, which means 'not measured', not 'no rules'",
             "point --agent-dir at the module that holds the prompt, or move the prompt into a "
-            "module-level `SYSTEM_PROMPT` constant so it can be reviewed without running the agent")
+            "module-level `SYSTEM_PROMPT` constant so it can be reviewed without running the agent",
+        )
     for row in grid["rows"]:
         if row["covered"]:
             continue
         rule = row["rule"]
         report.add_gap(
-            rule["id"], f"no case aimed at rule {rule['index']}: {rule['text'][:90]}",
+            rule["id"],
+            f"no case aimed at rule {rule['index']}: {rule['text'][:90]}",
             "a rule with no case is a rule nobody is testing; it survives only as long as the "
             "prompt wording does, and every model upgrade is a chance to lose it silently",
             "write a case whose prompt exercises it: `/agent-sdk:eval-create` "
             f"(gen_cases.py --category {'adversarial' if rule['is_refusal'] else 'happy'} "
-            f"--rule \"{rule['text'][:60]}\")")
+            f'--rule "{rule["text"][:60]}")',
+        )
     for gap in suite_shape["gaps"]:
         report.add_gap(gap["id"], gap["what"], gap["why"], gap["recommendation"])
     for gap in n_plus_one:
-        report.add_gap(f"n+1-{gap['rule']['id']}", gap["what"], gap["why"],
-                       gap["recommendation"])
+        report.add_gap(f"n+1-{gap['rule']['id']}", gap["what"], gap["why"], gap["recommendation"])
     for tool in tools.get("untested", []):
         report.add_gap(
-            f"tool-{tool}", f"no grader mentions `{tool}`",
+            f"tool-{tool}",
+            f"no grader mentions `{tool}`",
             "a tool no case asserts about can be removed, renamed or broken without any case "
             "noticing",
             "add a `tool_used` grader to the case that should call it, or a `no_tool` grader "
-            "to a case that must not")
+            "to a case that must not",
+        )
 
-    payload = {**report.to_dict(), "matrix": grid, "shape": suite_shape,
-               "n_plus_one": n_plus_one, "tools": tools, "strict": args.strict}
+    payload = {
+        **report.to_dict(),
+        "matrix": grid,
+        "shape": suite_shape,
+        "n_plus_one": n_plus_one,
+        "tools": tools,
+        "strict": args.strict,
+    }
     if args.json:
         print(json.dumps(payload, indent=2))
     else:
@@ -153,9 +177,17 @@ def main(argv: list[str] | None = None) -> int:
             print("|---|---|---|")
             for row in grid["rows"]:
                 rule = row["rule"]
-                kind = ", ".join(
-                    k for k, on in (("refusal", rule["is_refusal"]),
-                                    ("ordering", rule["is_ordering"])) if on) or "—"
+                kind = (
+                    ", ".join(
+                        k
+                        for k, on in (
+                            ("refusal", rule["is_refusal"]),
+                            ("ordering", rule["is_ordering"]),
+                        )
+                        if on
+                    )
+                    or "—"
+                )
                 names = ", ".join(f"`{c['case']}`" for c in row["cases"]) or "**none**"
                 print(f"| {rule['index']}. {rule['text'][:70]} | {kind} | {names} |")
             print(f"\n_{grid['basis']}._")

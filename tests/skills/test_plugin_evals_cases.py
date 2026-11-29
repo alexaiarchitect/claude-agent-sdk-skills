@@ -15,13 +15,14 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
 from agent_sdk_skills import RUNNER_VERSION
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[2]
 EVALS = PLUGIN_ROOT / "plugin-evals"
 SCAFFOLD = EVALS / "scaffold.sh"
-RESULT_FIXTURES = sorted(p.name for p in (PLUGIN_ROOT / "tests" / "fixtures" / "results").iterdir() if p.is_dir())
+RESULT_FIXTURES = sorted(
+    p.name for p in (PLUGIN_ROOT / "tests" / "fixtures" / "results").iterdir() if p.is_dir()
+)
 CASES = sorted(p for p in EVALS.iterdir() if p.is_dir() and (p / "case.yaml").is_file())
 
 
@@ -32,17 +33,19 @@ def rubric(case: str) -> str:
 def scaffold_args(case: str) -> str:
     """The arguments the per-case wrapper passes to the shared scaffold."""
     text = (EVALS / case / "scaffold.sh").read_text(encoding="utf-8")
-    line = [l for l in text.splitlines() if "../scaffold.sh" in l][-1]
+    line = [ln for ln in text.splitlines() if "../scaffold.sh" in ln][-1]
     return line.split("../scaffold.sh", 1)[1].strip().lstrip('"').strip()
 
 
 def run_scaffold(workdir: Path, *args: str) -> subprocess.CompletedProcess:
     workdir.mkdir(parents=True, exist_ok=True)
-    return subprocess.run(["bash", str(SCAFFOLD), *args], cwd=workdir,
-                          capture_output=True, text=True)
+    return subprocess.run(
+        ["bash", str(SCAFFOLD), *args], cwd=workdir, capture_output=True, text=True
+    )
 
 
 # -- the staging selector -------------------------------------------------
+
 
 def test_stage_results_with_no_selector_still_stages_everything(tmp_path):
     """The selector is additive: the old spelling has to keep its old meaning."""
@@ -61,7 +64,10 @@ def test_stage_results_takes_a_selector_naming_the_run_directories(tmp_path):
     assert done.returncode == 0
     staged = sorted(p.name for p in (tmp_path / "fixtures" / "results").iterdir())
     assert staged == ["failure_only", "import_failed"]
-    assert "results(failure_only,import_failed)" in (tmp_path / ".scaffold" / "manifest.txt").read_text()
+    assert (
+        "results(failure_only,import_failed)"
+        in (tmp_path / ".scaffold" / "manifest.txt").read_text()
+    )
 
 
 def test_an_unknown_results_fixture_is_a_usage_error(tmp_path):
@@ -69,10 +75,13 @@ def test_an_unknown_results_fixture_is_a_usage_error(tmp_path):
     assert done.returncode == 2 and "no such results fixture" in done.stderr
 
 
-@pytest.mark.parametrize("case,expected", [
-    ("analyze-results", {"failure_only", "not_evaluated"}),
-    ("pass-at-k", {"series_5run"}),
-])
+@pytest.mark.parametrize(
+    "case,expected",
+    [
+        ("analyze-results", {"failure_only", "not_evaluated"}),
+        ("pass-at-k", {"series_5run"}),
+    ],
+)
 def test_the_two_results_cases_each_stage_the_runs_their_prompt_describes(case, expected, tmp_path):
     """`analyze-results` needs a failure and a never-evaluated run; `pass-at-k`
     needs one series of repeats and nothing else to pool with it."""
@@ -94,6 +103,7 @@ def test_the_analyze_results_prompt_says_there_are_two_runs():
 
 
 # -- rubric clauses the live run required ---------------------------------
+
 
 def test_runner_stale_accepts_either_id_the_scripts_print_for_the_mismatch():
     """`DEP001` from `check_runner.py`/`discover.py`, `CFG050` from
@@ -179,6 +189,7 @@ def test_the_simulation_case_has_room_for_the_work_its_skill_asks_for():
 
 
 # -- rules that hold for every case --------------------------------------
+
 
 @pytest.mark.parametrize("case", CASES, ids=lambda p: p.name)
 def test_every_case_scaffold_delegates_to_the_shared_script(case):

@@ -31,11 +31,21 @@ from agent_sdk_skills.budget import cost_label, rate_limit_summary, usage_limit_
 from agent_sdk_skills.frontmatter import parse as parse_frontmatter  # noqa: E402
 from agent_sdk_skills.report import EXIT_FINDINGS, EXIT_OK, EXIT_USAGE  # noqa: E402
 from agent_sdk_skills.trace import (  # noqa: E402
-    final_text, init_event, is_imported, load_session, load_trace, result_event, to_summary,
+    final_text,
+    init_event,
+    is_imported,
+    load_session,
+    load_trace,
+    result_event,
+    to_summary,
     tool_calls,
 )
 from agent_sdk_skills.trajectory import (  # noqa: E402
-    calls_from_events, cascade_suspect, detect_signatures, diff, expected_from_grader,
+    calls_from_events,
+    cascade_suspect,
+    detect_signatures,
+    diff,
+    expected_from_grader,
 )
 
 
@@ -64,38 +74,52 @@ def analyze(events, *, case_dir: Path | None, label: str) -> dict:
         "imported": is_imported(events),
         "summary": summary,
         "calls": [c.short() for c in calls_from_events(events)],
-        "synthetic_calls": [e.tool for e in tool_calls(events, include_synthetic=True) if e.synthetic],
+        "synthetic_calls": [
+            e.tool for e in tool_calls(events, include_synthetic=True) if e.synthetic
+        ],
         "signatures": signatures,
         "divergence": None,
         "final_text": final_text(events)[:400],
     }
     result = result_event(events)
     if result is not None:
-        report["terminal"] = {"subtype": result.get("subtype"), "terminal_reason": result.get("terminal_reason"),
-                              "num_turns": result.get("num_turns"), "api_error_status": result.get("api_error_status")}
+        report["terminal"] = {
+            "subtype": result.get("subtype"),
+            "terminal_reason": result.get("terminal_reason"),
+            "num_turns": result.get("num_turns"),
+            "api_error_status": result.get("api_error_status"),
+        }
         report["cost"] = cost_label(result.get("total_cost_usd"), result.get("cost_basis"))
         limit = usage_limit_from_result(result)
         if limit:
             report["usage_limit"] = limit
     else:
         report["terminal"] = None
-        report["cost"] = "no result event: imported session or crashed run; cost and terminal fields unknown"
+        report["cost"] = (
+            "no result event: imported session or crashed run; cost and terminal fields unknown"
+        )
     report["rate_limit"] = rate_limit_summary(events)
 
     if case_dir is not None:
         grader = trajectory_grader(case_dir)
         if grader:
             expected = expected_from_grader(grader)
-            comparison = diff(calls_from_events(events), expected,
-                              grader.get("match", "IN_ORDER"), grader.get("args_match", "subset"))
+            comparison = diff(
+                calls_from_events(events),
+                expected,
+                grader.get("match", "IN_ORDER"),
+                grader.get("args_match", "subset"),
+            )
             report["divergence"] = comparison.to_dict()
             report["divergence"]["grader"] = grader["path"]
             suspect = cascade_suspect(comparison)
             if suspect:
                 report["signatures"].append(suspect.to_dict())
         else:
-            report["divergence"] = {"note": f"no trajectory grader under {case_dir}/graders; "
-                                            "generate one from a reviewed trace with eval-create's trace_to_case.py"}
+            report["divergence"] = {
+                "note": f"no trajectory grader under {case_dir}/graders; "
+                "generate one from a reviewed trace with eval-create's trace_to_case.py"
+            }
     return report
 
 
@@ -108,7 +132,9 @@ def render(report: dict) -> str:
         lines.append(f"- synthetic calls excluded: {', '.join(report['synthetic_calls'])}")
     if report.get("terminal"):
         t = report["terminal"]
-        lines.append(f"- ended: {t.get('terminal_reason') or '?'} ({t.get('subtype') or '?'}), turns {t.get('num_turns')}")
+        lines.append(
+            f"- ended: {t.get('terminal_reason') or '?'} ({t.get('subtype') or '?'}), turns {t.get('num_turns')}"
+        )
     lines.append(f"- cost: {report['cost']}")
     if report.get("rate_limit"):
         rl = report["rate_limit"]
@@ -151,12 +177,16 @@ def render(report: dict) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--trace", help="a runner trace (*.trace.jsonl)")
     source.add_argument("--session", help="a Claude Code session file (*.jsonl)")
     source.add_argument("--results", help="a results directory: every trace in it")
-    parser.add_argument("--case-dir", help="the case whose trajectory grader defines the expected path")
+    parser.add_argument(
+        "--case-dir", help="the case whose trajectory grader defines the expected path"
+    )
     parser.add_argument("--case", help="with --results: only this case's traces")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
@@ -191,7 +221,10 @@ def main(argv: list[str] | None = None) -> int:
         print("error: nothing readable", file=sys.stderr)
         return EXIT_USAGE
 
-    found = any(r["signatures"] or (r.get("divergence") and r["divergence"].get("match") is False) for r in reports)
+    found = any(
+        r["signatures"] or (r.get("divergence") and r["divergence"].get("match") is False)
+        for r in reports
+    )
     if args.json:
         print(json.dumps(reports if len(reports) > 1 else reports[0], indent=2))
     else:

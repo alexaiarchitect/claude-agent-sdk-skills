@@ -84,8 +84,16 @@ BUILD_OPTIONS = "build_options"
 #: `{}` makes no decision, so the normal permission flow applies (allow/deny
 #: rules, the mode, `can_use_tool`); it never approves a call. HOK002 is unchanged.
 HOOK_COMMON_KEYS = (
-    "continue_", "continue", "suppressOutput", "stopReason", "decision",
-    "systemMessage", "reason", "async_", "async", "asyncTimeout",
+    "continue_",
+    "continue",
+    "suppressOutput",
+    "stopReason",
+    "decision",
+    "systemMessage",
+    "reason",
+    "async_",
+    "async",
+    "asyncTimeout",
     "hookSpecificOutput",
 )
 
@@ -94,8 +102,13 @@ HOOK_COMMON_KEYS = (
 #: (`failIfUnavailable`, `filesystem` with `denyWrite` and friends; Python SDK
 #: docs and `settings-reference`, read 2026-10-17). Both sets are accepted.
 SANDBOX_DECLARED_KEYS = (
-    "enabled", "autoAllowBashIfSandboxed", "excludedCommands", "allowUnsandboxedCommands",
-    "network", "ignoreViolations", "enableWeakerNestedSandbox",
+    "enabled",
+    "autoAllowBashIfSandboxed",
+    "excludedCommands",
+    "allowUnsandboxedCommands",
+    "network",
+    "ignoreViolations",
+    "enableWeakerNestedSandbox",
 )
 SANDBOX_FORWARDED_KEYS = ("failIfUnavailable", "filesystem")
 
@@ -117,35 +130,56 @@ def sandbox_problems(sandbox: Any) -> list[str]:
     known = SANDBOX_DECLARED_KEYS + SANDBOX_FORWARDED_KEYS
     for key in sandbox:
         if isinstance(key, str) and key not in known:
-            problems.append(f"`sandbox` key {key!r} is neither declared on `SandboxSettings` "
-                            f"nor forwarded by the SDK ({', '.join(known)})")
+            problems.append(
+                f"`sandbox` key {key!r} is neither declared on `SandboxSettings` "
+                f"nor forwarded by the SDK ({', '.join(known)})"
+            )
     ignore = sandbox.get("ignoreViolations")
     if ignore is not None:
         if not isinstance(ignore, dict):
-            problems.append("`ignoreViolations` must map a command pattern to a list of "
-                            "violation substrings (`dict[str, list[str]]`)")
+            problems.append(
+                "`ignoreViolations` must map a command pattern to a list of "
+                "violation substrings (`dict[str, list[str]]`)"
+            )
         else:
             for pattern, needles in ignore.items():
-                if not isinstance(pattern, str) or not isinstance(needles, (list, tuple)) \
-                        or not all(isinstance(n, str) for n in needles):
-                    problems.append(f"`ignoreViolations[{pattern!r}]` must be a list of "
-                                    "violation-text substrings")
+                if (
+                    not isinstance(pattern, str)
+                    or not isinstance(needles, (list, tuple))
+                    or not all(isinstance(n, str) for n in needles)
+                ):
+                    problems.append(
+                        f"`ignoreViolations[{pattern!r}]` must be a list of "
+                        "violation-text substrings"
+                    )
     filesystem = sandbox.get("filesystem")
     if filesystem is not None and not isinstance(filesystem, dict):
-        problems.append("`filesystem` must be a dict (e.g. `{\"denyWrite\": [...]}`)")
+        problems.append('`filesystem` must be a dict (e.g. `{"denyWrite": [...]}`)')
     return problems
+
 
 #: A string that starts with one of these is a credential, wherever it appears.
 SECRET_PREFIXES = ("sk-ant-", "sk-ant-api03-", "sk-ant-oat01-")
 #: Names whose literal string value is a credential by virtue of the name.
 SECRET_NAMES = (
-    "ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_AUTH_TOKEN",
-    "ANTHROPIC_ADMIN_KEY", "AWS_SECRET_ACCESS_KEY",
+    "ANTHROPIC_API_KEY",
+    "CLAUDE_CODE_OAUTH_TOKEN",
+    "ANTHROPIC_AUTH_TOKEN",
+    "ANTHROPIC_ADMIN_KEY",
+    "AWS_SECRET_ACCESS_KEY",
 )
 #: Placeholder values that are documentation, not a leak.
 SECRET_PLACEHOLDERS = (
-    "", "...", "your-api-key", "your-api-key-here", "changeme", "replace-me",
-    "xxx", "todo", "none", "unset",
+    "",
+    "...",
+    "your-api-key",
+    "your-api-key-here",
+    "changeme",
+    "replace-me",
+    "xxx",
+    "todo",
+    "none",
+    "unset",
 )
 
 _MODEL_RE = re.compile(
@@ -193,6 +227,7 @@ def _decorator_name(node: ast.AST) -> str | None:
 # ---------------------------------------------------------------------------
 # values
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class Value:
@@ -316,7 +351,7 @@ def resolve(node: ast.AST | None) -> Value:
         return env
     if isinstance(node, ast.Dict):
         out: dict[Any, Any] = {}
-        for key_node, value_node in zip(node.keys, node.values):
+        for key_node, value_node in zip(node.keys, node.values, strict=True):
             key = _literal_or_none(key_node)
             if key is None and key_node is not None:
                 key = _unparse(key_node)
@@ -338,6 +373,7 @@ def resolve(node: ast.AST | None) -> Value:
 # records
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class ToolDef:
     """One `@tool(...)` function: the contract the model is shown."""
@@ -347,7 +383,7 @@ class ToolDef:
     lineno: int
     description: str | None = None
     is_async: bool = True
-    schema_kind: str = "missing"      # types | json_schema | typeddict | dynamic | missing
+    schema_kind: str = "missing"  # types | json_schema | typeddict | dynamic | missing
     schema_keys: list[str] = field(default_factory=list)
     schema_types: dict[str, str] = field(default_factory=dict)
     path: str | None = None
@@ -382,7 +418,7 @@ class McpServerRef:
     """One entry of the `mcp_servers` option, however it is spelled."""
 
     key: str
-    kind: str = "unknown"            # sdk | stdio | http | sse | dynamic | unknown
+    kind: str = "unknown"  # sdk | stdio | http | sse | dynamic | unknown
     command: str | None = None
     args: list[str] = field(default_factory=list)
     url: str | None = None
@@ -446,13 +482,17 @@ class AgentDef:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "name": self.name, "lineno": self.lineno, "call": self.call,
+            "name": self.name,
+            "lineno": self.lineno,
+            "call": self.call,
             "keys": self.keys,
             "tools": self.tools.to_dict() if self.tools else None,
             "model": self.model.to_dict() if self.model else None,
             "max_turns": self.max_turns.to_dict() if self.max_turns else None,
-            "description": self.description, "prompt": self.prompt,
-            "has_tools": self.has_tools, "has_max_turns": self.has_max_turns,
+            "description": self.description,
+            "prompt": self.prompt,
+            "has_tools": self.has_tools,
+            "has_max_turns": self.has_max_turns,
         }
 
 
@@ -480,7 +520,7 @@ class OutputFormat:
 class SecretLiteral:
     """A credential written into source."""
 
-    kind: str                       # api_key_prefix | named_assignment
+    kind: str  # api_key_prefix | named_assignment
     lineno: int
     name: str | None = None
     preview: str = ""
@@ -496,7 +536,7 @@ class ModelRef:
 
     value: str
     lineno: int
-    where: str = "literal"          # options | agent | env_default | literal | judge
+    where: str = "literal"  # options | agent | env_default | literal | judge
     env_var: str | None = None
     path: str | None = None
 
@@ -562,7 +602,7 @@ class OptionsCall:
     call: str
     lineno: int
     path: str | None = None
-    function: str | None = None          # None means module level
+    function: str | None = None  # None means module level
     in_main: bool = False
     in_build_options: bool = False
     kwargs: dict[str, Value] = field(default_factory=dict)
@@ -573,7 +613,7 @@ class OptionsCall:
     hooks_dynamic: bool = False
     agents: list[AgentDef] = field(default_factory=list)
     agents_dynamic: bool = False
-    system_prompt_kind: str = "absent"   # string | preset | custom | file | dynamic | absent
+    system_prompt_kind: str = "absent"  # string | preset | custom | file | dynamic | absent
     system_prompt_append: bool = False
     output_format: OutputFormat | None = None
 
@@ -606,10 +646,14 @@ class OptionsCall:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "call": self.call, "lineno": self.lineno, "path": self.path,
-            "function": self.function, "in_main": self.in_main,
+            "call": self.call,
+            "lineno": self.lineno,
+            "path": self.path,
+            "function": self.function,
+            "in_main": self.in_main,
             "in_build_options": self.in_build_options,
-            "legacy": self.legacy, "injectable": self.injectable,
+            "legacy": self.legacy,
+            "injectable": self.injectable,
             "kwargs": {k: v.to_dict() for k, v in sorted(self.kwargs.items())},
             "unpacked": self.unpacked,
             "mcp_servers": [s.to_dict() for s in self.mcp_servers],
@@ -627,6 +671,7 @@ class OptionsCall:
 # ---------------------------------------------------------------------------
 # module facts
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class ModuleFacts:
@@ -653,10 +698,9 @@ class ModuleFacts:
     @property
     def option_builders(self) -> list[str]:
         """Named functions that construct options and are not `main()`."""
-        return sorted({
-            call.function for call in self.options_calls
-            if call.function and not call.in_main
-        })
+        return sorted(
+            {call.function for call in self.options_calls if call.function and not call.in_main}
+        )
 
     @property
     def builds_options(self) -> bool:
@@ -695,6 +739,7 @@ class ModuleFacts:
 # extraction
 # ---------------------------------------------------------------------------
 
+
 def _hook_returns(node: ast.AST) -> list[ast.Dict]:
     """Dict literals returned by this function, not by nested functions."""
     found: list[ast.Dict] = []
@@ -712,7 +757,7 @@ def _hook_returns(node: ast.AST) -> list[ast.Dict]:
 
 
 def _dict_get(node: ast.Dict, key: str) -> ast.AST | None:
-    for key_node, value_node in zip(node.keys, node.values):
+    for key_node, value_node in zip(node.keys, node.values, strict=True):
         if isinstance(key_node, ast.Constant) and key_node.value == key:
             return value_node
     return None
@@ -730,7 +775,8 @@ def _function_facts(node: ast.FunctionDef | ast.AsyncFunctionDef, path: str) -> 
     if args.kwarg:
         params.append("**" + args.kwarg.arg)
     facts = FunctionFacts(
-        name=node.name, lineno=node.lineno,
+        name=node.name,
+        lineno=node.lineno,
         is_async=isinstance(node, ast.AsyncFunctionDef),
         params=params,
         decorators=[d for d in (_decorator_name(d) for d in node.decorator_list) if d],
@@ -738,7 +784,8 @@ def _function_facts(node: ast.FunctionDef | ast.AsyncFunctionDef, path: str) -> 
     )
     facts.builds_options = any(
         _call_name(inner) in OPTIONS_CALLS
-        for inner in ast.walk(node) if isinstance(inner, ast.Call)
+        for inner in ast.walk(node)
+        if isinstance(inner, ast.Call)
     )
     for returned in _hook_returns(node):
         facts.returns_dict = True
@@ -765,7 +812,9 @@ def _function_facts(node: ast.FunctionDef | ast.AsyncFunctionDef, path: str) -> 
                 if decision == "deny":
                     reason = _dict_get(specific, "permissionDecisionReason")
                     literal_reason = _literal_or_none(reason)
-                    empty = reason is None or (isinstance(literal_reason, str) and not literal_reason.strip())
+                    empty = reason is None or (
+                        isinstance(literal_reason, str) and not literal_reason.strip()
+                    )
                     if empty:
                         facts.deny_without_reason = True
         elif specific is not None:
@@ -786,7 +835,8 @@ def _tool_def(node: ast.FunctionDef | ast.AsyncFunctionDef, path: str) -> ToolDe
         schema_node = positional[2] if len(positional) > 2 else by_name.get("input_schema")
         tool = ToolDef(
             tool_name=_literal_or_none(name_node) if name_node is not None else None,
-            func_name=node.name, lineno=node.lineno,
+            func_name=node.name,
+            lineno=node.lineno,
             description=_literal_or_none(desc_node) if desc_node is not None else None,
             is_async=isinstance(node, ast.AsyncFunctionDef),
             path=path,
@@ -803,7 +853,7 @@ def _tool_def(node: ast.FunctionDef | ast.AsyncFunctionDef, path: str) -> ToolDe
                     tool.schema_keys = _dict_keys(properties)
             else:
                 tool.schema_kind = "types"
-                for key_node, value_node in zip(schema_node.keys, schema_node.values):
+                for key_node, value_node in zip(schema_node.keys, schema_node.values, strict=True):
                     key = _literal_or_none(key_node)
                     if isinstance(key, str):
                         tool.schema_types[key] = _unparse(value_node)
@@ -821,13 +871,21 @@ def _mcp_servers(node: ast.AST, sdk_server_vars: dict[str, str]) -> tuple[list[M
     if not isinstance(node, ast.Dict):
         return [], True
     servers: list[McpServerRef] = []
-    for key_node, value_node in zip(node.keys, node.values):
+    for key_node, value_node in zip(node.keys, node.values, strict=True):
         key = _literal_or_none(key_node)
         if not isinstance(key, str):
-            servers.append(McpServerRef(key=_unparse(key_node), kind="dynamic",
-                                        expr=_unparse(value_node), lineno=getattr(node, "lineno", 0)))
+            servers.append(
+                McpServerRef(
+                    key=_unparse(key_node),
+                    kind="dynamic",
+                    expr=_unparse(value_node),
+                    lineno=getattr(node, "lineno", 0),
+                )
+            )
             continue
-        ref = McpServerRef(key=key, lineno=getattr(value_node, "lineno", 0), expr=_unparse(value_node))
+        ref = McpServerRef(
+            key=key, lineno=getattr(value_node, "lineno", 0), expr=_unparse(value_node)
+        )
         if isinstance(value_node, ast.Dict):
             command = _literal_or_none(_dict_get(value_node, "command"))
             url = _literal_or_none(_dict_get(value_node, "url"))
@@ -836,7 +894,13 @@ def _mcp_servers(node: ast.AST, sdk_server_vars: dict[str, str]) -> tuple[list[M
             ref.command = command if isinstance(command, str) else None
             ref.url = url if isinstance(url, str) else None
             ref.args = [a for a in args if isinstance(a, str)] if isinstance(args, list) else []
-            if isinstance(declared, str) and declared in ("stdio", "http", "sse", "streamable-http", "sdk"):
+            if isinstance(declared, str) and declared in (
+                "stdio",
+                "http",
+                "sse",
+                "streamable-http",
+                "sdk",
+            ):
                 ref.kind = "http" if declared == "streamable-http" else declared
             elif ref.command:
                 ref.kind = "stdio"
@@ -857,12 +921,14 @@ def _hook_registrations(node: ast.AST) -> tuple[list[HookRegistration], bool]:
         return [], True
     registrations: list[HookRegistration] = []
     dynamic = False
-    for key_node, value_node in zip(node.keys, node.values):
+    for key_node, value_node in zip(node.keys, node.values, strict=True):
         event = _literal_or_none(key_node)
         if not isinstance(event, str):
             dynamic = True
             continue
-        matchers = value_node.elts if isinstance(value_node, (ast.List, ast.Tuple)) else [value_node]
+        matchers = (
+            value_node.elts if isinstance(value_node, (ast.List, ast.Tuple)) else [value_node]
+        )
         if not isinstance(value_node, (ast.List, ast.Tuple)):
             dynamic = True
         for matcher_node in matchers:
@@ -875,18 +941,24 @@ def _hook_registrations(node: ast.AST) -> tuple[list[HookRegistration], bool]:
                 matcher_value = positional[0] if positional else by_name.get("matcher")
                 hooks_value = positional[1] if len(positional) > 1 else by_name.get("hooks")
                 timeout = _literal_or_none(
-                    positional[2] if len(positional) > 2 else by_name.get("timeout"))
+                    positional[2] if len(positional) > 2 else by_name.get("timeout")
+                )
                 registration.timeout = timeout if isinstance(timeout, (int, float)) else None
                 # `HookMatcher(matcher, hooks, timeout, on_failure)` field order (0.2.177+).
-                on_failure_node = positional[3] if len(positional) > 3 else by_name.get("on_failure")
+                on_failure_node = (
+                    positional[3] if len(positional) > 3 else by_name.get("on_failure")
+                )
                 if on_failure_node is not None:
                     on_failure = _literal_or_none(on_failure_node)
                     if isinstance(on_failure, str):
                         registration.on_failure = on_failure
-                    elif not (isinstance(on_failure_node, ast.Constant) and on_failure_node.value is None):
+                    elif not (
+                        isinstance(on_failure_node, ast.Constant) and on_failure_node.value is None
+                    ):
                         registration.on_failure_dynamic = True
-                elif any(k.arg is None for k in matcher_node.keywords) \
-                        or any(isinstance(a, ast.Starred) for a in positional):
+                elif any(k.arg is None for k in matcher_node.keywords) or any(
+                    isinstance(a, ast.Starred) for a in positional
+                ):
                     registration.on_failure_dynamic = True
             elif isinstance(matcher_node, ast.Dict):
                 registration.uses_hook_matcher = False
@@ -924,7 +996,7 @@ def _agent_defs(node: ast.AST) -> tuple[list[AgentDef], bool]:
         return [], True
     agents: list[AgentDef] = []
     dynamic = False
-    for key_node, value_node in zip(node.keys, node.values):
+    for key_node, value_node in zip(node.keys, node.values, strict=True):
         name = _literal_or_none(key_node)
         if not isinstance(name, str):
             dynamic = True
@@ -936,7 +1008,8 @@ def _agent_defs(node: ast.AST) -> tuple[list[AgentDef], bool]:
         elif isinstance(value_node, ast.Dict):
             definition.call = "dict"
             by_name = {
-                k.value: v for k, v in zip(value_node.keys, value_node.values)
+                k.value: v
+                for k, v in zip(value_node.keys, value_node.values, strict=True)
                 if isinstance(k, ast.Constant) and isinstance(k.value, str)
             }
         else:
@@ -984,7 +1057,9 @@ def _output_format(node: ast.AST) -> OutputFormat:
     record.type_value = declared if isinstance(declared, str) else None
     schema = _dict_get(node, "schema")
     record.has_schema = schema is not None
-    record.schema_is_dict = isinstance(schema, ast.Dict) or isinstance(_literal_or_none(schema), dict)
+    record.schema_is_dict = isinstance(schema, ast.Dict) or isinstance(
+        _literal_or_none(schema), dict
+    )
     if schema is not None and not record.schema_is_dict and isinstance(schema, ast.Name):
         # A schema held in a module constant is still a dict; look no further,
         # but do not claim it is malformed.
@@ -1055,9 +1130,11 @@ def extract_module(path: Path | str) -> ModuleFacts:
                 else:
                     refs.append(_unparse(element))
         server = SdkServer(
-            name=name if isinstance(name, str) else None, lineno=node.lineno,
+            name=name if isinstance(name, str) else None,
+            lineno=node.lineno,
             version=version if isinstance(version, str) else None,
-            tool_refs=refs, path=str(file),
+            tool_refs=refs,
+            path=str(file),
         )
         facts.sdk_servers.append(server)
     for node in ast.walk(tree):
@@ -1073,10 +1150,14 @@ def extract_module(path: Path | str) -> ModuleFacts:
     facts.query_calls = _query_calls(tree, str(file))
     facts.secrets = _secret_literals(tree, str(file))
     facts.model_refs = _model_refs(tree, facts, str(file))
-    facts.deprecated_options = sorted({
-        name for call in facts.options_calls for name in call.kwargs
-        if name in ("max_thinking_tokens", "debug_stderr")
-    })
+    facts.deprecated_options = sorted(
+        {
+            name
+            for call in facts.options_calls
+            for name in call.kwargs
+            if name in ("max_thinking_tokens", "debug_stderr")
+        }
+    )
     return facts
 
 
@@ -1117,10 +1198,16 @@ def _options_calls(tree: ast.AST, path: str, sdk_server_vars: dict[str, str]) ->
             elif isinstance(child, ast.If) and _is_dunder_main(child):
                 next_dunder = True
             elif isinstance(child, ast.Call) and _call_name(child) in OPTIONS_CALLS:
-                calls.append(_one_options_call(
-                    child, path, function, in_main or (in_dunder_main and function is None),
-                    sdk_server_vars, constants,
-                ))
+                calls.append(
+                    _one_options_call(
+                        child,
+                        path,
+                        function,
+                        in_main or (in_dunder_main and function is None),
+                        sdk_server_vars,
+                        constants,
+                    )
+                )
             visit(child, next_function, next_main, next_dunder)
 
     visit(tree, None, False, False)
@@ -1133,12 +1220,19 @@ def _is_dunder_main(node: ast.If) -> bool:
 
 
 def _one_options_call(
-    node: ast.Call, path: str, function: str | None, in_main: bool,
-    sdk_server_vars: dict[str, str], constants: dict[str, ast.AST] | None = None,
+    node: ast.Call,
+    path: str,
+    function: str | None,
+    in_main: bool,
+    sdk_server_vars: dict[str, str],
+    constants: dict[str, ast.AST] | None = None,
 ) -> OptionsCall:
     call = OptionsCall(
-        call=_call_name(node) or OPTIONS_CALL, lineno=node.lineno, path=path,
-        function=function, in_main=in_main,
+        call=_call_name(node) or OPTIONS_CALL,
+        lineno=node.lineno,
+        path=path,
+        function=function,
+        in_main=in_main,
         in_build_options=function == BUILD_OPTIONS,
     )
     for keyword in node.keywords:
@@ -1177,11 +1271,15 @@ def _query_calls(tree: ast.AST, path: str) -> list[QueryCall]:
         options_node = by_name.get("options")
         if options_node is None and name == CLIENT_CALL and node.args:
             options_node = node.args[0]
-        calls.append(QueryCall(
-            call=name, lineno=node.lineno, path=path,
-            has_options=options_node is not None,
-            options_expr=_unparse(options_node) if options_node is not None else None,
-        ))
+        calls.append(
+            QueryCall(
+                call=name,
+                lineno=node.lineno,
+                path=path,
+                has_options=options_node is not None,
+                options_expr=_unparse(options_node) if options_node is not None else None,
+            )
+        )
     return calls
 
 
@@ -1197,10 +1295,14 @@ def _secret_literals(tree: ast.AST, path: str) -> list[SecretLiteral]:
     for node in ast.walk(tree):
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
             if any(prefix in node.value for prefix in SECRET_PREFIXES):
-                found.append(SecretLiteral(
-                    kind="api_key_prefix", lineno=node.lineno, path=path,
-                    preview=node.value[:12] + "…",
-                ))
+                found.append(
+                    SecretLiteral(
+                        kind="api_key_prefix",
+                        lineno=node.lineno,
+                        path=path,
+                        preview=node.value[:12] + "…",
+                    )
+                )
     for node in ast.walk(tree):
         pairs: list[tuple[str, ast.AST]] = []
         if isinstance(node, ast.Assign):
@@ -1208,7 +1310,7 @@ def _secret_literals(tree: ast.AST, path: str) -> list[SecretLiteral]:
                 if isinstance(target, ast.Name):
                     pairs.append((target.id, node.value))
         elif isinstance(node, ast.Dict):
-            for key_node, value_node in zip(node.keys, node.values):
+            for key_node, value_node in zip(node.keys, node.values, strict=True):
                 key = _literal_or_none(key_node)
                 if isinstance(key, str):
                     pairs.append((key, value_node))
@@ -1222,13 +1324,21 @@ def _secret_literals(tree: ast.AST, path: str) -> list[SecretLiteral]:
             literal = _literal_or_none(value_node)
             if not isinstance(literal, str) or _looks_like_placeholder(literal):
                 continue
-            if any(existing.lineno == getattr(value_node, "lineno", 0)
-                   and existing.kind == "api_key_prefix" for existing in found):
+            if any(
+                existing.lineno == getattr(value_node, "lineno", 0)
+                and existing.kind == "api_key_prefix"
+                for existing in found
+            ):
                 continue
-            found.append(SecretLiteral(
-                kind="named_assignment", lineno=getattr(value_node, "lineno", 0),
-                name=name, path=path, preview=literal[:6] + "…",
-            ))
+            found.append(
+                SecretLiteral(
+                    kind="named_assignment",
+                    lineno=getattr(value_node, "lineno", 0),
+                    name=name,
+                    path=path,
+                    preview=literal[:6] + "…",
+                )
+            )
     return sorted(found, key=lambda s: (s.lineno, s.kind))
 
 
@@ -1236,11 +1346,13 @@ def _collect_model(value: Value, lineno: int, where: str, path: str) -> list[Mod
     refs: list[ModelRef] = []
     text = value.as_str()
     if isinstance(text, str) and text:
-        refs.append(ModelRef(value=text, lineno=lineno, where=where,
-                             env_var=value.env_var, path=path))
+        refs.append(
+            ModelRef(value=text, lineno=lineno, where=where, env_var=value.env_var, path=path)
+        )
     elif value.is_env and value.value is None:
-        refs.append(ModelRef(value="", lineno=lineno, where="env_default",
-                             env_var=value.env_var, path=path))
+        refs.append(
+            ModelRef(value="", lineno=lineno, where="env_default", env_var=value.env_var, path=path)
+        )
     return refs
 
 
@@ -1267,14 +1379,18 @@ def _model_refs(tree: ast.AST, facts: ModuleFacts, path: str) -> list[ModelRef]:
     for node in ast.walk(tree):
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
             if _MODEL_RE.match(node.value.strip()):
-                add(ModelRef(value=node.value.strip(), lineno=node.lineno,
-                             where="literal", path=path))
+                add(
+                    ModelRef(
+                        value=node.value.strip(), lineno=node.lineno, where="literal", path=path
+                    )
+                )
     return refs
 
 
 # ---------------------------------------------------------------------------
 # project facts
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class ProjectFacts:

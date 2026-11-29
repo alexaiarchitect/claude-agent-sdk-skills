@@ -72,8 +72,14 @@ def cmd_list(evals: Path) -> tuple[dict, int]:
     rows = [case_summary(case) for case in iter_cases(evals)]
     by_category: dict[str, int] = {}
     for row in rows:
-        by_category[row["category"] or "(none)"] = by_category.get(row["category"] or "(none)", 0) + 1
-    return {"cases": rows, "count": len(rows), "by_category": dict(sorted(by_category.items()))}, EXIT_OK
+        by_category[row["category"] or "(none)"] = (
+            by_category.get(row["category"] or "(none)", 0) + 1
+        )
+    return {
+        "cases": rows,
+        "count": len(rows),
+        "by_category": dict(sorted(by_category.items())),
+    }, EXIT_OK
 
 
 def cmd_rename(evals: Path, old: str, new: str, *, yes: bool, dry_run: bool) -> tuple[dict, int]:
@@ -81,8 +87,10 @@ def cmd_rename(evals: Path, old: str, new: str, *, yes: bool, dry_run: bool) -> 
     if source is None:
         return {"error": f"no case {old!r} under {evals}"}, EXIT_USAGE
     if not NAME_RE.match(new):
-        return {"error": f"{new!r} is not a usable directory name: lowercase letters, digits, "
-                         "'.', '-' and '_', starting with a letter or digit"}, EXIT_USAGE
+        return {
+            "error": f"{new!r} is not a usable directory name: lowercase letters, digits, "
+            "'.', '-' and '_', starting with a letter or digit"
+        }, EXIT_USAGE
     target = evals / new
     if target.exists():
         return {"error": f"{target} already exists"}, EXIT_USAGE
@@ -91,14 +99,18 @@ def cmd_rename(evals: Path, old: str, new: str, *, yes: bool, dry_run: bool) -> 
     text = prompt.read_text(encoding="utf-8")
     updated = re.sub(r"(?m)^name:\s*.*$", f"name: {new}", text, count=1)
     if updated == text and "name:" not in text.split("---")[1 if text.startswith("---") else 0]:
-        updated = text            # no `name:` key: the directory name is the identity
+        updated = text  # no `name:` key: the directory name is the identity
 
-    plan = {"move": [str(source), str(target)],
-            "frontmatter_name": new,
-            "note": "result files are keyed by `name`, so the frontmatter moves with the directory"}
+    plan = {
+        "move": [str(source), str(target)],
+        "frontmatter_name": new,
+        "note": "result files are keyed by `name`, so the frontmatter moves with the directory",
+    }
     if not yes:
-        return {"refused": "pass --yes to rename; a case is a record someone made deliberately",
-                "plan": plan}, EXIT_FINDINGS
+        return {
+            "refused": "pass --yes to rename; a case is a record someone made deliberately",
+            "plan": plan,
+        }, EXIT_FINDINGS
     if not dry_run:
         prompt.write_text(updated, encoding="utf-8")
         source.rename(target)
@@ -110,10 +122,12 @@ def cmd_delete(evals: Path, name: str, *, yes: bool, dry_run: bool) -> tuple[dic
     if source is None:
         return {"error": f"no case {name!r} under {evals}"}, EXIT_USAGE
     case = load_case(source)
-    plan = {"remove": str(source),
-            "graders": [Path(g.path).name for g in case.graders],
-            "note": "deleting a case deletes the only record that this behaviour was ever "
-                    "checked; prefer moving it to a `regression` category over removing it"}
+    plan = {
+        "remove": str(source),
+        "graders": [Path(g.path).name for g in case.graders],
+        "note": "deleting a case deletes the only record that this behaviour was ever "
+        "checked; prefer moving it to a `regression` category over removing it",
+    }
     if not yes:
         return {"refused": "pass --yes to delete", "plan": plan}, EXIT_FINDINGS
     if not dry_run:
@@ -128,8 +142,12 @@ def cmd_dedupe(evals: Path, *, yes: bool, dry_run: bool) -> tuple[dict, int]:
         if not body:
             continue
         groups.setdefault(body, []).append(
-            {"name": case.name, "dir": case.dir,
-             "graders": sorted({g.type for g in case.graders if g.type})})
+            {
+                "name": case.name,
+                "dir": case.dir,
+                "graders": sorted({g.type for g in case.graders if g.type}),
+            }
+        )
     duplicates = [members for members in groups.values() if len(members) > 1]
     if not duplicates:
         return {"duplicates": [], "note": "no two cases share a prompt body"}, EXIT_OK
@@ -141,7 +159,7 @@ def cmd_dedupe(evals: Path, *, yes: bool, dry_run: bool) -> tuple[dict, int]:
         "duplicates": [{"keep": members[0], "remove": members[1:]} for members in duplicates],
         "would_remove": removals,
         "note": "graders are NOT merged. If the duplicates assert different things, keep one "
-                "case and move the other's graders into it by hand before removing anything.",
+        "case and move the other's graders into it by hand before removing anything.",
     }
     if not yes:
         payload["refused"] = "pass --yes to remove the duplicates (the first of each group is kept)"
@@ -156,13 +174,16 @@ def cmd_dedupe(evals: Path, *, yes: bool, dry_run: bool) -> tuple[dict, int]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("project", nargs="?", default=".")
     parser.add_argument("command", choices=("list", "rename", "delete", "dedupe"))
     parser.add_argument("--from", dest="source", help="the case to rename or delete")
     parser.add_argument("--to", dest="target", help="the new name, for rename")
     parser.add_argument("--yes", action="store_true", help="confirm a destructive operation")
-    parser.add_argument("--dry-run", action="store_true", help="say what would happen, change nothing")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="say what would happen, change nothing"
+    )
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
 
@@ -183,8 +204,9 @@ def main(argv: list[str] | None = None) -> int:
         if not args.source or not args.target:
             print("error: rename needs --from and --to", file=sys.stderr)
             return EXIT_USAGE
-        payload, code = cmd_rename(evals, args.source, args.target,
-                                   yes=args.yes, dry_run=args.dry_run)
+        payload, code = cmd_rename(
+            evals, args.source, args.target, yes=args.yes, dry_run=args.dry_run
+        )
     elif args.command == "delete":
         if not args.source:
             print("error: delete needs --from", file=sys.stderr)
@@ -201,15 +223,20 @@ def main(argv: list[str] | None = None) -> int:
         print("| case | category | graders | tier | runs | ok |")
         print("|---|---|---|---|---|---|")
         for row in payload["cases"]:
-            print(f"| `{row['name']}` | {row['category'] or '—'} | "
-                  f"{', '.join(row['grader_types']) or '—'} | {row['tier']} | "
-                  f"{row['runs'] or '—'} | {'yes' if row['ok'] else 'NO'} |")
+            print(
+                f"| `{row['name']}` | {row['category'] or '—'} | "
+                f"{', '.join(row['grader_types']) or '—'} | {row['tier']} | "
+                f"{row['runs'] or '—'} | {'yes' if row['ok'] else 'NO'} |"
+            )
         print()
         print("by category: " + ", ".join(f"{k}={v}" for k, v in payload["by_category"].items()))
     else:
         print(f"# manage_cases {args.command}: {project}\n")
-        print(json.dumps({k: v for k, v in payload.items()
-                          if k not in ("project", "command")}, indent=2))
+        print(
+            json.dumps(
+                {k: v for k, v in payload.items() if k not in ("project", "command")}, indent=2
+            )
+        )
     if "error" in payload:
         print(f"error: {payload['error']}", file=sys.stderr)
     return code

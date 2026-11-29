@@ -40,8 +40,11 @@ def test_empty_directory_is_not_an_agent(tmp_path, monkeypatch):
 
 # -- the pins the plugin was checked against -------------------------------
 
+
 def test_the_environment_block_reports_what_the_plugin_was_checked_against(
-    agent_dir, fake_sdk, monkeypatch,
+    agent_dir,
+    fake_sdk,
+    monkeypatch,
 ):
     monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "tok")
     report = discover(agent_dir("good"), probe_runner=True, ask_cli=False)

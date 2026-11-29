@@ -34,7 +34,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 from agent_sdk_skills import RUNNER_VERSION  # noqa: E402
 from agent_sdk_skills.report import EXIT_FINDINGS, EXIT_OK, EXIT_USAGE  # noqa: E402
 from agent_sdk_skills.runner_version import (  # noqa: E402
-    MANIFEST_FILE, PACKAGE_NAME, build_manifest, inspect_runner_copy, sha256_of,
+    MANIFEST_FILE,
+    PACKAGE_NAME,
+    build_manifest,
+    inspect_runner_copy,
+    sha256_of,
 )
 from agent_sdk_skills.templating import WriteItem, WritePlan  # noqa: E402
 
@@ -68,7 +72,8 @@ def build_plan(source: Path, package: Path, *, upgrade: bool) -> tuple[WritePlan
     added = sorted(set(wanted) - set(present))
     removed = sorted(set(present) - set(wanted))
     changed = sorted(
-        rel for rel in set(wanted) & set(present)
+        rel
+        for rel in set(wanted) & set(present)
         if sha256_of(wanted[rel]) != sha256_of(present[rel])
     )
     copy = inspect_runner_copy(package.parent)
@@ -81,19 +86,36 @@ def build_plan(source: Path, package: Path, *, upgrade: bool) -> tuple[WritePlan
         target = package / rel
         content = wanted[rel].read_text(encoding="utf-8")
         if rel in changed:
-            plan.items.append(WriteItem(
-                str(target), content, action="overwrite" if upgrade else "skip",
-                reason=("locally modified — this upgrade replaces your edits"
-                        if rel in clobbered else "changed in this runner version")
-                if upgrade else "a copy exists; pass --upgrade"))
+            plan.items.append(
+                WriteItem(
+                    str(target),
+                    content,
+                    action="overwrite" if upgrade else "skip",
+                    reason=(
+                        "locally modified — this upgrade replaces your edits"
+                        if rel in clobbered
+                        else "changed in this runner version"
+                    )
+                    if upgrade
+                    else "a copy exists; pass --upgrade",
+                )
+            )
         elif rel in added:
-            plan.items.append(WriteItem(str(target), content, action="create",
-                                        reason="new in this runner version" if present else None))
+            plan.items.append(
+                WriteItem(
+                    str(target),
+                    content,
+                    action="create",
+                    reason="new in this runner version" if present else None,
+                )
+            )
         # An identical file needs no write and does not belong in the plan.
     for rel in removed:
-        plan.block(str(package / rel),
-                   "removed from this runner version; delete it by hand after the upgrade, "
-                   "or keep it if it is yours")
+        plan.block(
+            str(package / rel),
+            "removed from this runner version; delete it by hand after the upgrade, "
+            "or keep it if it is yours",
+        )
 
     summary = {
         "source": str(source),
@@ -110,10 +132,12 @@ def build_plan(source: Path, package: Path, *, upgrade: bool) -> tuple[WritePlan
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("project", nargs="?", default=".")
-    parser.add_argument("--upgrade", action="store_true",
-                        help="replace an existing copy, after showing the diff")
+    parser.add_argument(
+        "--upgrade", action="store_true", help="replace an existing copy, after showing the diff"
+    )
     parser.add_argument("--dry-run", action="store_true", help="print the plan and write nothing")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
@@ -122,7 +146,7 @@ def main(argv: list[str] | None = None) -> int:
     if not project.is_dir():
         print(f"error: {project} is not a directory", file=sys.stderr)
         return EXIT_USAGE
-    if not SOURCE.is_dir():                  # pragma: no cover - ships with the plugin
+    if not SOURCE.is_dir():  # pragma: no cover - ships with the plugin
         print(f"error: this plugin has no runner package at {SOURCE}", file=sys.stderr)
         return EXIT_USAGE
 
@@ -131,13 +155,21 @@ def main(argv: list[str] | None = None) -> int:
     existed = package.is_dir()
     if existed and not args.upgrade:
         copy = inspect_runner_copy(runner_dir)
-        relation = {"same": "the same version as", "older": "older than",
-                    "newer": "newer than"}.get(copy.status, "an unknown version beside")
-        message = (f"a runner copy is already installed ({copy.version or 'no VERSION file'}, "
-                   f"{relation} the plugin's {RUNNER_VERSION})")
-        payload = {"refused": True, "reason": message, "copy": copy.to_dict(),
-                   "fix": "pass --upgrade to replace it; the diff is printed before anything "
-                          "is written"}
+        relation = {
+            "same": "the same version as",
+            "older": "older than",
+            "newer": "newer than",
+        }.get(copy.status, "an unknown version beside")
+        message = (
+            f"a runner copy is already installed ({copy.version or 'no VERSION file'}, "
+            f"{relation} the plugin's {RUNNER_VERSION})"
+        )
+        payload = {
+            "refused": True,
+            "reason": message,
+            "copy": copy.to_dict(),
+            "fix": "pass --upgrade to replace it; the diff is printed before anything is written",
+        }
         if args.json:
             print(json.dumps(payload, indent=2))
         else:
@@ -155,14 +187,16 @@ def main(argv: list[str] | None = None) -> int:
         written = plan.apply()
         manifest_path.write_text(build_manifest(package), encoding="utf-8")
         written.append(str(manifest_path))
-    summary.update({
-        "installed": bool(written),
-        "upgraded": existed,
-        "dry_run": args.dry_run,
-        "plan": plan.to_dict(),
-        "written": len(written),
-        "manifest": str(manifest_path),
-    })
+    summary.update(
+        {
+            "installed": bool(written),
+            "upgraded": existed,
+            "dry_run": args.dry_run,
+            "plan": plan.to_dict(),
+            "written": len(written),
+            "manifest": str(manifest_path),
+        }
+    )
 
     if args.json:
         print(json.dumps(summary, indent=2))
@@ -174,13 +208,17 @@ def main(argv: list[str] | None = None) -> int:
         if existed:
             print(f"- copy version: {summary['copy_version']} ({summary['copy_status']})")
         files = summary["files"]
-        print(f"- files: {len(files['added'])} added, {len(files['changed'])} changed, "
-              f"{len(files['removed'])} removed, {files['total']} total")
+        print(
+            f"- files: {len(files['added'])} added, {len(files['changed'])} changed, "
+            f"{len(files['removed'])} removed, {files['total']} total"
+        )
         for rel in files["removed"]:
             print(f"  - removed upstream: `{rel}`")
         if summary["would_overwrite_local_edits"]:
-            print("- **local edits that this upgrade replaces (DEP004):** "
-                  + ", ".join(f"`{r}`" for r in summary["would_overwrite_local_edits"]))
+            print(
+                "- **local edits that this upgrade replaces (DEP004):** "
+                + ", ".join(f"`{r}`" for r in summary["would_overwrite_local_edits"])
+            )
         print()
         print(plan.to_md())
         if args.dry_run:

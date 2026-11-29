@@ -68,12 +68,14 @@ def _paragraphs(text: str):
 
 # -- 1. pins and version ----------------------------------------------------------
 
+
 def test_the_pins_moved_to_0_2_179_and_2_1_319():
     # Moved forward on 2026-12-01 (docs read at 2.1.334, pins unchanged, release 0.2.9).
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     # 0.2.179 / 2.1.319 at this sync; the pins only move forward (0.2.182 / 2.1.325 from
     # 2026-11-14, 0.2.183 / 2.1.326 from 2026-11-17, 0.2.187 / 2.1.330 from 2026-11-21).
     import agent_sdk_skills as plugin
+
     assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.189", "2.1.332")
     assert plugin.DOCS_READ_AT_CLI == "2.1.334"
     assert plugin.SDK_MIN_SUPPORTED == "0.2.140", "the minimum does not move with the pin"
@@ -96,13 +98,17 @@ def test_the_release_is_0_2_4_everywhere_lane_a_owns():
     # Moved forward on 2026-12-01 (docs read at 2.1.334, pins unchanged, release 0.2.9).
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     import agent_sdk_skills as plugin
+
     # 0.2.4 at this sync; the release follows the current constants (0.2.5 from 2026-11-14,
     # 0.2.6 from 2026-11-17, 0.2.7 from 2026-11-21).
     assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.9"
     assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.9"
     assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.9"
     assert 'version = "0.2.9"' in read("pyproject.toml")
-    assert read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip() == "0.2.9"
+    assert (
+        read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip()
+        == "0.2.9"
+    )
 
 
 def test_the_fixtures_carry_0_2_4_and_the_new_pins():
@@ -111,11 +117,14 @@ def test_the_fixtures_carry_0_2_4_and_the_new_pins():
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     for aggregate in (PLUGIN_ROOT / "tests" / "fixtures" / "results").glob("*/aggregate.json"):
         payload = json.loads(aggregate.read_text(encoding="utf-8"))
-        assert (payload["runner_version"], payload["sdk_version"], payload["cli_version"]) \
-            == ("0.2.9", "0.2.189", "2.1.332"), aggregate
+        assert (payload["runner_version"], payload["sdk_version"], payload["cli_version"]) == (
+            "0.2.9",
+            "0.2.189",
+            "2.1.332",
+        ), aggregate
     for config in (PLUGIN_ROOT / "tests").rglob("eval_config.json"):
         if "stale_runner" in config.parts:
-            continue                       # stale on purpose (0.0.1)
+            continue  # stale on purpose (0.0.1)
         assert json.loads(config.read_text(encoding="utf-8"))["runner_version"] == "0.2.9", config
     assert "claude-agent-sdk==0.2.189" in read("tests/fixtures/agents/ci_ready/requirements.txt")
 
@@ -124,7 +133,9 @@ def test_the_stubs_report_the_new_pins():
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     stub = read("tests/fixtures/stubs/claude_agent_sdk/__init__.py")
     assert '__version__ = "0.2.189"' in stub and '__cli_version__ = "2.1.332"' in stub
-    assert '__cli_version__ = "2.1.332"' in read("tests/fixtures/stubs/claude_agent_sdk/_cli_version.py")
+    assert '__cli_version__ = "2.1.332"' in read(
+        "tests/fixtures/stubs/claude_agent_sdk/_cli_version.py"
+    )
     fake = read("tests/fixtures/bin/fake_sdk.py")
     assert '"FAKE_SDK_VERSION", "0.2.189"' in fake and '"FAKE_SDK_CLI_VERSION", "2.1.332"' in fake
 
@@ -133,7 +144,9 @@ def test_the_sdk_venv_and_the_live_command_name_the_pin():
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     conftest = read("tests/conftest.py")
     assert 'SDK_VENV_NAME = "casdk-venv-0.2.189"' in conftest
-    assert 'SDK_VENV_FALLBACK = "casdk-venv-0.2.187"' in conftest, "the previous pin stays a fallback"
+    assert 'SDK_VENV_FALLBACK = "casdk-venv-0.2.187"' in conftest, (
+        "the previous pin stays a fallback"
+    )
     assert "casdk-venv-0.2.189/bin/python" in read("tests/runner/test_live.py")
 
 
@@ -147,10 +160,12 @@ def test_the_surface_test_measured_the_new_pin():
 def test_the_runner_stale_rubric_names_0_2_4():  # awaits lane B
     # 0.2.4 at this sync; the rubric follows the current runner (0.2.7 from 2026-11-21).
     from agent_sdk_skills import RUNNER_VERSION
+
     assert RUNNER_VERSION in read("plugin-evals/runner-stale/graders/criteria.md")
 
 
 # -- 2. the changelog -----------------------------------------------------------------
+
 
 def _section() -> str:
     text = read("runner/agent_sdk_evals/CHANGELOG.md")
@@ -160,15 +175,26 @@ def _section() -> str:
 
 def test_the_changelog_records_a_cli_only_release():
     section = flat(_section())
-    for needle in ("cli-only release", "byte-identical", "types.py:<line>` citation holds",
-                   "releases/tag/v0.2.179", "v0.2.178...v0.2.179",
-                   "one runner behaviour changed", "what a 0.2.3 copy should know",
-                   "the runner disables claude code auto memory in eval runs so runs stay independent",
-                   "claude_code_disable_auto_memory=1",
-                   "15 `capabilities`", "mcp_call_check_permissions_v1", "never requires them",
-                   "exits 1", "full disk", "claude_code_disable_mcp_task_background",
-                   "claude_code_drop_unavailable_deferred_tool", "identical to 2.1.318's",
-                   'docs_read_at_cli = "2.1.319"'):
+    for needle in (
+        "cli-only release",
+        "byte-identical",
+        "types.py:<line>` citation holds",
+        "releases/tag/v0.2.179",
+        "v0.2.178...v0.2.179",
+        "one runner behaviour changed",
+        "what a 0.2.3 copy should know",
+        "the runner disables claude code auto memory in eval runs so runs stay independent",
+        "claude_code_disable_auto_memory=1",
+        "15 `capabilities`",
+        "mcp_call_check_permissions_v1",
+        "never requires them",
+        "exits 1",
+        "full disk",
+        "claude_code_disable_mcp_task_background",
+        "claude_code_drop_unavailable_deferred_tool",
+        "identical to 2.1.318's",
+        'docs_read_at_cli = "2.1.319"',
+    ):
         assert needle in section, needle
 
 
@@ -189,8 +215,11 @@ def test_the_changelog_never_cites_a_0_2_179_changelog_entry():
 
 # -- 3. the 2.1.319 init fixture (CONTRACTS §20.2) -------------------------------------
 
+
 def _lines(path: Path) -> list[dict]:
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return [
+        json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()
+    ]
 
 
 def test_the_2_1_319_init_fixture_pair_exists_and_is_scrubbed():
@@ -217,7 +246,10 @@ def test_the_2_1_319_init_has_fifteen_capabilities():
 def test_the_fixture_is_registered_and_the_capture_comment_counts_it():
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     readme = flat(read("tests/fixtures/README.md"))
-    assert "`traces/init_2_1_319.*`" in readme and "11, 13, 14, 15, 19, 20, 22 and 23 `capabilities`" in readme
+    assert (
+        "`traces/init_2_1_319.*`" in readme
+        and "11, 13, 14, 15, 19, 20, 22 and 23 `capabilities`" in readme
+    )
     assert "**`traces/init_2_1_319.script.jsonl`**" in readme
     assert "15 on 2.1.319" in flat(read("runner/agent_sdk_evals/capture.py"))
     assert "init_2_1_319" in read("tests/runner/test_runner_capture.py")
@@ -242,21 +274,52 @@ ARTICLES_30_41 = (
     CLAUDE_DEV.format("building-with-claude-sonnet-5-5"),
     CLAUDE_DEV.format("getting-started-with-claude-code-mods"),
 )
-DATES_30_41 = dict(zip(ARTICLES_30_41, (
-    "2026-11-06", "2026-04-10", "2026-04-30", "2026-05-20", "2026-06-02", "2026-06-03",
-    "2026-07-24", "2026-09-22", "2026-09-25", "2026-09-25", "2026-09-28", "2026-10-01",
-)))
-IDS_30_41 = ("memory", "seeing-like-an-agent", "prompt-caching", "html", "dynamic-workflows",
-             "skills", "context-engineering-5", "opus-5-5", "effort", "task-cost", "sonnet-5-5",
-             "mods")
+DATES_30_41 = dict(
+    zip(
+        ARTICLES_30_41,
+        (
+            "2026-11-06",
+            "2026-04-10",
+            "2026-04-30",
+            "2026-05-20",
+            "2026-06-02",
+            "2026-06-03",
+            "2026-07-24",
+            "2026-09-22",
+            "2026-09-25",
+            "2026-09-25",
+            "2026-09-28",
+            "2026-10-01",
+        ),
+        strict=True,
+    )
+)
+IDS_30_41 = (
+    "memory",
+    "seeing-like-an-agent",
+    "prompt-caching",
+    "html",
+    "dynamic-workflows",
+    "skills",
+    "context-engineering-5",
+    "opus-5-5",
+    "effort",
+    "task-cost",
+    "sonnet-5-5",
+    "mods",
+)
 
 
 def _articles_1_29():
     earlier = _load("tests/skills/test_sync_2026_11_02.py", "sync_2026_11_02_for_11_08")
     later = _load("tests/skills/test_sync_2026_11_04.py", "sync_2026_11_04_for_11_08")
     latest = _load("tests/skills/test_sync_2026_11_05.py", "sync_2026_11_05_for_11_08")
-    return (earlier.ARTICLES_1_14 + earlier.ARTICLES_15_23 + later.ARTICLES_24_25
-            + latest.ARTICLES_26_29)
+    return (
+        earlier.ARTICLES_1_14
+        + earlier.ARTICLES_15_23
+        + later.ARTICLES_24_25
+        + latest.ARTICLES_26_29
+    )
 
 
 def test_there_are_forty_one_distinct_articles():
@@ -291,10 +354,14 @@ def test_each_new_article_citation_is_followed_by_a_dated_parenthetical(url):  #
     following = re.compile(re.escape(url) + r">?\)?\s*\(\s*\"[^\"]+\",\s*" + DATES_30_41[url])
     citing = [p for p in skill_docs() if url in p.read_text(encoding="utf-8")]
     assert citing, url
-    assert any(following.search(p.read_text(encoding="utf-8")) for p in citing), \
-        f"{url} never followed by (\"title\", {DATES_30_41[url]}, ...)"
-    undated = [str(p.relative_to(PLUGIN_ROOT)) for p in citing
-               if DATES_30_41[url] not in p.read_text(encoding="utf-8")]
+    assert any(following.search(p.read_text(encoding="utf-8")) for p in citing), (
+        f'{url} never followed by ("title", {DATES_30_41[url]}, ...)'
+    )
+    undated = [
+        str(p.relative_to(PLUGIN_ROOT))
+        for p in citing
+        if DATES_30_41[url] not in p.read_text(encoding="utf-8")
+    ]
     assert undated == [], f"{url} without {DATES_30_41[url]} in {undated}"
 
 
@@ -328,19 +395,26 @@ def test_the_memory_reference_is_linked_from_the_router_map():  # awaits lane B
 
 # -- 6. stale wording is gone ------------------------------------------------------------------
 
+
 def test_no_skill_file_says_the_hooks_page_lacks_the_monitor_rule():  # awaits lane B
     """The SDK hooks page carries the Monitor rule since 2026-11-06 (CONTRACTS §20.4)."""
     pattern = re.compile(r"(?:doesn't|does not|don't|do not) (?:yet )?carry the monitor rule")
-    offenders = [str(p.relative_to(PLUGIN_ROOT)) for p in sorted(SKILLS.rglob("*.md"))
-                 if pattern.search(flat(p.read_text(encoding="utf-8")))]
+    offenders = [
+        str(p.relative_to(PLUGIN_ROOT))
+        for p in sorted(SKILLS.rglob("*.md"))
+        if pattern.search(flat(p.read_text(encoding="utf-8")))
+    ]
     assert offenders == []
 
 
 def test_no_skill_file_quotes_the_old_glob_heading():  # awaits lane B
     """The permissions heading is now "`Write(path)`, `Glob(path)`, and `Grep(path)`
     rules don't match" (CONTRACTS §20.5)."""
-    offenders = [str(p.relative_to(PLUGIN_ROOT)) for p in sorted(SKILLS.rglob("*.md"))
-                 if "`glob(path)` rules never match" in flat(p.read_text(encoding="utf-8"))]
+    offenders = [
+        str(p.relative_to(PLUGIN_ROOT))
+        for p in sorted(SKILLS.rglob("*.md"))
+        if "`glob(path)` rules never match" in flat(p.read_text(encoding="utf-8"))
+    ]
     assert offenders == []
 
 
@@ -349,19 +423,25 @@ NOT_SDK = re.compile(r"not an (?:agent )?sdk feature")
 
 
 def test_the_auto_memory_scanner_reads_one_paragraph_at_a_time():
-    sample = ("Claude Code's auto memory is not an SDK feature.\n\n"
-              "The Workflow tool is not an SDK feature.\n\n"
-              "Claude Code's auto memory, which an SDK session inherits unless you turn it off.")
-    hits = [p for p in _paragraphs(sample) if AUTO_MEMORY.search(flat(p)) and NOT_SDK.search(flat(p))]
+    sample = (
+        "Claude Code's auto memory is not an SDK feature.\n\n"
+        "The Workflow tool is not an SDK feature.\n\n"
+        "Claude Code's auto memory, which an SDK session inherits unless you turn it off."
+    )
+    hits = [
+        p for p in _paragraphs(sample) if AUTO_MEMORY.search(flat(p)) and NOT_SDK.search(flat(p))
+    ]
     assert hits == ["Claude Code's auto memory is not an SDK feature."]
 
 
 def test_no_skill_file_says_auto_memory_is_not_an_sdk_feature():  # awaits lanes B/C
     """Auto memory loads in Agent SDK sessions by default (CONTRACTS §20.9)."""
-    offenders = [f"{p.relative_to(PLUGIN_ROOT)}: {flat(par)[:120]}"
-                 for p in sorted(SKILLS.rglob("*.md"))
-                 for par in _paragraphs(p.read_text(encoding="utf-8"))
-                 if AUTO_MEMORY.search(flat(par)) and NOT_SDK.search(flat(par))]
+    offenders = [
+        f"{p.relative_to(PLUGIN_ROOT)}: {flat(par)[:120]}"
+        for p in sorted(SKILLS.rglob("*.md"))
+        for par in _paragraphs(p.read_text(encoding="utf-8"))
+        if AUTO_MEMORY.search(flat(par)) and NOT_SDK.search(flat(par))
+    ]
     assert offenders == []
 
 
@@ -371,59 +451,119 @@ def test_no_skill_file_says_auto_memory_is_not_an_sdk_feature():  # awaits lanes
 
 LANE_PRESENT: tuple[tuple[str, tuple[str, ...]], ...] = (  # awaits lane B
     # lane C (reported 2026-11-08)
-    ("skills/agent-design/references/memory-design.md",
-     ("an agent sdk session inherits claude code's auto memory by default, regardless of "
-      "`setting_sources`, until `claude_code_disable_auto_memory=1` is set in `env`",
-      "memory note is a prediction about what a future session will need")),
-    ("skills/agent-design/references/long-running-harness.md", ("a progress file is not a memory note.",)),
-    ("skills/agent-design/references/context-engineering.md",
-     ("the description is a trigger, not a summary",
-      "that is claude code's prompt, not a change to the sdk's `claude_code` preset")),
-    ("skills/agent-design/references/tool-design.md",
-     ("design from the model's seat.", "argues that html gets read where long markdown does not")),
-    ("skills/agent-design/references/subagent-decisions.md",
-     ("so treat it as claude code's, not an sdk api",)),
-    ("skills/agent-design/references/agent-loop.md",
-     ("keep the task list in a file, which survives compaction",)),
+    (
+        "skills/agent-design/references/memory-design.md",
+        (
+            "an agent sdk session inherits claude code's auto memory by default, regardless of "
+            "`setting_sources`, until `claude_code_disable_auto_memory=1` is set in `env`",
+            "memory note is a prediction about what a future session will need",
+        ),
+    ),
+    (
+        "skills/agent-design/references/long-running-harness.md",
+        ("a progress file is not a memory note.",),
+    ),
+    (
+        "skills/agent-design/references/context-engineering.md",
+        (
+            "the description is a trigger, not a summary",
+            "that is claude code's prompt, not a change to the sdk's `claude_code` preset",
+        ),
+    ),
+    (
+        "skills/agent-design/references/tool-design.md",
+        (
+            "design from the model's seat.",
+            "argues that html gets read where long markdown does not",
+        ),
+    ),
+    (
+        "skills/agent-design/references/subagent-decisions.md",
+        ("so treat it as claude code's, not an sdk api",),
+    ),
+    (
+        "skills/agent-design/references/agent-loop.md",
+        ("keep the task list in a file, which survives compaction",),
+    ),
     ("skills/eval-analyze/references/reliability.md", ("hold `effort` fixed.",)),
-    ("skills/eval-analyze/references/efficiency.md",
-     ("cache-read share = cache_read_input_tokens / (input_tokens + cache_creation_input_tokens "
-      "+ cache_read_input_tokens)",)),
-    ("skills/eval-create/references/memory-and-multiturn.md",
-     ("keep the memory folder inside the run's working directory.",)),
+    (
+        "skills/eval-analyze/references/efficiency.md",
+        (
+            "cache-read share = cache_read_input_tokens / (input_tokens + cache_creation_input_tokens "
+            "+ cache_read_input_tokens)",
+        ),
+    ),
+    (
+        "skills/eval-create/references/memory-and-multiturn.md",
+        ("keep the memory folder inside the run's working directory.",),
+    ),
     ("skills/agent-design/SKILL.md", ("memory across sessions.", "references/memory-design.md")),
     # lane B (reported 2026-11-08)
-    ("skills/agent-harness/references/hooks-catalog.md",
-     ("a `bash` matcher also runs for monitor commands, and the sdk hooks page now says so (2026-11-06)",
-      "to allow or rewrite a monitor call, use a matcher that includes monitor (`bash|monitor`, `.*`, or none)",
-      "## mods: hooks shipped inside a plugin", "it's a safety net, not a permission system")),
-    ("skills/agent-harness/references/permission-model.md",
-     ("\"`write(path)`, `glob(path)`, and `grep(path)` rules don't match\"",
-      # the settings page documented the key on 2026-11-10; the needle follows the current wording
-      "`permissions.denyinsteadofprompting` (claude code 2.1.319+; on the settings page since 2026-11-10")),
-    ("skills/agent-harness/references/context-and-settings.md",
-     ("the python sdk doesn't expose an equivalent method; send `/reload-plugins` as a prompt in the session instead",
-      "write the description for when to trigger the skill, and grow a gotchas section from observed failures")),
-    ("skills/agent-harness/references/subagent-design.md",
-     ("a harness written per task.", "the workflow tool is claude code's, not an sdk api")),
-    ("skills/agent-sdk/references/environment.md",
-     ("2.1.319 sends 15 `capabilities`, adding `mcp_call_check_permissions_v1` (undocumented; recorded, never required)",)),
-    ("skills/agent-deploy/references/cost-controls.md",
-     ("keep the cache prefix stable.", "higher effort mostly buys verification and edge-case testing",
-      "price the task, not the token.")),
-    ("skills/agent-review/references/model-policy.md",
-     ("check a subagent's evidence before accepting its report", "sonnet 5.5 or opus 5.5.")),
+    (
+        "skills/agent-harness/references/hooks-catalog.md",
+        (
+            "a `bash` matcher also runs for monitor commands, and the sdk hooks page now says so (2026-11-06)",
+            "to allow or rewrite a monitor call, use a matcher that includes monitor (`bash|monitor`, `.*`, or none)",
+            "## mods: hooks shipped inside a plugin",
+            "it's a safety net, not a permission system",
+        ),
+    ),
+    (
+        "skills/agent-harness/references/permission-model.md",
+        (
+            '"`write(path)`, `glob(path)`, and `grep(path)` rules don\'t match"',
+            # the settings page documented the key on 2026-11-10; the needle follows the current wording
+            "`permissions.denyinsteadofprompting` (claude code 2.1.319+; on the settings page since 2026-11-10",
+        ),
+    ),
+    (
+        "skills/agent-harness/references/context-and-settings.md",
+        (
+            "the python sdk doesn't expose an equivalent method; send `/reload-plugins` as a prompt in the session instead",
+            "write the description for when to trigger the skill, and grow a gotchas section from observed failures",
+        ),
+    ),
+    (
+        "skills/agent-harness/references/subagent-design.md",
+        ("a harness written per task.", "the workflow tool is claude code's, not an sdk api"),
+    ),
+    (
+        "skills/agent-sdk/references/environment.md",
+        (
+            "2.1.319 sends 15 `capabilities`, adding `mcp_call_check_permissions_v1` (undocumented; recorded, never required)",
+        ),
+    ),
+    (
+        "skills/agent-deploy/references/cost-controls.md",
+        (
+            "keep the cache prefix stable.",
+            "higher effort mostly buys verification and edge-case testing",
+            "price the task, not the token.",
+        ),
+    ),
+    (
+        "skills/agent-review/references/model-policy.md",
+        ("check a subagent's evidence before accepting its report", "sonnet 5.5 or opus 5.5."),
+    ),
 )
 
 LANE_ABSENT: tuple[tuple[str, tuple[str, ...]], ...] = (  # lanes B/C, reported 2026-11-08
-    ("skills/agent-harness/references/hooks-catalog.md",
-     ("the hooks page read 2026-11-04 doesn't carry the monitor rule",)),
-    ("skills/agent-harness/references/permission-model.md",
-     ("`write(path)`, `notebookedit(path)`, and `glob(path)` rules never match",)),
-    ("skills/agent-harness/references/context-and-settings.md",
-     ("memory files (`claude.md`, auto memory) loaded through `setting_sources`",)),
-    ("skills/agent-review/references/options-reference.md",
-     ("the python docs page still shows the old `{file, network}` shape",)),
+    (
+        "skills/agent-harness/references/hooks-catalog.md",
+        ("the hooks page read 2026-11-04 doesn't carry the monitor rule",),
+    ),
+    (
+        "skills/agent-harness/references/permission-model.md",
+        ("`write(path)`, `notebookedit(path)`, and `glob(path)` rules never match",),
+    ),
+    (
+        "skills/agent-harness/references/context-and-settings.md",
+        ("memory files (`claude.md`, auto memory) loaded through `setting_sources`",),
+    ),
+    (
+        "skills/agent-review/references/options-reference.md",
+        ("the python docs page still shows the old `{file, network}` shape",),
+    ),
 )
 
 

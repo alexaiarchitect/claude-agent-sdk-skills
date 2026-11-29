@@ -27,7 +27,9 @@ from agent_sdk_skills.results import load_all  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("path", nargs="?", default=".")
     parser.add_argument("--n", type=int, default=5)
     parser.add_argument("--seed", type=int, default=0)
@@ -45,9 +47,15 @@ def main(argv: list[str] | None = None) -> int:
             for run in case.runs:
                 if run.status == "PASSED":
                     judged = any(g.type == "llm" for g in run.graders)
-                    pool.append({"case": name, "run": run.run, "judged": judged,
-                                 "trace": str(Path(run_dir.path) / run.trace) if run.trace else None,
-                                 "graders": [g.to_dict() for g in run.graders]})
+                    pool.append(
+                        {
+                            "case": name,
+                            "run": run.run,
+                            "judged": judged,
+                            "trace": str(Path(run_dir.path) / run.trace) if run.trace else None,
+                            "graders": [g.to_dict() for g in run.graders],
+                        }
+                    )
     rng = random.Random(args.seed)
     judged = [p for p in pool if p["judged"]]
     others = [p for p in pool if not p["judged"]]
@@ -57,14 +65,18 @@ def main(argv: list[str] | None = None) -> int:
     if args.json:
         print(json.dumps({"sample": sample, "pool": len(pool), "seed": args.seed}, indent=2))
     else:
-        print(f"# calibration sample ({len(sample)} of {len(pool)} passing runs, seed {args.seed})\n")
+        print(
+            f"# calibration sample ({len(sample)} of {len(pool)} passing runs, seed {args.seed})\n"
+        )
         for item in sample:
             print(f"- `{item['case']}` run {item['run']}" + (" (judged)" if item["judged"] else ""))
             print(f"  - trace: {item['trace']}")
             for grader in item["graders"]:
                 reason = f" — {grader['reason']}" if grader.get("reason") else ""
                 print(f"  - {grader['name']} ({grader['type']}): {grader['status']}{reason}")
-        print("\nFor each: read the trace, decide whether you would have passed it, and note disagreements.")
+        print(
+            "\nFor each: read the trace, decide whether you would have passed it, and note disagreements."
+        )
     return EXIT_OK
 
 

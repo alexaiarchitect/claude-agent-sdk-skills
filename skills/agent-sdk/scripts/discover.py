@@ -34,12 +34,22 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("path", nargs="?", default=".", help="project root, agent module, or evals/ dir")
+    parser.add_argument(
+        "path", nargs="?", default=".", help="project root, agent module, or evals/ dir"
+    )
     parser.add_argument("--format", choices=("json", "md"), default="md")
-    parser.add_argument("--json", action="store_const", const="json", dest="format",
-                        help="shorthand for --format json")
-    parser.add_argument("--focus", default=",".join(ALL_FOCUS),
-                        help=f"comma-separated subset of {', '.join(ALL_FOCUS)}")
+    parser.add_argument(
+        "--json",
+        action="store_const",
+        const="json",
+        dest="format",
+        help="shorthand for --format json",
+    )
+    parser.add_argument(
+        "--focus",
+        default=",".join(ALL_FOCUS),
+        help=f"comma-separated subset of {', '.join(ALL_FOCUS)}",
+    )
     parser.add_argument("--no-probe", action="store_true", help="skip the interpreter/SDK probe")
     parser.add_argument("--no-cli", action="store_true", help="skip `claude auth status`")
     args = parser.parse_args(argv)
@@ -51,7 +61,10 @@ def main(argv: list[str] | None = None) -> int:
     focus = [f.strip() for f in args.focus.split(",") if f.strip()]
     unknown = sorted(set(focus) - set(ALL_FOCUS))
     if unknown:
-        print(f"error: unknown focus {', '.join(unknown)}; choose from {', '.join(ALL_FOCUS)}", file=sys.stderr)
+        print(
+            f"error: unknown focus {', '.join(unknown)}; choose from {', '.join(ALL_FOCUS)}",
+            file=sys.stderr,
+        )
         return EXIT_USAGE
 
     report = discover(target, focus=focus, probe_runner=not args.no_probe, ask_cli=not args.no_cli)

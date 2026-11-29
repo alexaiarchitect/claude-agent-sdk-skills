@@ -32,6 +32,7 @@ def ids(findings):
 
 # -- loading ---------------------------------------------------------------
 
+
 def test_a_mock_takes_its_names_from_its_path(mocks_root):
     """The runner builds the server from the directory, so the path is the truth."""
     mock = load_mock(mocks_root / "mocks" / "library" / "lookup_book.md")
@@ -72,7 +73,10 @@ def test_mocks_are_grouped_by_server(mocks_root):
     grouped = mocks_by_server(mocks_root)
     assert set(grouped) == {"library", "broken"}
     assert sorted(m.tool for m in grouped["library"]) == [
-        "cancel_reservation", "lookup_book", "reserve_book"]
+        "cancel_reservation",
+        "lookup_book",
+        "reserve_book",
+    ]
 
 
 def test_the_qualified_tool_names_are_what_the_model_sees(good_evals):
@@ -100,6 +104,7 @@ def test_the_summary_describes_a_suites_mocks(good_evals):
 
 
 # -- SIM010: the schema ----------------------------------------------------
+
 
 def test_a_mock_without_a_schema_is_an_error(mocks_root):
     mock = load_mock(mocks_root / "mocks" / "broken" / "no_schema.md")
@@ -130,6 +135,7 @@ def test_a_mock_with_no_body_and_no_error_warns(tmp_path):
 
 
 # -- SIM011 / SIM012 / SIM013 ---------------------------------------------
+
 
 def test_a_mock_with_both_an_error_and_a_body_is_ambiguous(mocks_root):
     mock = load_mock(mocks_root / "mocks" / "broken" / "error_and_body.md")
@@ -165,6 +171,7 @@ def test_an_unknown_mock_type_is_an_error(mocks_root):
 
 
 # -- MCP020: a mock for a server the agent lacks ---------------------------
+
 
 def test_a_mock_for_a_server_the_agent_lacks_warns(mocks_root):
     mock = load_mock(mocks_root / "mocks" / "library" / "lookup_book.md")

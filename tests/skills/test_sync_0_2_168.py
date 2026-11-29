@@ -32,9 +32,7 @@ LINT_AGENT = SKILLS / "agent-review" / "scripts" / "lint_agent.py"
 LINT_HARNESS = SKILLS / "agent-harness" / "scripts" / "lint_harness.py"
 FIXTURES = PLUGIN_ROOT / "tests" / "fixtures" / "agents"
 
-REREAD_NOTE = (
-    "re-read 2026-10-17 against claude-agent-sdk 0.2.168 / claude code 2.1.302 docs"
-)
+REREAD_NOTE = "re-read 2026-10-17 against claude-agent-sdk 0.2.168 / claude code 2.1.302 docs"
 #: The 0.2.174 sync (2026-10-24) may replace the note above with its own, so
 #: either one shows the file was re-read in this sync or a later one.
 LATER_REREAD_NOTES = (
@@ -57,8 +55,13 @@ def flat(text: str) -> str:
 
 
 def run(*args: str, cwd: Path | None = None) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, *map(str, args)], capture_output=True,
-                          text=True, timeout=120, cwd=str(cwd) if cwd else None)
+    return subprocess.run(
+        [sys.executable, *map(str, args)],
+        capture_output=True,
+        text=True,
+        timeout=120,
+        cwd=str(cwd) if cwd else None,
+    )
 
 
 def lint(script: Path, project: Path) -> list[dict]:
@@ -73,9 +76,9 @@ def by_id(found: list[dict], finding_id: str) -> list[dict]:
 
 # -- gen_hook ---------------------------------------------------------------
 
+
 def snippet(event: str, purpose: str, tmp_path: Path) -> str:
-    result = run(GEN_HOOK, "--event", event, "--purpose", purpose, "--dry-run",
-                 cwd=tmp_path)
+    result = run(GEN_HOOK, "--event", event, "--purpose", purpose, "--dry-run", cwd=tmp_path)
     assert result.returncode == 0, result.stderr
     return result.stdout
 
@@ -103,8 +106,7 @@ def test_precompact_is_the_one_event_left_without_an_output_type(tmp_path):
 
 
 def test_an_event_that_cannot_deny_is_still_refused(tmp_path):
-    result = run(GEN_HOOK, "--event", "PostToolUse", "--purpose", "deny", "--dry-run",
-                 cwd=tmp_path)
+    result = run(GEN_HOOK, "--event", "PostToolUse", "--purpose", "deny", "--dry-run", cwd=tmp_path)
     assert result.returncode == 2
     assert "Stop" in result.stderr and "PreCompact" in result.stderr
 
@@ -160,14 +162,18 @@ def test_stop_hooks_with_specific_output_or_a_decision_are_valid(script, stop_pr
 
 def test_an_invented_stop_return_is_now_caught(stop_project):
     agent = stop_project / "agent.py"
-    agent.write_text(agent.read_text().replace(
-        '"Stop": [HookMatcher(hooks=[remind])]', '"Stop": [HookMatcher(hooks=[invented])]'))
+    agent.write_text(
+        agent.read_text().replace(
+            '"Stop": [HookMatcher(hooks=[remind])]', '"Stop": [HookMatcher(hooks=[invented])]'
+        )
+    )
     hok002 = by_id(lint(LINT_AGENT, stop_project), "HOK002")
     assert any("invented()" in f["message"] for f in hok002)
     assert all("Only PreCompact" in f["fix"] for f in hok002 if "invented()" in f["message"])
 
 
 # -- OPT013 -----------------------------------------------------------------
+
 
 def test_opt013_is_version_ranged_and_conditional():
     matches = by_id(lint(LINT_AGENT, FIXTURES / "ci_ready"), "OPT013")
@@ -178,13 +184,15 @@ def test_opt013_is_version_ranged_and_conditional():
     assert "2.1.285–2.1.301" in message and "2.1.302" in message
     assert "feature flags" in message, "the auto default needs its condition"
     assert "`default`" in message and "`auto`" in message
-    assert "types.py:2484" in finding["source"]  # 2380 up to 0.2.176, 2393 to 0.2.180, 2395 to 0.2.182, 2446 on 0.2.183
+    assert (
+        "types.py:2484" in finding["source"]
+    )  # 2380 up to 0.2.176, 2393 to 0.2.180, 2395 to 0.2.182, 2446 on 0.2.183
     assert "permission-modes" in finding["source"] and "CHANGELOG" in finding["source"]
 
 
 # -- MCP001 -----------------------------------------------------------------
 
-MCP_AGENT = '''from claude_agent_sdk import ClaudeAgentOptions
+MCP_AGENT = """from claude_agent_sdk import ClaudeAgentOptions
 
 OPTIONS = ClaudeAgentOptions(
     model="claude-sonnet-5-5",
@@ -194,7 +202,7 @@ OPTIONS = ClaudeAgentOptions(
     allowed_tools=["mcp__loans_desk__*", "mcp__catalog__*"],
     disallowed_tools=["Bash"],
 )
-'''
+"""
 
 
 def test_mcp001_matches_the_normalised_server_name(tmp_path):
@@ -253,12 +261,21 @@ def test_every_reference_re_read_in_this_sync_carries_the_note(name):
 
 def test_no_cited_line_number_is_left_at_its_0_2_165_value():
     """Every `types.py` line after 297 moved in 0.2.166; spot the old ones."""
-    stale = ("types.py:2025", "types.py:1340", "types.py:1971", "types.py:594 ",
-             "types.py:1991", "types.py:2199", "__init__.py:241")
+    stale = (
+        "types.py:2025",
+        "types.py:1340",
+        "types.py:1971",
+        "types.py:594 ",
+        "types.py:1991",
+        "types.py:2199",
+        "__init__.py:241",
+    )
     offenders = [
         f"{path.relative_to(PLUGIN_ROOT)}: {old}"
-        for path in SKILLS.rglob("*") if path.suffix in (".md", ".py")
-        for old in stale if old in path.read_text(encoding="utf-8")
+        for path in SKILLS.rglob("*")
+        if path.suffix in (".md", ".py")
+        for old in stale
+        if old in path.read_text(encoding="utf-8")
     ]
     assert offenders == []
 

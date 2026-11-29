@@ -35,13 +35,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 from agent_sdk_skills import RUNNER_VERSION  # noqa: E402
 from agent_sdk_skills.env import detect_credential  # noqa: E402
 from agent_sdk_skills.eval_config import (  # noqa: E402
-    CONFIG_NAME, config_summary, load_config, validate_config,
+    CONFIG_NAME,
+    config_summary,
+    load_config,
+    validate_config,
 )
 from agent_sdk_skills.layout import detect_layout  # noqa: E402
 from agent_sdk_skills.report import (  # noqa: E402
-    EXIT_FINDINGS, EXIT_OK, EXIT_USAGE, Finding, GapReport,
+    EXIT_FINDINGS,
+    EXIT_OK,
+    EXIT_USAGE,
+    Finding,
+    GapReport,
 )
 from agent_sdk_skills.runner_version import findings_for, inspect_runner_copy  # noqa: E402
+
 
 #: `eval_config.validate_config` compares the config's `runner_version` against
 #: the *installed copy* when there is one, which is the comparison that decides
@@ -55,28 +63,41 @@ def stale_against_plugin(config, copy, findings) -> list:
         return []
     if str(declared) == str(RUNNER_VERSION):
         return []
-    return [Finding(
-        id="CFG050", severity="warn", area="config",
-        message=f"`runner_version` is {declared!r}, which this plugin does not ship "
-                f"(it ships {RUNNER_VERSION})",
-        path=config.path, locator="runner_version",
-        fix="the config and the installed copy agree with each other and both are behind. "
+    return [
+        Finding(
+            id="CFG050",
+            severity="warn",
+            area="config",
+            message=f"`runner_version` is {declared!r}, which this plugin does not ship "
+            f"(it ships {RUNNER_VERSION})",
+            path=config.path,
+            locator="runner_version",
+            fix="the config and the installed copy agree with each other and both are behind. "
             "Run `install_runner.py --upgrade` (it shows a diff first), then set this field "
             "to the new version.",
-        source="this plugin's runner_version.py",
-    )]
-
+            source="this plugin's runner_version.py",
+        )
+    ]
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("target", nargs="?", default=".",
-                        help="a project directory, an evals/ directory, or the config file")
-    parser.add_argument("--strict", action="store_true",
-                        help="warnings count towards the exit code")
-    parser.add_argument("--no-cli", action="store_true",
-                        help="do not run `claude auth status` to detect the credential")
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "target",
+        nargs="?",
+        default=".",
+        help="a project directory, an evals/ directory, or the config file",
+    )
+    parser.add_argument(
+        "--strict", action="store_true", help="warnings count towards the exit code"
+    )
+    parser.add_argument(
+        "--no-cli",
+        action="store_true",
+        help="do not run `claude auth status` to detect the credential",
+    )
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
 
@@ -98,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.no_cli:
         try:
             credential = detect_credential(project, ask_cli=True)
-        except (OSError, ValueError):            # pragma: no cover - defensive
+        except (OSError, ValueError):  # pragma: no cover - defensive
             credential = None
 
     findings = validate_config(

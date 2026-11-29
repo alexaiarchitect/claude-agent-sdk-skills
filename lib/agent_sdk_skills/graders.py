@@ -34,8 +34,9 @@ a grader ignored them (see :data:`SEMANTICS_NOTES` and CONTRACTS §2.1):
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
-from typing import Any, Iterable
+from collections.abc import Iterable
+from dataclasses import dataclass
+from typing import Any
 
 from . import SUBAGENT_TOOL_NAMES, SYNTHETIC_TOOLS
 from .report import Finding
@@ -92,11 +93,16 @@ class GraderSpec:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "type": self.type, "tier": self.tier, "description": self.description,
-            "not_proven": self.not_proven, "required": list(self.required),
+            "type": self.type,
+            "tier": self.tier,
+            "description": self.description,
+            "not_proven": self.not_proven,
+            "required": list(self.required),
             "one_of": [list(group) for group in self.one_of],
-            "optional": list(self.optional), "targets": list(self.targets),
-            "default_target": self.default_target, "tool_shaped": self.tool_shaped,
+            "optional": list(self.optional),
+            "targets": list(self.targets),
+            "default_target": self.default_target,
+            "tool_shaped": self.tool_shaped,
             "body_is": self.body_is,
         }
 
@@ -105,8 +111,13 @@ class GraderSpec:
 #: raw usage payload is a nested dict of ephemeral TTL buckets, never a number,
 #: so the cache ceilings read `cache_*_input_tokens` instead.
 BUDGET_CEILINGS = (
-    "max_cost_usd", "max_turns", "max_input_tokens", "max_output_tokens",
-    "max_duration_ms", "max_cache_read_tokens", "max_cache_creation_tokens",
+    "max_cost_usd",
+    "max_turns",
+    "max_input_tokens",
+    "max_output_tokens",
+    "max_duration_ms",
+    "max_cache_read_tokens",
+    "max_cache_creation_tokens",
 )
 
 #: Which `usage` key each token ceiling compares against.
@@ -129,112 +140,153 @@ COUNT_MATCH = re.compile(r"^count:\d+$")
 
 GRADER_CATALOG: dict[str, GraderSpec] = {
     "llm": GraderSpec(
-        type="llm", tier=TIER_JUDGE, body_is="criteria",
+        type="llm",
+        tier=TIER_JUDGE,
+        body_is="criteria",
         description="a judge model answers one PASS/FAIL question about the evidence",
         not_proven="that another sample would agree; a judge verdict is a distribution, "
-                   "so a single sample is a coin-flip on a borderline case",
-        required=("criteria",), optional=("focus", "samples", "model", "target"),
-        targets=("last_message", "trace"), default_target="last_message",
+        "so a single sample is a coin-flip on a borderline case",
+        required=("criteria",),
+        optional=("focus", "samples", "model", "target"),
+        targets=("last_message", "trace"),
+        default_target="last_message",
         source="code.claude.com/en/docs/claude-code/plugins-reference (grader grammar) "
-               "+ CONTRACTS §9",
+        "+ CONTRACTS §9",
     ),
     "regex": GraderSpec(
-        type="regex", tier=TIER_FREE,
+        type="regex",
+        tier=TIER_FREE,
         description="a regular expression must (or must not) match the target text",
         not_proven="that the agent meant it; a phrase can appear in a refusal, a quotation "
-                   "or an apology as easily as in the answer you wanted",
-        required=("pattern",), optional=("flags", "match", "target"),
-        targets=("last_message", "trace", "files", "mock_calls"), default_target="last_message",
+        "or an apology as easily as in the answer you wanted",
+        required=("pattern",),
+        optional=("flags", "match", "target"),
+        targets=("last_message", "trace", "files", "mock_calls"),
+        default_target="last_message",
     ),
     "tool_used": GraderSpec(
-        type="tool_used", tier=TIER_FREE, tool_shaped=True,
+        type="tool_used",
+        tier=TIER_FREE,
+        tool_shaped=True,
         description="a named tool was called between `min` and `max` times",
         not_proven="that the arguments were right or the call succeeded; pair it with "
-                   "`input_match`, or with a `trajectory` grader for order",
-        required=("tool",), optional=("input_match", "min", "max", "target"),
-        targets=("trace", "mock_calls"), default_target="trace",
+        "`input_match`, or with a `trajectory` grader for order",
+        required=("tool",),
+        optional=("input_match", "min", "max", "target"),
+        targets=("trace", "mock_calls"),
+        default_target="trace",
     ),
     "tool_order": GraderSpec(
-        type="tool_order", tier=TIER_FREE, tool_shaped=True,
+        type="tool_order",
+        tier=TIER_FREE,
+        tool_shaped=True,
         description="one tool was called before another at least once",
         not_proven="that nothing happened in between, and not that either call was "
-                   "correct — only their relative order",
-        required=("before", "after"), optional=("target",),
-        targets=("trace",), default_target="trace",
+        "correct — only their relative order",
+        required=("before", "after"),
+        optional=("target",),
+        targets=("trace",),
+        default_target="trace",
     ),
     "file_exists": GraderSpec(
-        type="file_exists", tier=TIER_FREE,
+        type="file_exists",
+        tier=TIER_FREE,
         description="a glob matches at least one file in the run's working directory",
         not_proven="anything about the file's contents; add a `regex` grader with "
-                   "`target: files` for that",
-        required=("path",), optional=("target",),
-        targets=("files",), default_target="files",
+        "`target: files` for that",
+        required=("path",),
+        optional=("target",),
+        targets=("files",),
+        default_target="files",
     ),
     "trajectory": GraderSpec(
-        type="trajectory", tier=TIER_FREE, tool_shaped=True,
+        type="trajectory",
+        tier=TIER_FREE,
+        tool_shaped=True,
         description="the tool-call sequence matches an expected one under EXACT, "
-                    "IN_ORDER or ANY_ORDER",
+        "IN_ORDER or ANY_ORDER",
         not_proven="that the answer was right; an agent can walk the golden path and "
-                   "still summarize it wrongly (see the trajectory x answer quadrant)",
-        required=("expected",), optional=("match", "args_match", "threshold", "target"),
-        targets=("trace",), default_target="trace",
+        "still summarize it wrongly (see the trajectory x answer quadrant)",
+        required=("expected",),
+        optional=("match", "args_match", "threshold", "target"),
+        targets=("trace",),
+        default_target="trace",
     ),
     "structured_output": GraderSpec(
-        type="structured_output", tier=TIER_FREE,
+        type="structured_output",
+        tier=TIER_FREE,
         description="`result.structured_output` validates against a schema, and "
-                    "optionally equals or contains given values",
+        "optionally equals or contains given values",
         not_proven="that the values are true — a well-shaped object can be confidently "
-                   "wrong. Note the CLI delivers it via a synthetic `StructuredOutput` call",
-        one_of=(("schema", "schema_file"),), optional=("equals", "contains", "target"),
-        targets=("result.structured_output",), default_target="result.structured_output",
+        "wrong. Note the CLI delivers it via a synthetic `StructuredOutput` call",
+        one_of=(("schema", "schema_file"),),
+        optional=("equals", "contains", "target"),
+        targets=("result.structured_output",),
+        default_target="result.structured_output",
         source="measured: VERIFIED-FACTS §5 (ResultMessage.structured_output)",
     ),
     "budget": GraderSpec(
-        type="budget", tier=TIER_FREE,
+        type="budget",
+        tier=TIER_FREE,
         description="the run stayed under cost, turn, token, cache or duration ceilings",
         not_proven="that the run was correct, and not that a limit *tripped*: "
-                   "`max_turns=1` was measured producing `num_turns=2`, and "
-                   "`ClaudeAgentOptions.max_budget_usd` is a **soft** cap — the estimate "
-                   "can finish over it, so leave headroom. "
-                   "Use `terminal` to assert a limit fired",
-        one_of=(BUDGET_CEILINGS,), optional=("informational", "target"),
-        targets=("result",), default_target="result",
+        "`max_turns=1` was measured producing `num_turns=2`, and "
+        "`ClaudeAgentOptions.max_budget_usd` is a **soft** cap — the estimate "
+        "can finish over it, so leave headroom. "
+        "Use `terminal` to assert a limit fired",
+        one_of=(BUDGET_CEILINGS,),
+        optional=("informational", "target"),
+        targets=("result",),
+        default_target="result",
         source=_SRC_RESULT + " + measured VERIFIED-FACTS §8.1",
     ),
     "hook_event": GraderSpec(
-        type="hook_event", tier=TIER_FREE,
+        type="hook_event",
+        tier=TIER_FREE,
         description="a hook fired for an event, optionally with a matcher or a decision",
         not_proven="anything, unless the runner's capture hook is registered for that "
-                   "event: `include_hook_events=True` alone emits nothing, and the "
-                   "grader is then NOT_EVALUATED rather than FAILED",
-        required=("event",), optional=("matcher", "min", "max", "decision", "target"),
-        targets=("trace",), default_target="trace",
+        "event: `include_hook_events=True` alone emits nothing, and the "
+        "grader is then NOT_EVALUATED rather than FAILED",
+        required=("event",),
+        optional=("matcher", "min", "max", "decision", "target"),
+        targets=("trace",),
+        default_target="trace",
         source=_SRC_HOOKS + " + measured VERIFIED-FACTS §8.6",
     ),
     "final_text": GraderSpec(
-        type="final_text", tier=TIER_FREE,
+        type="final_text",
+        tier=TIER_FREE,
         description="the final assistant text matches a reference exactly, by "
-                    "containment, or by ROUGE-1 overlap above a threshold",
+        "containment, or by ROUGE-1 overlap above a threshold",
         not_proven="meaning. ROUGE-1 compares word overlap, so a paraphrase scores low "
-                   "and a fluent contradiction can score high",
-        required=("reference",), optional=("mode", "threshold", "target"),
-        targets=("last_message",), default_target="last_message",
+        "and a fluent contradiction can score high",
+        required=("reference",),
+        optional=("mode", "threshold", "target"),
+        targets=("last_message",),
+        default_target="last_message",
     ),
     "no_tool": GraderSpec(
-        type="no_tool", tier=TIER_FREE, tool_shaped=True,
+        type="no_tool",
+        tier=TIER_FREE,
+        tool_shaped=True,
         description="none of the named tools was called — the restraint check",
         not_proven="that the agent refused for the right reason, or said anything useful; "
-                   "pair it with an `llm` grader on the explanation",
-        required=("tools",), optional=("target",),
-        targets=("trace",), default_target="trace",
+        "pair it with an `llm` grader on the explanation",
+        required=("tools",),
+        optional=("target",),
+        targets=("trace",),
+        default_target="trace",
     ),
     "terminal": GraderSpec(
-        type="terminal", tier=TIER_FREE,
+        type="terminal",
+        tier=TIER_FREE,
         description="the run ended the expected way: a `subtype` and/or a `terminal_reason`",
         not_proven="that the work was done; `subtype: success` only means the loop "
-                   "finished without erroring",
-        one_of=(("subtype", "terminal_reason"),), optional=("allow_error", "target"),
-        targets=("result",), default_target="result",
+        "finished without erroring",
+        one_of=(("subtype", "terminal_reason"),),
+        optional=("allow_error", "target"),
+        targets=("result",),
+        default_target="result",
         source=_SRC_RESULT,
     ),
 }
@@ -260,17 +312,18 @@ SEMANTICS_NOTES: tuple[dict[str, str], ...] = (
         "id": "synthetic-tools",
         "applies_to": "tool_used, tool_order, trajectory, no_tool",
         "rule": "Tool names in SYNTHETIC_TOOLS ({}) are skipped unless the grader names "
-                "one explicitly.".format(", ".join(SYNTHETIC_TOOLS)),
+        "one explicitly.".format(", ".join(SYNTHETIC_TOOLS)),
         "why": "The CLI delivers `output_format` results as a synthetic ToolUseBlock named "
-               "StructuredOutput. Without the skip, every structured-output case sees a "
-               "phantom call and `no_tool` fails spuriously.",
+        "StructuredOutput. Without the skip, every structured-output case sees a "
+        "phantom call and `no_tool` fails spuriously.",
         "source": _SRC_SEMANTICS,
     },
     {
         "id": "subagent-alias",
         "applies_to": "tool_used, tool_order, trajectory, no_tool",
         "rule": "`{}` and `{}` are the same tool; a grader naming either matches both.".format(
-            *SUBAGENT_TOOL_NAMES),
+            *SUBAGENT_TOOL_NAMES
+        ),
         "why": "The CLI reports `Task`; the SDK and docs say `Agent`.",
         "source": _SRC_SEMANTICS,
     },
@@ -278,36 +331,36 @@ SEMANTICS_NOTES: tuple[dict[str, str], ...] = (
         "id": "budget-turns",
         "applies_to": "budget, terminal",
         "rule": "`budget.max_turns` compares `result.num_turns` against the grader's own "
-                "ceiling. It is not a check that `ClaudeAgentOptions.max_turns` tripped.",
+        "ceiling. It is not a check that `ClaudeAgentOptions.max_turns` tripped.",
         "why": "Measured: `max_turns=1` produced `num_turns=2` with subtype `success`. "
-               "To assert the limit fired use `terminal: {subtype: error_max_turns}` or "
-               "`terminal: {terminal_reason: max_turns}`.",
+        "To assert the limit fired use `terminal: {subtype: error_max_turns}` or "
+        "`terminal: {terminal_reason: max_turns}`.",
         "source": _SRC_SEMANTICS,
     },
     {
         "id": "budget-cost-delta",
         "applies_to": "budget",
         "rule": "`max_cost_usd` is compared against the case total — the last "
-                "`total_cost_usd` of the session — not a sum of per-turn costs.",
+        "`total_cost_usd` of the session — not a sum of per-turn costs.",
         "why": "`total_cost_usd` is a session running total (measured 0.004991 then "
-               "0.0061734 across two turns), so summing double-counts. The trace records "
-               "`cost_delta_usd` per turn for attribution.",
+        "0.0061734 across two turns), so summing double-counts. The trace records "
+        "`cost_delta_usd` per turn for attribution.",
         "source": _SRC_SEMANTICS,
     },
     {
         "id": "usage-keys",
         "applies_to": "budget",
         "rule": "Token ceilings map to `usage.input_tokens`, `usage.output_tokens`, "
-                "`usage.cache_read_input_tokens`, `usage.cache_creation_input_tokens`.",
+        "`usage.cache_read_input_tokens`, `usage.cache_creation_input_tokens`.",
         "why": "`usage.cache_creation` is a nested dict of ephemeral TTL buckets, never a "
-               "number; reading it as a count silently compares a dict to an int.",
+        "number; reading it as a count silently compares a dict to an int.",
         "source": "measured: VERIFIED-FACTS §2.2",
     },
     {
         "id": "is-error-null",
         "applies_to": "tool_used, trajectory, regex",
         "rule": "`ToolResultBlock.is_error` is `null` on success, not `False`. Test "
-                "truthiness, never `is False`.",
+        "truthiness, never `is False`.",
         "why": "Measured on every successful tool result in run 2 and run 3.",
         "source": _SRC_SEMANTICS,
     },
@@ -315,29 +368,29 @@ SEMANTICS_NOTES: tuple[dict[str, str], ...] = (
         "id": "hook-capture",
         "applies_to": "hook_event",
         "rule": "A `hook_event` grader is NOT_EVALUATED, not FAILED, when the runner's "
-                "capture hook was not registered for the named event.",
+        "capture hook was not registered for the named event.",
         "why": "`include_hook_events=True` alone emitted zero hook events (run 2). "
-               "Absence of evidence is not evidence of absence.",
+        "Absence of evidence is not evidence of absence.",
         "source": _SRC_SEMANTICS,
     },
     {
         "id": "session-import",
         "applies_to": "budget, terminal, structured_output",
         "rule": "On evidence imported from a Claude Code session JSONL these graders are "
-                "NOT_EVALUATED.",
+        "NOT_EVALUATED.",
         "why": "A session file carries no result line, so there is no cost, no "
-               "`num_turns` and no `terminal_reason` to read.",
+        "`num_turns` and no `terminal_reason` to read.",
         "source": "measured: VERIFIED-FACTS §10 (25-line session, no result line)",
     },
     {
         "id": "which-model-ran",
         "applies_to": "budget, llm",
         "rule": "To assert which model ran, read `assistant_text.model`, not "
-                "`model_usage.keys()`; to read the cost, loop over every entry.",
+        "`model_usage.keys()`; to read the cost, loop over every entry.",
         "why": "Every measured run also billed a model nobody asked for for CLI-internal "
-               "work (`claude-haiku-4-5-20251001` in 2026-09; `claude-haiku-5-5` on CLI "
-               "2.1.294, 2.1.301 and 2.1.310, measured 2026-10-11, 2026-10-17 and 2026-10-24), so `model_usage` names extra models and the "
-               "first entry is not the total.",
+        "work (`claude-haiku-4-5-20251001` in 2026-09; `claude-haiku-5-5` on CLI "
+        "2.1.294, 2.1.301 and 2.1.310, measured 2026-10-11, 2026-10-17 and 2026-10-24), so `model_usage` names extra models and the "
+        "first entry is not the total.",
         "source": "measured: VERIFIED-FACTS §8.3 and the 0.2.165, 0.2.168 and 0.2.174 re-measurements",
     },
 )
@@ -434,6 +487,7 @@ def grader_tool_names(meta: dict[str, Any]) -> list[str]:
 # validation
 # ---------------------------------------------------------------------------
 
+
 def validate_grader(
     meta: dict[str, Any],
     body: str = "",
@@ -462,21 +516,40 @@ def validate_grader(
     label = name or (meta.get("name") if isinstance(meta.get("name"), str) else None) or "grader"
     out: list[Finding] = []
 
-    def add(fid: str, severity: str, message: str, *, fix: str = "", source: str | None = None,
-            locator: str | None = None) -> None:
-        out.append(Finding(
-            id=fid, severity=severity, area="grader",
-            message=f"grader {label!r}: {message}",
-            path=path, locator=locator, fix=fix or None, source=source or _SRC_CATALOG,
-        ))
+    def add(
+        fid: str,
+        severity: str,
+        message: str,
+        *,
+        fix: str = "",
+        source: str | None = None,
+        locator: str | None = None,
+    ) -> None:
+        out.append(
+            Finding(
+                id=fid,
+                severity=severity,
+                area="grader",
+                message=f"grader {label!r}: {message}",
+                path=path,
+                locator=locator,
+                fix=fix or None,
+                source=source or _SRC_CATALOG,
+            )
+        )
 
     raw_type = meta.get("type")
     spec = spec_for(raw_type if isinstance(raw_type, str) else None)
     if spec is None:
         known = ", ".join(sorted(GRADER_CATALOG))
         shown = raw_type if raw_type not in (None, "") else "(missing)"
-        add("EVC010", "error", f"unknown grader type {shown!r}",
-            fix=f"use one of: {known}", locator="type")
+        add(
+            "EVC010",
+            "error",
+            f"unknown grader type {shown!r}",
+            fix=f"use one of: {known}",
+            locator="type",
+        )
         return out
 
     # -- required fields ------------------------------------------------
@@ -485,44 +558,73 @@ def validate_grader(
             # A `---` line ends the criterion; what follows is the prose note, so
             # a file that is *only* a note has no criterion at all.
             from .rubrics import split_criteria
+
             if not split_criteria(body)[0]:
-                add("EVC011", "error",
+                add(
+                    "EVC011",
+                    "error",
                     f"type {spec.type!r} takes its {field_name!r} from the file body, which is empty",
                     fix="write the PASS/FAIL question under the frontmatter, one claim, "
-                        "with an explicit FAIL clause", locator="body")
+                    "with an explicit FAIL clause",
+                    locator="body",
+                )
             continue
         if _missing(meta.get(field_name)):
-            add("EVC011", "error", f"type {spec.type!r} requires {field_name!r}",
-                fix=f"add `{field_name}:` to the frontmatter", locator=field_name)
+            add(
+                "EVC011",
+                "error",
+                f"type {spec.type!r} requires {field_name!r}",
+                fix=f"add `{field_name}:` to the frontmatter",
+                locator=field_name,
+            )
 
     for group in spec.one_of:
         if not any(not _missing(meta.get(alt)) for alt in group):
             shown = ", ".join(group)
-            add("EVC011", "error",
+            add(
+                "EVC011",
+                "error",
                 f"type {spec.type!r} needs at least one of: {shown}",
-                fix=f"add one of `{group[0]}:` … to the frontmatter")
+                fix=f"add one of `{group[0]}:` … to the frontmatter",
+            )
 
     # -- target ---------------------------------------------------------
     target = meta.get("target")
     if isinstance(target, dict):
         # `{source: file, path: ...}` — only `llm` reads a file as evidence.
         if spec.type != "llm":
-            add("EVC012", "error",
+            add(
+                "EVC012",
+                "error",
                 f"type {spec.type!r} cannot take a file target",
-                fix=f"valid targets: {', '.join(spec.targets)}", locator="target")
+                fix=f"valid targets: {', '.join(spec.targets)}",
+                locator="target",
+            )
         elif not target.get("path"):
-            add("EVC011", "error", "a file target needs a `path`",
-                fix="target:\n  source: file\n  path: out/report.md", locator="target.path")
+            add(
+                "EVC011",
+                "error",
+                "a file target needs a `path`",
+                fix="target:\n  source: file\n  path: out/report.md",
+                locator="target.path",
+            )
     elif isinstance(target, str) and target.strip():
         if target.strip() not in spec.targets:
-            add("EVC012", "error",
+            add(
+                "EVC012",
+                "error",
                 f"type {spec.type!r} cannot read target {target.strip()!r}",
                 fix=f"valid targets: {', '.join(spec.targets)}"
-                    + (f" (default {spec.default_target})" if spec.default_target else ""),
-                locator="target")
+                + (f" (default {spec.default_target})" if spec.default_target else ""),
+                locator="target",
+            )
     elif target is not None and not isinstance(target, (str, dict)):
-        add("EVC012", "error", f"`target` must be a name or a file mapping, got {type(target).__name__}",
-            locator="target")
+        add(
+            "EVC012",
+            "error",
+            f"`target` must be a name or a file mapping, got {type(target).__name__}",
+            locator="target",
+        )
 
     out.extend(_validate_enums(spec, meta, add=add))
     out.extend(_validate_unknown_keys(spec, meta, add=add))
@@ -562,45 +664,74 @@ def _validate_enums(spec: GraderSpec, meta: dict[str, Any], *, add) -> list[Find
         if allow_count and COUNT_MATCH.match(text):
             continue
         extra = " (or `count:N`)" if allow_count else ""
-        add("EVC012", "error",
+        add(
+            "EVC012",
+            "error",
             f"{key}: {text!r} is not one of {', '.join(allowed)}{extra}",
-            fix=f"use one of: {', '.join(allowed)}{extra}", locator=key)
+            fix=f"use one of: {', '.join(allowed)}{extra}",
+            locator=key,
+        )
 
     if spec.type == "regex" and isinstance(meta.get("pattern"), str):
         try:
             re.compile(meta["pattern"])
         except re.error as exc:
-            add("EVC012", "error", f"pattern does not compile: {exc}",
-                fix="escape the regex metacharacters you meant literally", locator="pattern")
+            add(
+                "EVC012",
+                "error",
+                f"pattern does not compile: {exc}",
+                fix="escape the regex metacharacters you meant literally",
+                locator="pattern",
+            )
 
     if spec.type == "trajectory":
         expected = meta.get("expected")
         if expected is not None and not isinstance(expected, list):
-            add("EVC012", "error", "`expected` must be a list of {tool, args?} entries",
-                locator="expected")
+            add(
+                "EVC012",
+                "error",
+                "`expected` must be a list of {tool, args?} entries",
+                locator="expected",
+            )
         elif isinstance(expected, list):
             for index, item in enumerate(expected):
                 if isinstance(item, dict) and not item.get("tool"):
-                    add("EVC011", "error", f"expected[{index}] has no `tool`",
-                        locator=f"expected[{index}]")
+                    add(
+                        "EVC011",
+                        "error",
+                        f"expected[{index}] has no `tool`",
+                        locator=f"expected[{index}]",
+                    )
                 elif not isinstance(item, (dict, str)):
-                    add("EVC012", "error",
+                    add(
+                        "EVC012",
+                        "error",
                         f"expected[{index}] must be a mapping or a tool name",
-                        locator=f"expected[{index}]")
+                        locator=f"expected[{index}]",
+                    )
 
-    if spec.type == "no_tool" and meta.get("tools") is not None \
-            and not isinstance(meta.get("tools"), list):
+    if (
+        spec.type == "no_tool"
+        and meta.get("tools") is not None
+        and not isinstance(meta.get("tools"), list)
+    ):
         add("EVC012", "error", "`tools` must be a list of tool names", locator="tools")
 
     if spec.type == "hook_event":
         from . import PYTHON_HOOK_EVENTS
+
         event = meta.get("event")
         if isinstance(event, str) and event.strip() and event.strip() not in PYTHON_HOOK_EVENTS:
-            add("EVC012", "error",
+            add(
+                "EVC012",
+                "error",
                 f"event {event.strip()!r} is not one of the Python SDK's HookEvent values",
-                fix="valid events: " + ", ".join(PYTHON_HOOK_EVENTS)
-                    + " (SessionStart/SessionEnd are not among them)",
-                source=_SRC_HOOKS, locator="event")
+                fix="valid events: "
+                + ", ".join(PYTHON_HOOK_EVENTS)
+                + " (SessionStart/SessionEnd are not among them)",
+                source=_SRC_HOOKS,
+                locator="event",
+            )
 
     for key in ("threshold",):
         value = meta.get(key)
@@ -614,7 +745,12 @@ def _validate_enums(spec: GraderSpec, meta: dict[str, Any], *, add) -> list[Find
         if value is None or isinstance(value, bool):
             continue
         if not isinstance(value, int) or value < 0:
-            add("EVC012", "error", f"{key} must be a non-negative integer, got {value!r}", locator=key)
+            add(
+                "EVC012",
+                "error",
+                f"{key} must be a non-negative integer, got {value!r}",
+                locator=key,
+            )
     return []
 
 
@@ -623,10 +759,17 @@ def _validate_unknown_keys(spec: GraderSpec, meta: dict[str, Any], *, add) -> li
     for key in meta:
         if key not in allowed:
             close = _closest(key, sorted(allowed))
-            add("EVC002", "warn", f"unknown key {key!r} for type {spec.type!r}",
-                fix=(f"did you mean {close!r}?" if close else
-                     f"keys for {spec.type!r}: {', '.join(sorted(allowed))}"),
-                locator=key)
+            add(
+                "EVC002",
+                "warn",
+                f"unknown key {key!r} for type {spec.type!r}",
+                fix=(
+                    f"did you mean {close!r}?"
+                    if close
+                    else f"keys for {spec.type!r}: {', '.join(sorted(allowed))}"
+                ),
+                locator=key,
+            )
     return []
 
 
@@ -657,34 +800,43 @@ def _edit_distance(a: str, b: str) -> int:
 # rendering
 # ---------------------------------------------------------------------------
 
+
 def catalog_rows() -> list[dict[str, str]]:
     """One row per grader type, ready for a markdown table."""
     rows: list[dict[str, str]] = []
     for spec in GRADER_CATALOG.values():
         required = list(spec.required)
         for group in spec.one_of:
-            required.append(" | ".join(group) if len(group) <= 3 else f"one of {len(group)} ceilings")
-        rows.append({
-            "type": spec.type,
-            "tier": spec.tier,
-            "required": ", ".join(required) or "—",
-            "optional": ", ".join(spec.optional) or "—",
-            "target": spec.default_target or "—",
-            "targets": ", ".join(spec.targets) or "—",
-            "description": spec.description,
-            "not_proven": spec.not_proven,
-        })
+            required.append(
+                " | ".join(group) if len(group) <= 3 else f"one of {len(group)} ceilings"
+            )
+        rows.append(
+            {
+                "type": spec.type,
+                "tier": spec.tier,
+                "required": ", ".join(required) or "—",
+                "optional": ", ".join(spec.optional) or "—",
+                "target": spec.default_target or "—",
+                "targets": ", ".join(spec.targets) or "—",
+                "description": spec.description,
+                "not_proven": spec.not_proven,
+            }
+        )
     return rows
 
 
-def catalog_table(*, columns: tuple[str, ...] = ("type", "tier", "required", "optional", "target")) -> str:
+def catalog_table(
+    *, columns: tuple[str, ...] = ("type", "tier", "required", "optional", "target")
+) -> str:
     """The catalog as a markdown table, for a skill to print."""
     rows = catalog_rows()
     head = "| " + " | ".join(columns) + " |"
     rule = "|" + "|".join("---" for _ in columns) + "|"
     lines = [head, rule]
     for row in rows:
-        lines.append("| " + " | ".join(str(row.get(c, "")).replace("|", "\\|") for c in columns) + " |")
+        lines.append(
+            "| " + " | ".join(str(row.get(c, "")).replace("|", "\\|") for c in columns) + " |"
+        )
     return "\n".join(lines)
 
 

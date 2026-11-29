@@ -56,8 +56,16 @@ from .loader import (
     resolve_model,
     validate_overrides,
 )
-from .results import Aggregate, CaseResult, RunRecord, Writer, exit_code_for, result_projection, \
-    rate_limit_projection, timestamp
+from .results import (
+    Aggregate,
+    CaseResult,
+    RunRecord,
+    Writer,
+    exit_code_for,
+    rate_limit_projection,
+    result_projection,
+    timestamp,
+)
 
 MAX_CONCURRENCY = 8
 
@@ -73,6 +81,7 @@ def say(message: str) -> None:
 
 
 # -- the SDK ----------------------------------------------------------------
+
 
 def import_sdk() -> Any:
     try:
@@ -140,8 +149,9 @@ def auth_status(sdk: Any | None = None, *, timeout: float = 60.0) -> dict[str, A
     if not binary:
         return {}
     try:
-        proc = subprocess.run([binary, "auth", "status"], capture_output=True, text=True,
-                              timeout=timeout)
+        proc = subprocess.run(
+            [binary, "auth", "status"], capture_output=True, text=True, timeout=timeout
+        )
     except (OSError, subprocess.SubprocessError):
         return {}
     # Measured: the output is a pretty-printed JSON object spanning many lines,
@@ -194,6 +204,7 @@ def credential(sdk: Any | None = None, *, probe: bool = True) -> dict[str, Any]:
 
 
 # -- planning ---------------------------------------------------------------
+
 
 @dataclass
 class Plan:
@@ -251,8 +262,9 @@ def build_plan(args: argparse.Namespace, sdk: Any) -> Plan:
         warnings.extend(f"{case.name}: {note}" for note in case.notes)
     if errors:
         # Refused before a single session starts: an `overrides` typo costs nothing.
-        raise EvalError("; ".join(errors), code="EVC003",
-                        fix="fix the case's `overrides` block, then re-run")
+        raise EvalError(
+            "; ".join(errors), code="EVC003", fix="fix the case's `overrides` block, then re-run"
+        )
     for case in cases:
         entry = resolve_agent_entry(case, config)
         entries[case.name] = entry
@@ -287,14 +299,25 @@ def build_plan(args: argparse.Namespace, sdk: Any) -> Plan:
         runs_sources[case.name] = (
             "cli" if args.runs else "case" if case.runs else "tier" if tier.runs else "default"
         )
-    return Plan(config=config, tier=tier, cases=cases, options=options, models=models,
-                isolation=isolation, runs=runs, warnings=warnings, entries=entries,
-                permission_modes=permission_modes, runs_sources=runs_sources)
+    return Plan(
+        config=config,
+        tier=tier,
+        cases=cases,
+        options=options,
+        models=models,
+        isolation=isolation,
+        runs=runs,
+        warnings=warnings,
+        entries=entries,
+        permission_modes=permission_modes,
+        runs_sources=runs_sources,
+    )
 
 
 def _newer(left: str, right: str) -> bool:
     def parts(value: str) -> tuple[int, ...]:
         return tuple(int(p) for p in re.findall(r"\d+", value)[:3])
+
     try:
         return parts(left) > parts(right)
     except ValueError:
@@ -302,6 +325,7 @@ def _newer(left: str, right: str) -> bool:
 
 
 # -- grading ----------------------------------------------------------------
+
 
 async def grade_run(case: Case, outcome: Any, tier: Any, judge: Judge | None) -> list[Any]:
     from .graders.llm import grade_llm
@@ -330,6 +354,7 @@ async def grade_run(case: Case, outcome: Any, tier: Any, judge: Judge | None) ->
 
 # -- run --------------------------------------------------------------------
 
+
 async def execute_run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     from .session import cleanup, run_once, run_status
 
@@ -351,13 +376,15 @@ async def execute_run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     for warning in plan.warnings:
         say(f"warn: {warning}")
 
-    ceiling_total = args.max_cost_usd if args.max_cost_usd is not None \
+    ceiling_total = (
+        args.max_cost_usd
+        if args.max_cost_usd is not None
         else config.budget.get("max_cost_usd_total")
+    )
     concurrency = max(1, min(int(args.concurrency or config.concurrency or 1), MAX_CONCURRENCY))
     semaphore = asyncio.Semaphore(concurrency)
     started = time.monotonic()
-    state = {"rejected": None, "stop": False, "ceiling": False, "spent": 0.0,
-             "backend_error": None}
+    state = {"rejected": None, "stop": False, "ceiling": False, "spent": 0.0, "backend_error": None}
 
     async def one_run(case: Case, run_index: int) -> Any:
         async with semaphore:
@@ -393,9 +420,15 @@ async def execute_run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
 
             options = _dc2.replace(options, hooks=hooks, include_hook_events=True)
             outcome = await run_once(
-                case, config, options,
-                run=run_index, run_id=f"{case.name}.{run_index}", sdk=sdk,
-                mock_calls=mock_calls, persona=persona, keep_cwd=bool(args.keep_cwd),
+                case,
+                config,
+                options,
+                run=run_index,
+                run_id=f"{case.name}.{run_index}",
+                sdk=sdk,
+                mock_calls=mock_calls,
+                persona=persona,
+                keep_cwd=bool(args.keep_cwd),
                 permission_mode_source=plan.permission_modes.get(case.name),
             )
             outcome.capture.hook_events_installed |= probe.installed
@@ -407,12 +440,16 @@ async def execute_run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         if state["stop"]:
             break
         case_result = CaseResult(
-            case=case.name, category=case.category,
+            case=case.name,
+            category=case.category,
             config={
                 "tier": tier.name,
                 "model": plan.models[case.name],
                 "agent": plan.entries[case.name],
-                "judge": {"model": config.judge.get("model"), "samples": config.judge.get("samples")},
+                "judge": {
+                    "model": config.judge.get("model"),
+                    "samples": config.judge.get("samples"),
+                },
                 "isolation": plan.isolation[case.name],
                 "cost_basis": creds["cost_basis"],
                 "sdk_version": versions["sdk_version"],
@@ -425,16 +462,22 @@ async def execute_run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         outcomes = await asyncio.gather(*[one_run(case, i + 1) for i in range(total_runs)])
         for outcome in outcomes:
             if outcome is None:
-                case_result.runs.append(RunRecord(
-                    run=len(case_result.runs) + 1, trace="", status=NOT_EVALUATED,
-                    error="not launched: a rejected rate limit stopped the suite",
-                ))
+                case_result.runs.append(
+                    RunRecord(
+                        run=len(case_result.runs) + 1,
+                        trace="",
+                        status=NOT_EVALUATED,
+                        error="not launched: a rejected rate limit stopped the suite",
+                    )
+                )
                 continue
             grader_results = await grade_run(case, outcome, tier, judge)
             status = run_status(outcome, grader_results)
             trace_name = writer.write_trace(case.name, outcome.run, outcome.capture.to_jsonl())
             record = RunRecord(
-                run=outcome.run, trace=trace_name, status=status,
+                run=outcome.run,
+                trace=trace_name,
+                status=status,
                 graders=[g.to_dict() for g in grader_results],
                 result=result_projection(outcome.capture.result),
                 rate_limit=rate_limit_projection(outcome.rate_limit),
@@ -447,8 +490,10 @@ async def execute_run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             if outcome.rate_limit:
                 aggregate.rate_limit = outcome.rate_limit
                 if outcome.rate_limit.get("status") == "allowed_warning":
-                    say(f"warn: rate limit {outcome.rate_limit.get('rate_limit_type')} at "
-                        f"{outcome.rate_limit.get('utilization')} utilization — still running")
+                    say(
+                        f"warn: rate limit {outcome.rate_limit.get('rate_limit_type')} at "
+                        f"{outcome.rate_limit.get('utilization')} utilization — still running"
+                    )
             if outcome.rejected:
                 state["rejected"] = outcome.rate_limit
                 state["stop"] = True
@@ -469,8 +514,9 @@ async def execute_run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         aggregate.warnings.append(
             "a rejected rate limit stopped the suite; --wait-for-reset slept once and retried"
         )
-        retried = await _retry_after_reset(state, plan, aggregate, writer, tier, judge, one_run,
-                                           creds, args)
+        retried = await _retry_after_reset(
+            state, plan, aggregate, writer, tier, judge, one_run, creds, args
+        )
         if retried:
             state["rejected"] = None
             state["stop"] = False
@@ -483,8 +529,11 @@ async def execute_run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             "status": state["rejected"].get("status"),
         }
     elif state["ceiling"]:
-        aggregate.stopped = {"reason": "cost_ceiling", "spent_usd": state["spent"],
-                             "ceiling_usd": ceiling_total}
+        aggregate.stopped = {
+            "reason": "cost_ceiling",
+            "spent_usd": state["spent"],
+            "ceiling_usd": ceiling_total,
+        }
     elif state["backend_error"]:
         aggregate.stopped = {"reason": "backend_error", "error": state["backend_error"]}
     if state["backend_error"]:
@@ -492,8 +541,10 @@ async def execute_run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         aggregate.warnings.append(f"backend error: {state['backend_error']}")
     else:
         aggregate.exit_code = exit_code_for(
-            aggregate, tier.threshold,
-            rejected=bool(state["rejected"]), cost_ceiling_hit=bool(state["ceiling"]),
+            aggregate,
+            tier.threshold,
+            rejected=bool(state["rejected"]),
+            cost_ceiling_hit=bool(state["ceiling"]),
         )
     for case_result in aggregate.cases:
         writer.write_case(case_result)
@@ -505,9 +556,17 @@ async def execute_run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     return payload, aggregate.exit_code
 
 
-async def _retry_after_reset(state: dict[str, Any], plan: Plan, aggregate: Aggregate,
-                             writer: Writer, tier: Any, judge: Any, one_run: Any,
-                             creds: dict[str, Any], args: argparse.Namespace) -> bool:
+async def _retry_after_reset(
+    state: dict[str, Any],
+    plan: Plan,
+    aggregate: Aggregate,
+    writer: Writer,
+    tier: Any,
+    judge: Any,
+    one_run: Any,
+    creds: dict[str, Any],
+    args: argparse.Namespace,
+) -> bool:
     """Sleep until the reported reset once, then retry the cases never launched."""
     from .session import cleanup, run_status
 
@@ -519,13 +578,18 @@ async def _retry_after_reset(state: dict[str, Any], plan: Plan, aggregate: Aggre
     await asyncio.sleep(wait)
     state["stop"] = False
     state["rejected"] = None
-    done = {case_result.case for case_result in aggregate.cases
-            if all(r.status != NOT_EVALUATED or r.trace for r in case_result.runs)}
+    done = {
+        case_result.case
+        for case_result in aggregate.cases
+        if all(r.status != NOT_EVALUATED or r.trace for r in case_result.runs)
+    }
     pending = [case for case in plan.cases if case.name not in done]
     if not pending:
         return True
     for case in pending:
-        outcomes = await asyncio.gather(*[one_run(case, i + 1) for i in range(plan.runs[case.name])])
+        outcomes = await asyncio.gather(
+            *[one_run(case, i + 1) for i in range(plan.runs[case.name])]
+        )
         existing = next((c for c in aggregate.cases if c.case == case.name), None)
         if existing is None:
             continue
@@ -535,13 +599,17 @@ async def _retry_after_reset(state: dict[str, Any], plan: Plan, aggregate: Aggre
                 continue
             grader_results = await grade_run(case, outcome, tier, judge)
             trace_name = writer.write_trace(case.name, outcome.run, outcome.capture.to_jsonl())
-            existing.runs.append(RunRecord(
-                run=outcome.run, trace=trace_name, status=run_status(outcome, grader_results),
-                graders=[g.to_dict() for g in grader_results],
-                result=result_projection(outcome.capture.result),
-                rate_limit=rate_limit_projection(outcome.rate_limit),
-                error=outcome.error,
-            ))
+            existing.runs.append(
+                RunRecord(
+                    run=outcome.run,
+                    trace=trace_name,
+                    status=run_status(outcome, grader_results),
+                    graders=[g.to_dict() for g in grader_results],
+                    result=result_projection(outcome.capture.result),
+                    rate_limit=rate_limit_projection(outcome.rate_limit),
+                    error=outcome.error,
+                )
+            )
             if outcome.rejected:
                 state["rejected"] = outcome.rate_limit
                 state["stop"] = True
@@ -569,8 +637,9 @@ class _HookTarget:
         self.records.clear()
 
 
-def sessions_line(sessions_total: int, cases: list[dict[str, Any]],
-                  tier_runs: int | None = None) -> str:
+def sessions_line(
+    sessions_total: int, cases: list[dict[str, Any]], tier_runs: int | None = None
+) -> str:
     """`sessions: 11 (3 cases pin runs: 3)` — the arithmetic, not just the case count.
 
     A case's own `runs:` outranks the tier's, so the number of sessions a tier
@@ -590,12 +659,18 @@ def sessions_line(sessions_total: int, cases: list[dict[str, Any]],
     return f"sessions:   {sessions_total}" + (f" ({detail})" if detail else "")
 
 
-def dry_run_payload(args: argparse.Namespace, plan: Plan, creds: dict[str, Any],
-                    versions: dict[str, str]) -> dict[str, Any]:
+def dry_run_payload(
+    args: argparse.Namespace, plan: Plan, creds: dict[str, Any], versions: dict[str, str]
+) -> dict[str, Any]:
     command = ["python", "-m", "agent_sdk_evals", "run", str(args.evals_dir), "--tier", args.tier]
-    for flag, value in (("--case", args.case), ("--tag", args.tag), ("--runs", args.runs),
-                        ("--concurrency", args.concurrency), ("--out", args.out),
-                        ("--max-cost-usd", args.max_cost_usd)):
+    for flag, value in (
+        ("--case", args.case),
+        ("--tag", args.tag),
+        ("--runs", args.runs),
+        ("--concurrency", args.concurrency),
+        ("--out", args.out),
+        ("--max-cost-usd", args.max_cost_usd),
+    ):
         if value:
             command += [flag, str(value)]
     payload = {
@@ -639,16 +714,23 @@ def dry_run_payload(args: argparse.Namespace, plan: Plan, creds: dict[str, Any],
         "started_nothing": True,
     }
     say(f"dry run — nothing was started.\n  command:    {payload['command']}")
-    say(f"  credential: {creds['kind']} (cost basis {creds['cost_basis']}"
-        + (f", plan {creds['plan']}" if creds.get("plan") else "") + ")")
-    say(f"  versions:   runner {RUNNER_VERSION}, sdk {versions['sdk_version']}, "
-        f"cli {versions['cli_version']}")
+    say(
+        f"  credential: {creds['kind']} (cost basis {creds['cost_basis']}"
+        + (f", plan {creds['plan']}" if creds.get("plan") else "")
+        + ")"
+    )
+    say(
+        f"  versions:   runner {RUNNER_VERSION}, sdk {versions['sdk_version']}, "
+        f"cli {versions['cli_version']}"
+    )
     say("  " + sessions_line(payload["sessions_total"], payload["cases"], plan.tier.runs))
     for case in payload["cases"]:
-        say(f"  case {case['case']}: model {case['model']}, {case['runs']} run(s), "
+        say(
+            f"  case {case['case']}: model {case['model']}, {case['runs']} run(s), "
             f"permission_mode {case['permission_mode']} ({case['permission_mode_source']}), "
             f"isolation {json.dumps(case['isolation'])}, graders "
-            + (", ".join(f"{g['name']}({g['type']})" for g in case["graders"]) or "none"))
+            + (", ".join(f"{g['name']}({g['type']})" for g in case["graders"]) or "none")
+        )
     return payload
 
 
@@ -668,6 +750,7 @@ def render_run(payload: dict[str, Any]) -> str:
 
 # -- replay -----------------------------------------------------------------
 
+
 def load_trace(path: Path) -> list[dict[str, Any]]:
     events: list[dict[str, Any]] = []
     for line in Path(path).read_text(encoding="utf-8").splitlines():
@@ -677,7 +760,9 @@ def load_trace(path: Path) -> list[dict[str, Any]]:
         try:
             event = json.loads(line)
         except json.JSONDecodeError as exc:
-            raise EvalError(f"{path}: line {len(events) + 1} is not JSON: {exc}", code="RES010") from exc
+            raise EvalError(
+                f"{path}: line {len(events) + 1} is not JSON: {exc}", code="RES010"
+            ) from exc
         if isinstance(event, dict):
             events.append(event)
     if not events:
@@ -724,11 +809,15 @@ def execute_replay(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         "case": case_name,
         "replay": str(args.trace),
         "graders_only": True,
-        "runs": [{
-            "run": 1, "trace": str(args.trace), "status": status,
-            "graders": [r.to_dict() for r in results],
-            "result": result_projection(evidence.result),
-        }],
+        "runs": [
+            {
+                "run": 1,
+                "trace": str(args.trace),
+                "status": status,
+                "graders": [r.to_dict() for r in results],
+                "result": result_projection(evidence.result),
+            }
+        ],
         "summary": {
             "passed": sum(1 for r in results if r.status == PASSED),
             "failed": sum(1 for r in results if r.status == FAILED),
@@ -748,6 +837,7 @@ def execute_replay(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
 
 
 # -- list-tools -------------------------------------------------------------
+
 
 def execute_list_tools(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     sdk = import_sdk()
@@ -771,13 +861,16 @@ def execute_list_tools(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         payload.update(_probe_tools(sdk, options))
         payload["source"] = "probe"
     if not args.json:
-        say(f"{entry}: {len(payload['tools'])} allowed tool(s), "
-            f"{len(payload['mcp_servers'])} MCP server(s)")
+        say(
+            f"{entry}: {len(payload['tools'])} allowed tool(s), "
+            f"{len(payload['mcp_servers'])} MCP server(s)"
+        )
     return payload, EXIT_OK
 
 
 def _probe_tools(sdk: Any, options: Any) -> dict[str, Any]:
     """Connect once and read what the CLI says it has. Starts a session."""
+
     async def _go() -> dict[str, Any]:
         from .capture import Capture
 
@@ -800,6 +893,7 @@ def _probe_tools(sdk: Any, options: Any) -> dict[str, Any]:
 
 # -- whoami / version ------------------------------------------------------
 
+
 def execute_whoami(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     sdk: Any | None
     try:
@@ -816,11 +910,16 @@ def execute_whoami(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         "python": sys.executable,
     }
     if not args.json:
-        say(f"credential: {creds['kind']} (cost basis {creds['cost_basis']}"
+        say(
+            f"credential: {creds['kind']} (cost basis {creds['cost_basis']}"
             + (f", plan {creds['plan']}" if creds.get("plan") else "")
-            + (f", auth {creds['auth_method']}" if creds.get("auth_method") else "") + ")")
-        say("no account identity is read or reported: email, organisation id and organisation "
-            "name are dropped before anything is printed")
+            + (f", auth {creds['auth_method']}" if creds.get("auth_method") else "")
+            + ")"
+        )
+        say(
+            "no account identity is read or reported: email, organisation id and organisation "
+            "name are dropped before anything is printed"
+        )
     return payload, EXIT_OK
 
 
@@ -836,21 +935,25 @@ def execute_version(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         "python": sys.version.split()[0],
     }
     if not args.json:
-        say(f"runner {payload['runner_version']}, claude-agent-sdk {payload['sdk_version']}, "
-            f"CLI {payload['cli_version']}")
+        say(
+            f"runner {payload['runner_version']}, claude-agent-sdk {payload['sdk_version']}, "
+            f"CLI {payload['cli_version']}"
+        )
     return payload, EXIT_OK
 
 
 # -- argument parsing -------------------------------------------------------
 
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m agent_sdk_evals",
         description="Run and grade Claude Agent SDK evaluations. The last stdout line of every "
-                    "subcommand is one JSON object.",
+        "subcommand is one JSON object.",
     )
-    parser.add_argument("--json", action="store_true",
-                        help="print only the JSON line, no human-readable output")
+    parser.add_argument(
+        "--json", action="store_true", help="print only the JSON line, no human-readable output"
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     run = sub.add_parser("run", help="run the cases in an evals directory")
@@ -858,16 +961,25 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--case", help="glob over case directory names")
     run.add_argument("--tag", help="only cases carrying this tag")
     run.add_argument("--runs", type=int, help="override the tier's run count")
-    run.add_argument("--tier", default="pr",
-                     choices=("pr", "nightly", "free", "run", "judge"))
-    run.add_argument("--dry-run", action="store_true",
-                     help="print the resolved command, credential, model, isolation and case "
-                          "list, then exit 0 without starting anything")
+    run.add_argument("--tier", default="pr", choices=("pr", "nightly", "free", "run", "judge"))
+    run.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="print the resolved command, credential, model, isolation and case "
+        "list, then exit 0 without starting anything",
+    )
     run.add_argument("--max-cost-usd", type=float, help="stop once the estimate passes this")
-    run.add_argument("--concurrency", type=int, default=None,
-                     help=f"parallel runs, 1..{MAX_CONCURRENCY} (default from the config, else 1)")
-    run.add_argument("--wait-for-reset", action="store_true",
-                     help="on a rejected rate limit, sleep until the reset once and retry")
+    run.add_argument(
+        "--concurrency",
+        type=int,
+        default=None,
+        help=f"parallel runs, 1..{MAX_CONCURRENCY} (default from the config, else 1)",
+    )
+    run.add_argument(
+        "--wait-for-reset",
+        action="store_true",
+        help="on a rejected rate limit, sleep until the reset once and retry",
+    )
     run.add_argument("--keep-cwd", action="store_true", help="keep each run's temporary directory")
     run.add_argument("--out", help="write results here instead of results_dir/<timestamp>")
     run.add_argument("--json", action="store_true", help="print only the JSON line")
@@ -875,15 +987,21 @@ def build_parser() -> argparse.ArgumentParser:
     tools = sub.add_parser("list-tools", help="what tools the agent's options expose")
     tools.add_argument("evals_dir", nargs="?")
     tools.add_argument("--agent", help="module:function overriding the config's agent")
-    tools.add_argument("--probe", action="store_true",
-                       help="connect once and ask the CLI (starts a session; costs a little)")
+    tools.add_argument(
+        "--probe",
+        action="store_true",
+        help="connect once and ask the CLI (starts a session; costs a little)",
+    )
     tools.add_argument("--json", action="store_true", help="print only the JSON line")
 
     replay = sub.add_parser("replay", help="re-grade a stored trace without calling the model")
     replay.add_argument("trace")
     replay.add_argument("--case-dir", help="the case directory whose graders to apply")
-    replay.add_argument("--graders-only", action="store_true",
-                        help="the only supported mode: free graders over the stored trace")
+    replay.add_argument(
+        "--graders-only",
+        action="store_true",
+        help="the only supported mode: free graders over the stored trace",
+    )
     replay.add_argument("--json", action="store_true", help="print only the JSON line")
 
     version = sub.add_parser("version", help="runner, SDK and CLI versions")
@@ -919,8 +1037,14 @@ def main(argv: list[str] | None = None) -> int:
         emit(payload)
         return EXIT_USAGE
     except KeyboardInterrupt:
-        emit({"schema": SCHEMA_AGGREGATE, "exit_code": EXIT_INCONCLUSIVE,
-              "error": "interrupted", "stopped": {"reason": "interrupted"}})
+        emit(
+            {
+                "schema": SCHEMA_AGGREGATE,
+                "exit_code": EXIT_INCONCLUSIVE,
+                "error": "interrupted",
+                "stopped": {"reason": "interrupted"},
+            }
+        )
         return EXIT_INCONCLUSIVE
     payload.setdefault("exit_code", code)
     emit(payload)

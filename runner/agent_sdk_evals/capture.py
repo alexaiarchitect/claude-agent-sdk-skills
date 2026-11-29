@@ -71,8 +71,11 @@ def rate_limit_payload(info: Any, *, kind: str = "rate_limit", message: str = ""
     `surpassedThreshold` and `unifiedWindows`. `unifiedWindows` is the honest
     "how close am I" source — better than the single top-level utilization.
     """
-    get = (lambda name, default=None: info.get(name, default)) if isinstance(info, dict) \
+    get = (
+        (lambda name, default=None: info.get(name, default))
+        if isinstance(info, dict)
         else (lambda name, default=None: getattr(info, name, default))
+    )
     raw = get("raw") or {}
     if not isinstance(raw, dict):
         raw = {}
@@ -82,7 +85,8 @@ def rate_limit_payload(info: Any, *, kind: str = "rate_limit", message: str = ""
             "utilization": w.get("utilization"),
             "resets_at": w.get("resetsAt", w.get("resets_at")),
         }
-        for name, w in windows.items() if isinstance(w, dict)
+        for name, w in windows.items()
+        if isinstance(w, dict)
     }
     status = get("status")
     return {
@@ -105,8 +109,15 @@ def rate_limit_payload(info: Any, *, kind: str = "rate_limit", message: str = ""
 #: failure. There is no SDK message type for it (CONTRACTS gap 2), so the runner
 #: classifies it from the result text and `api_error_status`.
 USAGE_LIMIT_MARKERS = (
-    "usage limit", "usage_limit", "rate limit", "rate_limit", "too many requests",
-    "quota", "429", "limit reached", "resets at",
+    "usage limit",
+    "usage_limit",
+    "rate limit",
+    "rate_limit",
+    "too many requests",
+    "quota",
+    "429",
+    "limit reached",
+    "resets at",
 )
 
 
@@ -200,7 +211,8 @@ class Capture:
 
     def tool_uses(self, *, include_synthetic: bool = False) -> list[dict[str, Any]]:
         return [
-            e for e in self.events
+            e
+            for e in self.events
             if e["type"] == "tool_use" and (include_synthetic or not e.get("synthetic"))
         ]
 
@@ -231,7 +243,11 @@ class Capture:
 
         # A `SystemMessage` and every subclass of it: `init`, the hook-event
         # wire form, the Task* lifecycle messages, and anything unrecognised.
-        if hasattr(message, "subtype") and hasattr(message, "data") and not hasattr(message, "num_turns"):
+        if (
+            hasattr(message, "subtype")
+            and hasattr(message, "data")
+            and not hasattr(message, "num_turns")
+        ):
             self._add_system(message)
             return
         if hasattr(message, "rate_limit_info"):
@@ -248,7 +264,9 @@ class Capture:
             self._add_result(message)
             return
         if hasattr(message, "event") and hasattr(message, "uuid"):  # StreamEvent
-            self.emit("system", subtype="stream_event", data={"event": getattr(message, "event", None)})
+            self.emit(
+                "system", subtype="stream_event", data={"event": getattr(message, "event", None)}
+            )
             return
         if hasattr(message, "content"):
             if hasattr(message, "model"):
@@ -307,9 +325,13 @@ class Capture:
         if subtype in ("hook_started", "hook_response") or hasattr(message, "hook_event_name"):
             event_name = getattr(message, "hook_event_name", "") or data.get("hook_event") or ""
             self.emit(
-                "hook", event=event_name, phase=subtype or "hook_response",
-                matcher=data.get("matcher"), tool=data.get("tool_name", data.get("tool")),
-                decision=data.get("decision"), data=data,
+                "hook",
+                event=event_name,
+                phase=subtype or "hook_response",
+                matcher=data.get("matcher"),
+                tool=data.get("tool_name", data.get("tool")),
+                decision=data.get("decision"),
+                data=data,
             )
             return
         self.emit("system", subtype=subtype or type(message).__name__, data=data)
@@ -322,15 +344,25 @@ class Capture:
         parent = getattr(message, "parent_tool_use_id", None)
         # 0.2.183+: set on the first assistant message after the prompt's uuid
         # is taken in, `None` on the rest (and on older SDKs): kept only when set.
-        echoed = {key: getattr(message, key) for key in ("user_message_uuid", "user_message_uuids")
-                  if getattr(message, key, None) is not None}
+        echoed = {
+            key: getattr(message, key)
+            for key in ("user_message_uuid", "user_message_uuids")
+            if getattr(message, key, None) is not None
+        }
         for block in _blocks(getattr(message, "content", None)):
             kind, payload = _block_kind(block)
             if kind == "text":
                 text = payload.get("text", "")
                 self._assistant_texts.append(text)
-                self.emit("assistant_text", text=text, model=model, message_id=message_id,
-                          uuid=uuid, stop_reason=stop_reason, **echoed)
+                self.emit(
+                    "assistant_text",
+                    text=text,
+                    model=model,
+                    message_id=message_id,
+                    uuid=uuid,
+                    stop_reason=stop_reason,
+                    **echoed,
+                )
             elif kind == "thinking":
                 thinking = payload.get("thinking", "")
                 fields = {"chars": len(thinking)}
@@ -339,16 +371,28 @@ class Capture:
                 self.emit("thinking", **fields)
             elif kind == "tool_use":
                 name = payload.get("name", "")
-                self.emit("tool_use", tool=name, id=payload.get("id"),
-                          input=payload.get("input") or {}, parent_tool_use_id=parent,
-                          synthetic=name in SYNTHETIC_TOOLS)
+                self.emit(
+                    "tool_use",
+                    tool=name,
+                    id=payload.get("id"),
+                    input=payload.get("input") or {},
+                    parent_tool_use_id=parent,
+                    synthetic=name in SYNTHETIC_TOOLS,
+                )
             elif kind == "server_tool_use":
-                self.emit("server_tool_use", tool=payload.get("name", ""), id=payload.get("id"),
-                          input=payload.get("input") or {})
+                self.emit(
+                    "server_tool_use",
+                    tool=payload.get("name", ""),
+                    id=payload.get("id"),
+                    input=payload.get("input") or {},
+                )
             elif kind == "server_tool_result":
                 content = payload.get("content")
-                self.emit("server_tool_result", tool_use_id=payload.get("tool_use_id"),
-                          content_chars=len(_as_text(content)))
+                self.emit(
+                    "server_tool_result",
+                    tool_use_id=payload.get("tool_use_id"),
+                    content_chars=len(_as_text(content)),
+                )
             elif kind == "tool_result":
                 self._emit_tool_result(payload, None)
             else:
@@ -375,9 +419,11 @@ class Capture:
         text = _as_text(payload.get("content"))
         rich: Any = tool_use_result
         if isinstance(rich, (dict, list)):
-            rich = json.loads(_truncate(json.dumps(rich, default=str))) \
-                if len(json.dumps(rich, default=str)) <= TOOL_RESULT_CONTENT_LIMIT \
+            rich = (
+                json.loads(_truncate(json.dumps(rich, default=str)))
+                if len(json.dumps(rich, default=str)) <= TOOL_RESULT_CONTENT_LIMIT
                 else {"truncated": _truncate(json.dumps(rich, default=str))}
+            )
         elif isinstance(rich, str):
             rich = _truncate(rich)
         self.emit(
@@ -430,8 +476,7 @@ class Capture:
             # TypedDict (still on 0.2.174) though the wire carries it, so it is read
             # with `.get()` and absent counts as list pricing.
             "cost_basis_list": all(
-                (entry or {}).get("costBasis", "list") == "list"
-                for entry in model_usage.values()
+                (entry or {}).get("costBasis", "list") == "list" for entry in model_usage.values()
             ),
             "structured_output": getattr(message, "structured_output", None),
             "result_text": result_text,
@@ -454,7 +499,8 @@ class Capture:
         outcome = result_outcome(payload["subtype"], is_error, stop_reason)
         if outcome == "error" and looks_like_usage_limit(result_text, api_error_status):
             limit = rate_limit_payload(
-                {"status": "rejected", "raw": {}}, kind="usage_limit",
+                {"status": "rejected", "raw": {}},
+                kind="usage_limit",
                 message=(result_text or "")[:400],
             )
             self.rate_limit = limit
@@ -484,8 +530,17 @@ def _block_kind(block: Any) -> tuple[str, dict[str, Any]]:
     else:
         payload = {
             name: getattr(block, name)
-            for name in ("text", "thinking", "signature", "id", "name", "input",
-                         "tool_use_id", "content", "is_error")
+            for name in (
+                "text",
+                "thinking",
+                "signature",
+                "id",
+                "name",
+                "input",
+                "tool_use_id",
+                "content",
+                "is_error",
+            )
             if hasattr(block, name)
         }
     # `ServerToolUseBlock` carries the same three fields as `ToolUseBlock` and

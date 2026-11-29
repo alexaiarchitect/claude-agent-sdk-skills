@@ -42,7 +42,12 @@ from agent_sdk_skills import RUNNER_VERSION  # noqa: E402
 from agent_sdk_skills.discover import discover  # noqa: E402
 from agent_sdk_skills.layout import detect_layout  # noqa: E402
 from agent_sdk_skills.report import (  # noqa: E402
-    EXIT_FINDINGS, EXIT_OK, EXIT_USAGE, Finding, GapReport, Option,
+    EXIT_FINDINGS,
+    EXIT_OK,
+    EXIT_USAGE,
+    Finding,
+    GapReport,
+    Option,
 )
 from agent_sdk_skills.runner_version import findings_for, inspect_runner_copy  # noqa: E402
 
@@ -52,7 +57,9 @@ from agent_sdk_skills.runner_version import findings_for, inspect_runner_copy  #
 READINESS_IDS = ("AGT002", "AGT003", "AGT030", "AGT021", "ENV020", "ENV021")
 
 DEV_PLUGIN = "agent-sdk-dev"
-_SRC = "this plugin's eval-ready checklist (skills/agent-create/references/eval-ready-architecture.md)"
+_SRC = (
+    "this plugin's eval-ready checklist (skills/agent-create/references/eval-ready-architecture.md)"
+)
 
 
 def _gitignore_lines(project: Path) -> list[str]:
@@ -69,8 +76,17 @@ def _ignored(lines: list[str], name: str) -> bool:
     """Does any .gitignore line cover `name`? Deliberately literal: a pattern
     this misses is reported as missing, which is the safe direction."""
     bare = name.rstrip("/")
-    wanted = {name, bare, f"/{name}", f"/{bare}", f"{bare}/", f"**/{bare}", f"**/{name}",
-              f"{bare}*", f"{bare}.*"}
+    wanted = {
+        name,
+        bare,
+        f"/{name}",
+        f"/{bare}",
+        f"{bare}/",
+        f"**/{bare}",
+        f"**/{name}",
+        f"{bare}*",
+        f"{bare}.*",
+    }
     return any(line in wanted for line in lines)
 
 
@@ -93,8 +109,9 @@ def _dev_plugin_installed(*, ask_cli: bool = True) -> dict:
     cli_says = None
     if ask_cli and shutil.which("claude"):
         try:
-            proc = subprocess.run(["claude", "plugin", "list", "--json"],
-                                  capture_output=True, text=True, timeout=30)
+            proc = subprocess.run(
+                ["claude", "plugin", "list", "--json"], capture_output=True, text=True, timeout=30
+            )
             if proc.returncode == 0 and DEV_PLUGIN in proc.stdout:
                 cli_says = True
             elif proc.returncode == 0:
@@ -104,13 +121,20 @@ def _dev_plugin_installed(*, ask_cli: bool = True) -> dict:
     return {"installed": bool(found) or bool(cli_says), "paths": found, "cli_reports": cli_says}
 
 
-def build_report(project: Path, *, ask_cli: bool = True, probe: bool = True) -> tuple[GapReport, bool]:
+def build_report(
+    project: Path, *, ask_cli: bool = True, probe: bool = True
+) -> tuple[GapReport, bool]:
     layout = detect_layout(project)
     root = Path(layout.project_root or project)
     report = GapReport(subject=str(root), skill="agent-create")
 
-    shared = discover(root, focus=("layout", "env", "evals", "runner"),
-                      probe_runner=probe, ask_cli=ask_cli, skill="agent-create")
+    shared = discover(
+        root,
+        focus=("layout", "env", "evals", "runner"),
+        probe_runner=probe,
+        ask_cli=ask_cli,
+        skill="agent-create",
+    )
     report.extend([f for f in shared.findings if f.id in READINESS_IDS])
 
     copy = inspect_runner_copy(root / "evals" / "runner")
@@ -129,8 +153,11 @@ def build_report(project: Path, *, ask_cli: bool = True, probe: bool = True) -> 
         "style": layout.style,
         "agent_modules": len(layout.agent_modules),
         "env_example": [Path(p).name for p in layout.example_files] or "(none)",
-        "evals": {"cases": cases, "config": bool(has_config),
-                  "mock_servers": len(evals.mocks) if evals else 0},
+        "evals": {
+            "cases": cases,
+            "config": bool(has_config),
+            "mock_servers": len(evals.mocks) if evals else 0,
+        },
         "runner_copy": copy.status if copy.present else "missing",
         "pytest_gate": layout.pytest_gate or "(none)",
         "gitignore": {".env": env_ignored, "evals/results/": results_ignored},
@@ -139,99 +166,173 @@ def build_report(project: Path, *, ask_cli: bool = True, probe: bool = True) -> 
 
     if not layout.is_agent:
         report.add(
-            "AGT001", "error", "agent",
+            "AGT001",
+            "error",
+            "agent",
             "no module builds ClaudeAgentOptions or calls query()/ClaudeSDKClient here",
             path=str(root),
             fix="this skill wraps an existing agent; it does not write one. "
-                + (f"Run `/{DEV_PLUGIN}:new-sdk-app` to scaffold the app, then come back."
-                   if dev["installed"]
-                   else "Write a minimal `agent.py` with `build_options()`, or install the "
-                        f"official `{DEV_PLUGIN}` plugin and run `/{DEV_PLUGIN}:new-sdk-app`."),
-            source=_SRC)
+            + (
+                f"Run `/{DEV_PLUGIN}:new-sdk-app` to scaffold the app, then come back."
+                if dev["installed"]
+                else "Write a minimal `agent.py` with `build_options()`, or install the "
+                f"official `{DEV_PLUGIN}` plugin and run `/{DEV_PLUGIN}:new-sdk-app`."
+            ),
+            source=_SRC,
+        )
 
     if not layout.example_files:
-        report.add("AGT021", "warn", "environment", "no `.env.example`", path=str(root),
-                   fix="write one naming CLAUDE_MODEL and the credential variables, with the "
-                       "secrets commented out: the SDK does not read `.env` by itself, so the "
-                       "file is documentation the next person needs and a checklist CI can read",
-                   source=_SRC)
-    if root.joinpath(".env").is_file() and not env_ignored:
-        report.add("ENV020", "error", "environment", ".env is not covered by .gitignore",
-                   path=str(root / ".gitignore"), fix="add `.env`", source=_SRC)
-    if not results_ignored and cases:
-        report.add("EVC070", "warn", "evals", "`evals/results/` is not gitignored",
-                   path=str(root / ".gitignore"),
-                   fix="add `evals/results/`; every run writes traces and result JSON there, "
-                       "and traces can carry prompt and tool-result text",
-                   source=_SRC)
-    if not layout.pytest_gate:
-        report.add_gap("pytest-gate", "no tests/test_evals.py",
-                       "a project that already runs pytest can gate on the suite for free; "
-                       "without it the evals only run when someone remembers",
-                       "eval_scaffold.py writes one from the eval-ci template")
-    if not dev["installed"]:
-        report.findings.append(Finding(
-            id="DEP010", severity="info", area="plugins",
-            message=f"the official `{DEV_PLUGIN}` plugin is not installed",
+        report.add(
+            "AGT021",
+            "warn",
+            "environment",
+            "no `.env.example`",
             path=str(root),
-            fix=f"optional. `/{DEV_PLUGIN}:new-sdk-app` writes the bare app this skill wraps; "
+            fix="write one naming CLAUDE_MODEL and the credential variables, with the "
+            "secrets commented out: the SDK does not read `.env` by itself, so the "
+            "file is documentation the next person needs and a checklist CI can read",
+            source=_SRC,
+        )
+    if root.joinpath(".env").is_file() and not env_ignored:
+        report.add(
+            "ENV020",
+            "error",
+            "environment",
+            ".env is not covered by .gitignore",
+            path=str(root / ".gitignore"),
+            fix="add `.env`",
+            source=_SRC,
+        )
+    if not results_ignored and cases:
+        report.add(
+            "EVC070",
+            "warn",
+            "evals",
+            "`evals/results/` is not gitignored",
+            path=str(root / ".gitignore"),
+            fix="add `evals/results/`; every run writes traces and result JSON there, "
+            "and traces can carry prompt and tool-result text",
+            source=_SRC,
+        )
+    if not layout.pytest_gate:
+        report.add_gap(
+            "pytest-gate",
+            "no tests/test_evals.py",
+            "a project that already runs pytest can gate on the suite for free; "
+            "without it the evals only run when someone remembers",
+            "eval_scaffold.py writes one from the eval-ci template",
+        )
+    if not dev["installed"]:
+        report.findings.append(
+            Finding(
+                id="DEP010",
+                severity="info",
+                area="plugins",
+                message=f"the official `{DEV_PLUGIN}` plugin is not installed",
+                path=str(root),
+                fix=f"optional. `/{DEV_PLUGIN}:new-sdk-app` writes the bare app this skill wraps; "
                 "this plugin does not depend on it and never writes the app itself",
-            source="code.claude.com/docs/en/claude-code/plugins"))
+                source="code.claude.com/docs/en/claude-code/plugins",
+            )
+        )
 
     # -- gaps ----------------------------------------------------------
     if not has_config:
-        report.add_gap("eval-config", "no evals/eval_config.json",
-                       "the config pins the model, the isolation defaults and the tier "
-                       "thresholds; without it every run inherits whatever the CLI defaults to",
-                       "eval_scaffold.py writes the default config")
+        report.add_gap(
+            "eval-config",
+            "no evals/eval_config.json",
+            "the config pins the model, the isolation defaults and the tier "
+            "thresholds; without it every run inherits whatever the CLI defaults to",
+            "eval_scaffold.py writes the default config",
+        )
     if cases == 0:
-        report.add_gap("cases", "no eval cases",
-                       "nothing can be replayed, so every claim about the agent is a memory "
-                       "of one conversation",
-                       "eval_scaffold.py writes a starter case; `/agent-sdk:eval-create` "
-                       "writes the rest")
+        report.add_gap(
+            "cases",
+            "no eval cases",
+            "nothing can be replayed, so every claim about the agent is a memory "
+            "of one conversation",
+            "eval_scaffold.py writes a starter case; `/agent-sdk:eval-create` writes the rest",
+        )
     if not copy.present:
-        report.add_gap("runner", "no runner copy under evals/runner/",
-                       "the runner lives in the project so CI needs nothing from this plugin",
-                       f"install_runner.py copies version {RUNNER_VERSION}")
+        report.add_gap(
+            "runner",
+            "no runner copy under evals/runner/",
+            "the runner lives in the project so CI needs nothing from this plugin",
+            f"install_runner.py copies version {RUNNER_VERSION}",
+        )
 
     # -- options -------------------------------------------------------
     if not copy.present:
-        report.add_option(Option(
-            key="1", label="install the eval runner", cost="free", recommended=True,
-            detail=f"copies agent_sdk_evals {RUNNER_VERSION} into evals/runner/ with a manifest",
-            writes=["evals/runner/agent_sdk_evals/"]))
+        report.add_option(
+            Option(
+                key="1",
+                label="install the eval runner",
+                cost="free",
+                recommended=True,
+                detail=f"copies agent_sdk_evals {RUNNER_VERSION} into evals/runner/ with a manifest",
+                writes=["evals/runner/agent_sdk_evals/"],
+            )
+        )
     elif copy.status == "older":
-        report.add_option(Option(
-            key="1", label="upgrade the runner copy", cost="free", recommended=True,
-            detail=f"{copy.version} -> {RUNNER_VERSION}; install_runner.py --upgrade shows the "
-                   "diff first", writes=["evals/runner/agent_sdk_evals/"]))
+        report.add_option(
+            Option(
+                key="1",
+                label="upgrade the runner copy",
+                cost="free",
+                recommended=True,
+                detail=f"{copy.version} -> {RUNNER_VERSION}; install_runner.py --upgrade shows the "
+                "diff first",
+                writes=["evals/runner/agent_sdk_evals/"],
+            )
+        )
     if not has_config or cases == 0:
-        report.add_option(Option(
-            key="2", label="scaffold the eval suite", cost="free",
-            recommended=copy.present,
-            detail="eval_config.json, a starter case with two free graders, mocks/README.md, "
-                   ".env.example, tests/test_evals.py and the .gitignore lines",
-            writes=["evals/eval_config.json", "evals/smoke/", ".env.example",
-                    "tests/test_evals.py", ".gitignore"]))
+        report.add_option(
+            Option(
+                key="2",
+                label="scaffold the eval suite",
+                cost="free",
+                recommended=copy.present,
+                detail="eval_config.json, a starter case with two free graders, mocks/README.md, "
+                ".env.example, tests/test_evals.py and the .gitignore lines",
+                writes=[
+                    "evals/eval_config.json",
+                    "evals/smoke/",
+                    ".env.example",
+                    "tests/test_evals.py",
+                    ".gitignore",
+                ],
+            )
+        )
     if not layout.is_agent and dev["installed"]:
-        report.add_option(Option(
-            key="3", label=f"hand off to /{DEV_PLUGIN}:new-sdk-app", cost="free",
-            detail="that plugin writes the bare app; return here to make it evaluable",
-            writes=["(that plugin's own files)"]))
+        report.add_option(
+            Option(
+                key="3",
+                label=f"hand off to /{DEV_PLUGIN}:new-sdk-app",
+                cost="free",
+                detail="that plugin writes the bare app; return here to make it evaluable",
+                writes=["(that plugin's own files)"],
+            )
+        )
 
     return report, layout.is_agent
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("project", nargs="?", default=".")
     parser.add_argument("--json", action="store_true")
-    parser.add_argument("--no-cli", action="store_true",
-                        help="do not run `claude plugin list` to detect agent-sdk-dev")
-    parser.add_argument("--no-probe", action="store_true",
-                        help="skip the interpreter probe (faster; SDK version unreported)")
+    parser.add_argument(
+        "--no-cli",
+        action="store_true",
+        help="do not run `claude plugin list` to detect agent-sdk-dev",
+    )
+    parser.add_argument(
+        "--no-probe",
+        action="store_true",
+        help="skip the interpreter probe (faster; SDK version unreported)",
+    )
     args = parser.parse_args(argv)
 
     project = Path(args.project).expanduser()

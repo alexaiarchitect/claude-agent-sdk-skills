@@ -18,6 +18,7 @@ CHECK_RUNNER = "skills/eval-run/scripts/check_runner.py"
 
 # -- readiness -------------------------------------------------------------
 
+
 def test_a_ready_project_reports_its_entry_point(run_script, agent_dir):
     result = run_script(READINESS, agent_dir("good"), "--json", "--no-cli", "--no-probe")
     payload = result.json()
@@ -70,6 +71,7 @@ def test_an_untracked_env_file_is_an_error(run_script, tmp_agent):
 
 
 # -- eval_scaffold ---------------------------------------------------------
+
 
 def test_a_dry_run_writes_nothing(run_script, tmp_agent):
     project = tmp_agent("no_evals")
@@ -158,6 +160,7 @@ def test_scaffolding_a_project_with_no_agent_warns(run_script, tmp_path: Path):
 
 # -- install_runner --------------------------------------------------------
 
+
 def test_installing_the_runner_then_checking_it_reports_same(run_script, tmp_agent):
     project = tmp_agent("good")
     installed = run_script(INSTALL, project, "--json")
@@ -218,7 +221,7 @@ def test_upgrading_a_stale_copy_brings_it_to_the_plugin_version(run_script, tmp_
     project = tmp_agent("stale_runner")
     result = run_script(INSTALL, project, "--upgrade", "--json")
     assert result.returncode == 0, result.combined
-    version = (project / "evals" / "runner" / "agent_sdk_evals" / "VERSION")
+    version = project / "evals" / "runner" / "agent_sdk_evals" / "VERSION"
     assert version.read_text().strip() == RUNNER_VERSION
 
 

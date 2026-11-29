@@ -16,11 +16,16 @@ from typing import Any
 from . import Evidence, GraderResult, not_evaluated, verdict
 
 _FLAG_NAMES = {
-    "i": re.IGNORECASE, "ignorecase": re.IGNORECASE,
-    "m": re.MULTILINE, "multiline": re.MULTILINE,
-    "s": re.DOTALL, "dotall": re.DOTALL,
-    "x": re.VERBOSE, "verbose": re.VERBOSE,
-    "a": re.ASCII, "ascii": re.ASCII,
+    "i": re.IGNORECASE,
+    "ignorecase": re.IGNORECASE,
+    "m": re.MULTILINE,
+    "multiline": re.MULTILINE,
+    "s": re.DOTALL,
+    "dotall": re.DOTALL,
+    "x": re.VERBOSE,
+    "verbose": re.VERBOSE,
+    "a": re.ASCII,
+    "ascii": re.ASCII,
 }
 
 TEXT_SUFFIXES = (".txt", ".md", ".json", ".jsonl", ".csv", ".yaml", ".yml", ".py", ".log", ".html")
@@ -60,8 +65,10 @@ def target_text(target: Any, evidence: Evidence) -> tuple[str | None, str]:
         for path in sorted(evidence.run_cwd.rglob("*")):
             if path.is_file() and path.suffix.lower() in TEXT_SUFFIXES:
                 try:
-                    chunks.append(f"# {path.relative_to(evidence.run_cwd)}\n"
-                                  + path.read_text(encoding="utf-8", errors="replace"))
+                    chunks.append(
+                        f"# {path.relative_to(evidence.run_cwd)}\n"
+                        + path.read_text(encoding="utf-8", errors="replace")
+                    )
                 except OSError:
                     continue
         return "\n".join(chunks), ""
@@ -81,9 +88,12 @@ def grade_regex(grader: Any, evidence: Evidence) -> GraderResult:
     if mode == "contains":
         return verdict(grader, count > 0, f"{count} match(es) for /{pattern.pattern}/")
     if mode == "not_contains":
-        return verdict(grader, count == 0,
-                       f"{count} match(es) for /{pattern.pattern}/ (expected none)"
-                       + (f"; first: {matches[0]!r}" if matches else ""))
+        return verdict(
+            grader,
+            count == 0,
+            f"{count} match(es) for /{pattern.pattern}/ (expected none)"
+            + (f"; first: {matches[0]!r}" if matches else ""),
+        )
     if mode.startswith("count:"):
         try:
             wanted = int(mode.split(":", 1)[1])
@@ -121,13 +131,19 @@ def grade_final_text(grader: Any, evidence: Evidence) -> GraderResult:
     mode = str(grader.get("mode") or "contains")
     if mode == "exact":
         ok = text.strip() == reference.strip()
-        return verdict(grader, ok, "exact match" if ok else f"differs from the reference ({len(text)} chars)")
+        return verdict(
+            grader, ok, "exact match" if ok else f"differs from the reference ({len(text)} chars)"
+        )
     if mode == "contains":
         ok = reference.strip().lower() in text.lower()
         return verdict(grader, ok, f"reference {'found' if ok else 'not found'} in the final text")
     if mode == "rouge1":
         threshold = float(grader.get("threshold") or 0.5)
         score = rouge1(text, reference)
-        return verdict(grader, score >= threshold,
-                       f"rouge1 {score:.3f} against a threshold of {threshold:.3f}", score=score)
+        return verdict(
+            grader,
+            score >= threshold,
+            f"rouge1 {score:.3f} against a threshold of {threshold:.3f}",
+            score=score,
+        )
     return not_evaluated(grader, f"unknown final_text mode {mode!r}")

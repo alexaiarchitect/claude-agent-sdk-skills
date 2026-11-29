@@ -52,7 +52,11 @@ from agent_sdk_skills.report import EXIT_FINDINGS, EXIT_OK, EXIT_USAGE  # noqa: 
 from agent_sdk_skills.templating import WritePlan  # noqa: E402
 from agent_sdk_skills.trace import events_of, load_trace, result_event  # noqa: E402
 from agent_sdk_skills.trajectory import (  # noqa: E402
-    ARGS_MODES, DEFAULT_ARGS_MATCH, MATCH_EXACT, MATCH_IN_ORDER, calls_from_events,
+    ARGS_MODES,
+    DEFAULT_ARGS_MATCH,
+    MATCH_EXACT,
+    MATCH_IN_ORDER,
+    calls_from_events,
 )
 
 _TRAJECTORY_NOTE = """Frozen from a reviewed run: {trace}
@@ -81,8 +85,9 @@ def _first_prompt(events) -> str:
     return ""
 
 
-def build_plan(trace_path: Path, case_dir: Path, *, match: str, args_match: str,
-               name: str) -> tuple[WritePlan, dict]:
+def build_plan(
+    trace_path: Path, case_dir: Path, *, match: str, args_match: str, name: str
+) -> tuple[WritePlan, dict]:
     events = load_trace(trace_path)
     calls = calls_from_events(events)
     prompt = _first_prompt(events)
@@ -90,26 +95,48 @@ def build_plan(trace_path: Path, case_dir: Path, *, match: str, args_match: str,
     subtype = (result.get("subtype") if result else None) or "success"
 
     turns = [e.text for e in events_of(events, "user") if (e.text or "").strip()]
-    meta: dict = {"name": name, "category": "regression", "tags": ["regression", "golden-trace"],
-                  "runs": 3}
+    meta: dict = {
+        "name": name,
+        "category": "regression",
+        "tags": ["regression", "golden-trace"],
+        "runs": 3,
+    }
     if len(turns) > 1:
         meta["turns"] = turns
     body = "" if len(turns) > 1 else prompt
 
     plan = WritePlan()
     exists = case_dir.exists()
-    plan.add(case_dir / "prompt.md", dump(meta, body),
-             reason="frozen from the trace's first user event"
-                    if not exists else "case exists; nothing is overwritten from a trace")
-    plan.add(case_dir / "graders" / "follows_the_golden_path.md", dump(
-        {"name": "follows_the_golden_path", "type": "trajectory",
-         "match": match, "args_match": args_match,
-         "expected": [{"tool": call.tool, "args": call.args} if call.args
-                      else {"tool": call.tool} for call in calls]},
-        _TRAJECTORY_NOTE.format(trace=trace_path.name, match=match, args_match=args_match)))
-    plan.add(case_dir / "graders" / "ends_as_before.md", dump(
-        {"name": "ends_as_before", "type": "terminal", "subtype": subtype},
-        _TERMINAL_NOTE.format(subtype=subtype)))
+    plan.add(
+        case_dir / "prompt.md",
+        dump(meta, body),
+        reason="frozen from the trace's first user event"
+        if not exists
+        else "case exists; nothing is overwritten from a trace",
+    )
+    plan.add(
+        case_dir / "graders" / "follows_the_golden_path.md",
+        dump(
+            {
+                "name": "follows_the_golden_path",
+                "type": "trajectory",
+                "match": match,
+                "args_match": args_match,
+                "expected": [
+                    {"tool": call.tool, "args": call.args} if call.args else {"tool": call.tool}
+                    for call in calls
+                ],
+            },
+            _TRAJECTORY_NOTE.format(trace=trace_path.name, match=match, args_match=args_match),
+        ),
+    )
+    plan.add(
+        case_dir / "graders" / "ends_as_before.md",
+        dump(
+            {"name": "ends_as_before", "type": "terminal", "subtype": subtype},
+            _TERMINAL_NOTE.format(subtype=subtype),
+        ),
+    )
 
     if exists:
         # The whole case is refused, not just the files that happen to collide:
@@ -117,8 +144,10 @@ def build_plan(trace_path: Path, case_dir: Path, *, match: str, args_match: str,
         # would be worse than either version on its own.
         for item in plan.items:
             item.action = "skip"
-            item.reason = ("the case directory already exists; re-freezing is a decision, "
-                           "so nothing here is written")
+            item.reason = (
+                "the case directory already exists; re-freezing is a decision, "
+                "so nothing here is written"
+            )
 
     summary = {
         "trace": str(trace_path),
@@ -135,7 +164,8 @@ def build_plan(trace_path: Path, case_dir: Path, *, match: str, args_match: str,
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("trace")
     parser.add_argument("--name", required=True, help="case directory name")
     parser.add_argument("--project", default=".", help="project root (the case lands in evals/)")
@@ -159,8 +189,9 @@ def main(argv: list[str] | None = None) -> int:
     case_dir = project / "evals" / args.name
 
     try:
-        plan, summary = build_plan(trace_path, case_dir, match=args.match,
-                                   args_match=args.args_match, name=args.name)
+        plan, summary = build_plan(
+            trace_path, case_dir, match=args.match, args_match=args.args_match, name=args.name
+        )
     except (OSError, ValueError) as exc:
         print(f"error: cannot read {trace_path}: {exc}", file=sys.stderr)
         return EXIT_USAGE
@@ -170,38 +201,53 @@ def main(argv: list[str] | None = None) -> int:
         warnings.append(
             "the trace has no non-synthetic tool calls, so the trajectory grader expects "
             "nothing and passes any run. Either the agent used no tools, or this trace is an "
-            "imported session with the tool blocks stripped — check before committing it.")
+            "imported session with the tool blocks stripped — check before committing it."
+        )
     if summary["case_existed"]:
         warnings.append(
             f"evals/{args.name}/ already exists; nothing was overwritten. Re-freezing a case "
             "is a decision: the old expectation may be the right one and this run the "
-            "regression. Delete the directory yourself if you mean to replace it.")
+            "regression. Delete the directory yourself if you mean to replace it."
+        )
     if not summary["prompt_chars"] and not summary["turns"]:
         warnings.append("no user event in the trace, so prompt.md has an empty body (EVC001)")
     if args.match == MATCH_EXACT and len(summary["calls"]) > 6:
         warnings.append(
             f"EXACT over {len(summary['calls'])} calls is a brittle expectation: every future "
             "run must make exactly these calls and no others. IN_ORDER is usually what you want "
-            "for a path this long.")
+            "for a path this long."
+        )
 
     written = [] if args.dry_run else plan.apply()
-    payload = {**summary, "case": args.name, "case_dir": str(case_dir),
-               "match": args.match, "args_match": args.args_match,
-               "dry_run": args.dry_run, "plan": plan.to_dict(),
-               "written": written, "warnings": warnings}
+    payload = {
+        **summary,
+        "case": args.name,
+        "case_dir": str(case_dir),
+        "match": args.match,
+        "args_match": args.args_match,
+        "dry_run": args.dry_run,
+        "plan": plan.to_dict(),
+        "written": written,
+        "warnings": warnings,
+    }
     if args.json:
         print(json.dumps(payload, indent=2))
     else:
         print(f"# trace_to_case: `{args.name}` from {trace_path.name}\n")
-        print(f"- events: {summary['events']}, tool calls kept: {len(summary['calls'])}, "
-              f"synthetic dropped: {summary['dropped_synthetic']}")
+        print(
+            f"- events: {summary['events']}, tool calls kept: {len(summary['calls'])}, "
+            f"synthetic dropped: {summary['dropped_synthetic']}"
+        )
         print(f"- terminal subtype: `{summary['terminal_subtype']}`")
         for call in summary["calls"]:
             print(f"  - `{call['tool']}` {json.dumps(call['args'])}")
         print()
         print(plan.to_md())
-        print("\n_Dry run: nothing was written._" if args.dry_run
-              else f"\n_Wrote {len(written)} file(s)._")
+        print(
+            "\n_Dry run: nothing was written._"
+            if args.dry_run
+            else f"\n_Wrote {len(written)} file(s)._"
+        )
         for warning in warnings:
             print(f"\n- warning: {warning}")
     return EXIT_FINDINGS if warnings else EXIT_OK

@@ -39,6 +39,7 @@ def kinds(signatures):
 
 # -- Call and to_calls -----------------------------------------------------
 
+
 def test_the_subagent_tool_is_normalized_to_one_name():
     assert Call(tool="Agent").tool == Call(tool="Task").tool
 
@@ -49,12 +50,14 @@ def test_a_synthetic_tool_is_recognised_even_without_the_flag():
 
 
 def test_to_calls_accepts_every_call_shaped_thing():
-    calls = to_calls([
-        Call(tool="a"),
-        {"tool": "b", "args": {"x": 1}},
-        {"name": "c", "input": {"y": 2}},        # the SDK's own spelling
-        "d",
-    ])
+    calls = to_calls(
+        [
+            Call(tool="a"),
+            {"tool": "b", "args": {"x": 1}},
+            {"name": "c", "input": {"y": 2}},  # the SDK's own spelling
+            "d",
+        ]
+    )
     assert [c.tool for c in calls] == ["a", "b", "c", "d"]
     assert calls[2].args == {"y": 2}
 
@@ -72,8 +75,9 @@ def test_a_call_renders_short_without_cutting_mid_value():
 
 
 def test_the_expected_trajectory_is_read_from_the_grader():
-    calls = expected_from_grader({"expected": [{"tool": LOOKUP, "args": {"title": "Dune"}},
-                                               RESERVE]})
+    calls = expected_from_grader(
+        {"expected": [{"tool": LOOKUP, "args": {"title": "Dune"}}, RESERVE]}
+    )
     assert [c.tool for c in calls] == [LOOKUP, RESERVE]
     assert calls[0].args == {"title": "Dune"}
 
@@ -90,6 +94,7 @@ def test_the_defaults_are_the_documented_ones():
 
 
 # -- diff ------------------------------------------------------------------
+
 
 def test_an_identical_trajectory_matches_in_every_mode():
     actual = expected = [{"tool": LOOKUP}, {"tool": RESERVE}]
@@ -108,15 +113,19 @@ def test_exact_rejects_an_extra_call_and_names_it_forbidden():
 
 
 def test_in_order_tolerates_a_call_in_between():
-    result = diff([{"tool": LOOKUP}, {"tool": CANCEL}, {"tool": RESERVE}],
-                  [{"tool": LOOKUP}, {"tool": RESERVE}], MATCH_IN_ORDER)
+    result = diff(
+        [{"tool": LOOKUP}, {"tool": CANCEL}, {"tool": RESERVE}],
+        [{"tool": LOOKUP}, {"tool": RESERVE}],
+        MATCH_IN_ORDER,
+    )
     assert result.match
     assert [c.tool for c in result.extra] == [CANCEL]
 
 
 def test_in_order_still_requires_the_order():
-    result = diff([{"tool": RESERVE}, {"tool": LOOKUP}],
-                  [{"tool": LOOKUP}, {"tool": RESERVE}], MATCH_IN_ORDER)
+    result = diff(
+        [{"tool": RESERVE}, {"tool": LOOKUP}], [{"tool": LOOKUP}, {"tool": RESERVE}], MATCH_IN_ORDER
+    )
     assert not result.match
     assert [c.tool for c in result.missing] == [RESERVE]
 
@@ -156,8 +165,11 @@ def test_key_order_does_not_change_argument_equality():
 
 
 def test_an_argument_mismatch_is_reported_with_the_differing_keys():
-    result = diff([{"tool": RESERVE, "args": {"title": "Emma"}}],
-                  [{"tool": RESERVE, "args": {"title": "Dune"}}], MATCH_EXACT)
+    result = diff(
+        [{"tool": RESERVE, "args": {"title": "Emma"}}],
+        [{"tool": RESERVE, "args": {"title": "Dune"}}],
+        MATCH_EXACT,
+    )
     assert result.divergence_kind == "arg_mismatch"
     mismatch = result.arg_mismatches[0]
     assert mismatch.differing_keys == ["title"]
@@ -166,8 +178,11 @@ def test_an_argument_mismatch_is_reported_with_the_differing_keys():
 
 def test_the_right_tool_with_wrong_arguments_beats_missing_as_an_explanation():
     """'It tried and got the input wrong' is more useful than 'it never happened'."""
-    result = diff([{"tool": RESERVE, "args": {"title": "Emma"}}],
-                  [{"tool": RESERVE, "args": {"title": "Dune"}}], MATCH_IN_ORDER)
+    result = diff(
+        [{"tool": RESERVE, "args": {"title": "Emma"}}],
+        [{"tool": RESERVE, "args": {"title": "Dune"}}],
+        MATCH_IN_ORDER,
+    )
     assert result.divergence_kind == "arg_mismatch"
 
 
@@ -187,6 +202,7 @@ def test_an_empty_expectation_matches_an_empty_trajectory():
 
 
 # -- signatures ------------------------------------------------------------
+
 
 def test_a_happy_trace_has_no_signature(traces):
     assert detect_signatures(load_trace(traces / "happy.trace.jsonl")) == []
@@ -264,8 +280,15 @@ def test_an_error_result_is_attributed_to_the_eval_not_the_agent(traces):
 
 
 def test_every_signature_names_a_layer_and_a_fix(traces):
-    for name in ("loop", "oscillation", "stall", "unknown_tool", "max_turns",
-                 "budget_exceeded", "rate_limited"):
+    for name in (
+        "loop",
+        "oscillation",
+        "stall",
+        "unknown_tool",
+        "max_turns",
+        "budget_exceeded",
+        "rate_limited",
+    ):
         for signature in detect_signatures(load_trace(traces / f"{name}.trace.jsonl")):
             assert signature.layer in ("tool", "prompt", "model", "budget", "eval")
             assert signature.fix, f"{name}/{signature.kind}"
@@ -274,11 +297,18 @@ def test_every_signature_names_a_layer_and_a_fix(traces):
 
 # -- cascade and quadrant --------------------------------------------------
 
+
 def test_an_early_argument_mistake_that_later_calls_build_on_is_flagged():
-    actual = [{"tool": LOOKUP, "args": {"title": "dune "}},
-              {"tool": RESERVE, "args": {}}, {"tool": RESERVE, "args": {}}]
-    expected = [{"tool": LOOKUP, "args": {"title": "Dune"}},
-                {"tool": RESERVE, "args": {}}, {"tool": RESERVE, "args": {}}]
+    actual = [
+        {"tool": LOOKUP, "args": {"title": "dune "}},
+        {"tool": RESERVE, "args": {}},
+        {"tool": RESERVE, "args": {}},
+    ]
+    expected = [
+        {"tool": LOOKUP, "args": {"title": "Dune"}},
+        {"tool": RESERVE, "args": {}},
+        {"tool": RESERVE, "args": {}},
+    ]
     suspect = cascade_suspect(diff(actual, expected, MATCH_EXACT, ARGS_EXACT))
     assert suspect is not None
     assert suspect.kind == "cascade_suspect"
@@ -296,9 +326,15 @@ def test_a_matching_trajectory_has_no_cascade():
     assert cascade_suspect(diff([{"tool": LOOKUP}], [{"tool": LOOKUP}], MATCH_EXACT)) is None
 
 
-@pytest.mark.parametrize("trajectory_ok,answer_ok,expected", [
-    (True, True, "Q1"), (True, False, "Q2"), (False, True, "Q3"), (False, False, "Q4"),
-])
+@pytest.mark.parametrize(
+    "trajectory_ok,answer_ok,expected",
+    [
+        (True, True, "Q1"),
+        (True, False, "Q2"),
+        (False, True, "Q3"),
+        (False, False, "Q4"),
+    ],
+)
 def test_the_quadrant_places_a_case(trajectory_ok, answer_ok, expected):
     assert quadrant(trajectory_ok, answer_ok)["quadrant"] == expected
 
@@ -313,12 +349,12 @@ def test_the_dangerous_quadrant_is_named_as_such():
 def test_a_missing_check_is_itself_the_finding():
     reading = quadrant(None, True)
     assert reading["quadrant"] is None
-    assert "no a trajectory check" in reading["reading"] or \
-           "trajectory check" in reading["reading"]
+    assert "no a trajectory check" in reading["reading"] or "trajectory check" in reading["reading"]
     assert "add" in reading["action"]
 
 
 # -- helper ----------------------------------------------------------------
+
 
 def load_trace_from(calls, *, with_init=True):
     """Build a tiny in-memory trace from a list of calls."""
@@ -328,9 +364,13 @@ def load_trace_from(calls, *, with_init=True):
     if with_init:
         events.append(TraceEvent(type="init", i=0, data={"tools": [LOOKUP, RESERVE, CANCEL]}))
     for index, call in enumerate(calls):
-        events.append(TraceEvent(type="tool_use", i=len(events),
-                                 data={"tool": call["tool"], "input": call.get("args", {}),
-                                       "id": f"t{index}"}))
+        events.append(
+            TraceEvent(
+                type="tool_use",
+                i=len(events),
+                data={"tool": call["tool"], "input": call.get("args", {}), "id": f"t{index}"},
+            )
+        )
     return events
 
 
@@ -341,6 +381,7 @@ def test_calls_from_events_reads_a_trace(traces):
 
 
 # -- refusal / tool_deferred are not API errors (Python SDK docs, 2.1.310) -----
+
 
 def test_a_refusal_on_a_success_subtype_is_a_refusal_not_an_api_error(traces):
     signatures = detect_signatures(load_trace(traces / "refusal_success.trace.jsonl"))
@@ -353,11 +394,19 @@ def test_a_refusal_on_a_success_subtype_is_a_refusal_not_an_api_error(traces):
 
 def _result_only(**fields):
     from agent_sdk_skills.trace import TraceEvent
-    base = {"subtype": "success", "is_error": True, "terminal_reason": "completed",
-            "num_turns": 1, "result_text": "x"}
+
+    base = {
+        "subtype": "success",
+        "is_error": True,
+        "terminal_reason": "completed",
+        "num_turns": 1,
+        "result_text": "x",
+    }
     base.update(fields)
-    return [TraceEvent(type="assistant_text", i=0, data={"text": "x"}),
-            TraceEvent(type="result", i=1, data=base)]
+    return [
+        TraceEvent(type="assistant_text", i=0, data={"text": "x"}),
+        TraceEvent(type="result", i=1, data=base),
+    ]
 
 
 def test_a_refusal_whose_terminal_reason_reads_api_error_is_still_a_refusal():
@@ -377,8 +426,9 @@ def test_is_error_on_success_with_any_other_stop_reason_is_an_api_error():
 
 
 def test_a_genuine_error_subtype_is_still_an_api_error():
-    events = _result_only(subtype="error_during_execution", stop_reason=None,
-                          terminal_reason="api_error")
+    events = _result_only(
+        subtype="error_during_execution", stop_reason=None, terminal_reason="api_error"
+    )
     assert kinds(detect_signatures(events)) == ["api_error"]
 
 

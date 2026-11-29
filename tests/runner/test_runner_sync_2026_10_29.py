@@ -15,9 +15,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import claude_agent_sdk as sdk
-
 import agent_sdk_skills.budget as plugin_budget
+import claude_agent_sdk as sdk
 from agent_sdk_evals import FAILED, PASSED
 from agent_sdk_evals.capture import Capture
 from agent_sdk_evals.cli import evidence_from_trace, load_trace
@@ -52,15 +51,24 @@ def test_the_plus_one_note_does_not_change_a_failing_verdict(grader):
 
 
 def test_a_run_that_completed_gets_no_plus_one_note(grader, evidence):
-    ev = evidence(result={"type": "result", "subtype": "success", "is_error": False,
-                          "terminal_reason": "completed", "num_turns": 2})
+    ev = evidence(
+        result={
+            "type": "result",
+            "subtype": "success",
+            "is_error": False,
+            "terminal_reason": "completed",
+            "num_turns": 2,
+        }
+    )
     got = grade_free(grader("terminal", subtype="success"), ev)
     assert got.status == PASSED and PLUS_ONE not in got.reason
 
 
 # The text of a stream-json `assistant` line as Claude Code 2.1.311+ writes it.
-STREAM_LINE = ('{"type": "assistant", "message": {"role": "assistant", "content": '
-               '[{"type": "text", "text": "bell\\u0007 zwsp\\u200b del\\u007f nel\\u0085 done"}]}}')
+STREAM_LINE = (
+    '{"type": "assistant", "message": {"role": "assistant", "content": '
+    '[{"type": "text", "text": "bell\\u0007 zwsp\\u200b del\\u007f nel\\u0085 done"}]}}'
+)
 DECODED = "bell\x07 zwsp​ del\x7f nel\x85 done"
 
 

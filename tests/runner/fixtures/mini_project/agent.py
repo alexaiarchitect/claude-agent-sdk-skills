@@ -11,7 +11,8 @@ from __future__ import annotations
 import asyncio
 import os
 import sys
-from typing import Any, AsyncIterator
+from collections.abc import AsyncIterator
+from typing import Any
 
 from claude_agent_sdk import (
     ClaudeAgentOptions,
@@ -52,15 +53,18 @@ async def reserve_book(args: dict[str, Any]) -> dict[str, Any]:
     if not book:
         return {"content": [{"type": "text", "text": "unknown title"}], "is_error": True}
     if book["copies"] <= 0:
-        return {"content": [{"type": "text", "text": f"no copies of {book['title']}"}],
-                "is_error": True}
+        return {
+            "content": [{"type": "text", "text": f"no copies of {book['title']}"}],
+            "is_error": True,
+        }
     book["copies"] -= 1
     return _text(f"Reserved {book['title']}; {book['copies']} left.")
 
 
 def build_options() -> ClaudeAgentOptions:
-    library = create_sdk_mcp_server(name="library", version="1.0.0",
-                                   tools=[lookup_book, reserve_book])
+    library = create_sdk_mcp_server(
+        name="library", version="1.0.0", tools=[lookup_book, reserve_book]
+    )
     return ClaudeAgentOptions(
         model=os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5"),
         system_prompt=SYSTEM_PROMPT,

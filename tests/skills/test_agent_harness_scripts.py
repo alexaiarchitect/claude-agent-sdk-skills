@@ -9,7 +9,6 @@ from __future__ import annotations
 import json
 
 import pytest
-
 from agent_sdk_skills.report import EXIT_FINDINGS, EXIT_OK, EXIT_USAGE
 
 LINT = "skills/agent-harness/scripts/lint_harness.py"
@@ -36,13 +35,17 @@ def lint(run_script, agent_dir):
 
 # -- the linter -----------------------------------------------------------
 
-@pytest.mark.parametrize("fixture,expected", [
-    ("hooks_bad", {"HOK001", "HOK002", "HOK003", "HOK010", "HOK011", "HOK020", "HOK030"}),
-    ("external_mcp", {"MCP001", "MCP002", "OPT001"}),
-    ("subagents", {"SUB001", "SUB002", "SUB003", "SUB010"}),
-    ("good", set()),
-    ("deploy_ready", set()),
-])
+
+@pytest.mark.parametrize(
+    "fixture,expected",
+    [
+        ("hooks_bad", {"HOK001", "HOK002", "HOK003", "HOK010", "HOK011", "HOK020", "HOK030"}),
+        ("external_mcp", {"MCP001", "MCP002", "OPT001"}),
+        ("subagents", {"SUB001", "SUB002", "SUB003", "SUB010"}),
+        ("good", set()),
+        ("deploy_ready", set()),
+    ],
+)
 def test_each_fixture_reports_the_wiring_it_was_built_for(lint, fixture, expected):
     found = ids_of(lint(fixture))
     assert expected <= found, f"missing {sorted(expected - found)}"
@@ -60,7 +63,9 @@ def test_absences_are_reported_as_gaps_not_findings(lint):
 
 def test_the_linter_stays_out_of_the_review_skills_territory(lint):
     found = ids_of(lint("drift"))
-    assert not any(i.startswith("AGT") for i in found), "model and entry point belong to agent-review"
+    assert not any(i.startswith("AGT") for i in found), (
+        "model and entry point belong to agent-review"
+    )
 
 
 def test_hooks_without_include_hook_events_is_an_informational_finding(run_script, tmp_agent):
@@ -124,9 +129,19 @@ def test_a_return_of_only_common_fields_is_not_a_hook_finding(run_script, tmp_pa
 
 # -- gen_hook -------------------------------------------------------------
 
+
 def test_dry_run_writes_nothing_and_prints_the_plan(run_script, tmp_path):
-    result = run_script(GEN_HOOK, "--event", "PreToolUse", "--purpose", "deny",
-                        "--tool", "Bash", "--dry-run", cwd=tmp_path)
+    result = run_script(
+        GEN_HOOK,
+        "--event",
+        "PreToolUse",
+        "--purpose",
+        "deny",
+        "--tool",
+        "Bash",
+        "--dry-run",
+        cwd=tmp_path,
+    )
     assert result.returncode == EXIT_OK
     assert "Write plan" in result.stdout
     assert "not written" in result.stdout
@@ -134,8 +149,9 @@ def test_dry_run_writes_nothing_and_prints_the_plan(run_script, tmp_path):
 
 
 def test_a_real_run_writes_the_file(run_script, tmp_path):
-    result = run_script(GEN_HOOK, "--event", "PreToolUse", "--purpose", "deny",
-                        "--tool", "Bash", cwd=tmp_path)
+    result = run_script(
+        GEN_HOOK, "--event", "PreToolUse", "--purpose", "deny", "--tool", "Bash", cwd=tmp_path
+    )
     assert result.returncode == EXIT_OK
     written = tmp_path / "hooks" / "pre_tool_use_deny.py"
     assert written.is_file()
@@ -162,16 +178,14 @@ def test_an_existing_file_is_skipped_until_force_is_given(run_script, tmp_path):
 
 
 def test_an_event_the_python_sdk_does_not_have_is_refused(run_script, tmp_path):
-    result = run_script(GEN_HOOK, "--event", "SessionStart", "--purpose", "inject",
-                        cwd=tmp_path)
+    result = run_script(GEN_HOOK, "--event", "SessionStart", "--purpose", "inject", cwd=tmp_path)
     assert result.returncode == EXIT_USAGE
     assert "TypeScript-only" in result.stderr
     assert list(tmp_path.iterdir()) == []
 
 
 def test_an_event_that_cannot_deny_is_refused(run_script, tmp_path):
-    result = run_script(GEN_HOOK, "--event", "Notification", "--purpose", "deny",
-                        cwd=tmp_path)
+    result = run_script(GEN_HOOK, "--event", "Notification", "--purpose", "deny", cwd=tmp_path)
     assert result.returncode == EXIT_USAGE
     assert "permission decision" in result.stderr
 
@@ -184,8 +198,18 @@ def test_a_stop_hook_gets_no_hook_specific_output(run_script, tmp_path):
 
 
 def test_latency_puts_the_probability_inside_the_callback(run_script, tmp_path):
-    run_script(GEN_HOOK, "--event", "PreToolUse", "--purpose", "latency",
-               "--probability", "0.5", "--seed", "7", cwd=tmp_path)
+    run_script(
+        GEN_HOOK,
+        "--event",
+        "PreToolUse",
+        "--purpose",
+        "latency",
+        "--probability",
+        "0.5",
+        "--seed",
+        "7",
+        cwd=tmp_path,
+    )
     source = (tmp_path / "hooks" / "pre_tool_use_latency.py").read_text()
     assert "PROBABILITY = 0.5" in source
     assert "random.Random(7)" in source
@@ -193,8 +217,16 @@ def test_latency_puts_the_probability_inside_the_callback(run_script, tmp_path):
 
 
 def test_a_probability_outside_the_range_is_refused(run_script, tmp_path):
-    result = run_script(GEN_HOOK, "--event", "PreToolUse", "--purpose", "latency",
-                        "--probability", "2", cwd=tmp_path)
+    result = run_script(
+        GEN_HOOK,
+        "--event",
+        "PreToolUse",
+        "--purpose",
+        "latency",
+        "--probability",
+        "2",
+        cwd=tmp_path,
+    )
     assert result.returncode == EXIT_USAGE
 
 
@@ -205,23 +237,26 @@ def test_generated_hooks_pass_the_linter(run_script, tmp_agent, tmp_path):
     run_script(GEN_HOOK, "--event", "PreToolUse", "--purpose", "deny", cwd=tmp_path)
     run_script(GEN_HOOK, "--event", "PostToolUse", "--purpose", "inject", cwd=tmp_path)
     for generated in (tmp_path / "hooks").glob("*.py"):
-        ast.parse(generated.read_text())     # it is valid Python
+        ast.parse(generated.read_text())  # it is valid Python
         assert "async def" in generated.read_text()
 
 
-@pytest.mark.parametrize("event,purpose,on_failure", [
-    ("PreToolUse", "deny", "block"),
-    ("PermissionRequest", "deny", "block"),
-    ("PreToolUse", "audit", None),
-    ("PreToolUse", "latency", None),
-    ("PostToolUse", "audit", None),
-    ("PostToolUse", "inject", None),
-    ("Stop", "deny", None),                  # Stop ignores on_failure
-])
-def test_only_a_guard_is_registered_with_on_failure_block(run_script, tmp_path,
-                                                           event, purpose, on_failure):
-    result = run_script(GEN_HOOK, "--event", event, "--purpose", purpose, "--json",
-                        cwd=tmp_path)
+@pytest.mark.parametrize(
+    "event,purpose,on_failure",
+    [
+        ("PreToolUse", "deny", "block"),
+        ("PermissionRequest", "deny", "block"),
+        ("PreToolUse", "audit", None),
+        ("PreToolUse", "latency", None),
+        ("PostToolUse", "audit", None),
+        ("PostToolUse", "inject", None),
+        ("Stop", "deny", None),  # Stop ignores on_failure
+    ],
+)
+def test_only_a_guard_is_registered_with_on_failure_block(
+    run_script, tmp_path, event, purpose, on_failure
+):
+    result = run_script(GEN_HOOK, "--event", event, "--purpose", purpose, "--json", cwd=tmp_path)
     assert result.returncode == EXIT_OK
     payload = json.loads(result.stdout)
     assert payload["on_failure"] == on_failure
@@ -250,19 +285,31 @@ def test_the_help_says_why_a_guard_fails_closed(run_script):
 
 def test_a_generated_guard_registration_is_clean_under_hok011(run_script, tmp_path):
     """Register what gen_hook printed; HOK011 must not fire on it."""
-    run_script(GEN_HOOK, "--event", "PreToolUse", "--purpose", "deny", "--tool", "Bash",
-               cwd=tmp_path)
+    run_script(
+        GEN_HOOK, "--event", "PreToolUse", "--purpose", "deny", "--tool", "Bash", cwd=tmp_path
+    )
     hook = (tmp_path / "hooks" / "pre_tool_use_deny.py").read_text()
-    registration = json.loads(run_script(
-        GEN_HOOK, "--event", "PreToolUse", "--purpose", "deny", "--tool", "Bash",
-        "--dry-run", "--json", cwd=tmp_path).stdout)["registration"]
+    registration = json.loads(
+        run_script(
+            GEN_HOOK,
+            "--event",
+            "PreToolUse",
+            "--purpose",
+            "deny",
+            "--tool",
+            "Bash",
+            "--dry-run",
+            "--json",
+            cwd=tmp_path,
+        ).stdout
+    )["registration"]
     project = tmp_path / "project"
     project.mkdir()
     (project / "agent.py").write_text(
         hook + "\n\nfrom claude_agent_sdk import ClaudeAgentOptions, HookMatcher\n\n\n"
         "def build_options():\n"
-        f"    return ClaudeAgentOptions(model=\"claude-sonnet-5-5\", "
-        f"hooks={{\"PreToolUse\": [{registration}]}})\n"
+        f'    return ClaudeAgentOptions(model="claude-sonnet-5-5", '
+        f'hooks={{"PreToolUse": [{registration}]}})\n'
     )
     ids = ids_of(run_script(LINT, str(project), "--json"))
     assert "HOK011" not in ids and "HOK010" not in ids and "HOK002" not in ids
@@ -270,10 +317,18 @@ def test_a_generated_guard_registration_is_clean_under_hok011(run_script, tmp_pa
 
 # -- gen_mcp_config -------------------------------------------------------
 
+
 def test_a_stdio_server_becomes_a_python_snippet(run_script, tmp_path):
-    result = run_script(GEN_MCP, "--server", "github", "--command", "npx",
-                        "--arg=-y", "--arg=@modelcontextprotocol/server-github",
-                        cwd=tmp_path)
+    result = run_script(
+        GEN_MCP,
+        "--server",
+        "github",
+        "--command",
+        "npx",
+        "--arg=-y",
+        "--arg=@modelcontextprotocol/server-github",
+        cwd=tmp_path,
+    )
     assert result.returncode == EXIT_OK
     source = (tmp_path / "mcp_servers_github.py").read_text()
     assert '"command": "npx"' in source
@@ -283,26 +338,41 @@ def test_a_stdio_server_becomes_a_python_snippet(run_script, tmp_path):
 
 
 def test_a_url_server_becomes_an_mcp_json_file(run_script, tmp_path):
-    result = run_script(GEN_MCP, "--server", "members", "--url",
-                        "https://members.example.com/mcp", "--as", "mcp-json",
-                        cwd=tmp_path)
+    result = run_script(
+        GEN_MCP,
+        "--server",
+        "members",
+        "--url",
+        "https://members.example.com/mcp",
+        "--as",
+        "mcp-json",
+        cwd=tmp_path,
+    )
     assert result.returncode == EXIT_OK
     document = json.loads((tmp_path / ".mcp.json").read_text())
     assert document["mcpServers"]["members"] == {
-        "type": "http", "url": "https://members.example.com/mcp",
+        "type": "http",
+        "url": "https://members.example.com/mcp",
     }
 
 
 def test_mcp_dry_run_writes_nothing(run_script, tmp_path):
-    result = run_script(GEN_MCP, "--server", "x", "--url", "https://e.invalid/mcp",
-                        "--dry-run", "--json", cwd=tmp_path)
+    result = run_script(
+        GEN_MCP,
+        "--server",
+        "x",
+        "--url",
+        "https://e.invalid/mcp",
+        "--dry-run",
+        "--json",
+        cwd=tmp_path,
+    )
     assert json.loads(result.stdout)["plan"]["will_write"] == ["mcp_servers_x.py"]
     assert list(tmp_path.iterdir()) == []
 
 
 def test_naming_both_a_command_and_a_url_is_refused(run_script, tmp_path):
-    result = run_script(GEN_MCP, "--server", "x", "--command", "y", "--url", "z",
-                        cwd=tmp_path)
+    result = run_script(GEN_MCP, "--server", "x", "--command", "y", "--url", "z", cwd=tmp_path)
     assert result.returncode == EXIT_USAGE
     assert "exactly one" in result.stderr
 
@@ -315,10 +385,21 @@ def test_a_server_key_that_would_break_the_tool_prefix_is_refused(run_script, tm
 
 # -- gen_subagent ---------------------------------------------------------
 
+
 def test_a_subagent_snippet_carries_tools_and_a_turn_ceiling(run_script, tmp_path):
-    result = run_script(GEN_SUBAGENT, "--name", "shelf-auditor",
-                        "--description", "Counts copies on the shelf.",
-                        "--tools", "Read", "Grep", "--max-turns", "3", cwd=tmp_path)
+    result = run_script(
+        GEN_SUBAGENT,
+        "--name",
+        "shelf-auditor",
+        "--description",
+        "Counts copies on the shelf.",
+        "--tools",
+        "Read",
+        "Grep",
+        "--max-turns",
+        "3",
+        cwd=tmp_path,
+    )
     assert result.returncode == EXIT_OK
     source = (tmp_path / "agents_shelf_auditor.py").read_text()
     assert "SHELF_AUDITOR = AgentDefinition(" in source
@@ -328,15 +409,27 @@ def test_a_subagent_snippet_carries_tools_and_a_turn_ceiling(run_script, tmp_pat
 
 
 def test_omitting_tools_is_called_out_as_the_finding_it_is(run_script, tmp_path):
-    result = run_script(GEN_SUBAGENT, "--name", "a", "--description", "d",
-                        "--dry-run", "--json", cwd=tmp_path)
+    result = run_script(
+        GEN_SUBAGENT, "--name", "a", "--description", "d", "--dry-run", "--json", cwd=tmp_path
+    )
     notes = " ".join(json.loads(result.stdout)["notes"])
     assert "SUB001" in notes
 
 
 def test_the_markdown_form_warns_that_setting_sources_may_hide_it(run_script, tmp_path):
-    result = run_script(GEN_SUBAGENT, "--name", "spine-labeller", "--description", "d",
-                        "--tools", "Read", "--as", "markdown", "--json", cwd=tmp_path)
+    result = run_script(
+        GEN_SUBAGENT,
+        "--name",
+        "spine-labeller",
+        "--description",
+        "d",
+        "--tools",
+        "Read",
+        "--as",
+        "markdown",
+        "--json",
+        cwd=tmp_path,
+    )
     written = tmp_path / ".claude" / "agents" / "spine-labeller.md"
     assert written.is_file()
     assert written.read_text().startswith("---\nname: spine-labeller\n")
@@ -344,19 +437,25 @@ def test_the_markdown_form_warns_that_setting_sources_may_hide_it(run_script, tm
 
 
 def test_subagent_dry_run_writes_nothing(run_script, tmp_path):
-    run_script(GEN_SUBAGENT, "--name", "a", "--description", "d", "--dry-run",
-               cwd=tmp_path)
+    run_script(GEN_SUBAGENT, "--name", "a", "--description", "d", "--dry-run", cwd=tmp_path)
     assert list(tmp_path.iterdir()) == []
 
 
 def test_a_retired_subagent_model_is_refused(run_script, tmp_path):
-    result = run_script(GEN_SUBAGENT, "--name", "a", "--description", "d",
-                        "--model", "claude-3-opus-20240229", cwd=tmp_path)
+    result = run_script(
+        GEN_SUBAGENT,
+        "--name",
+        "a",
+        "--description",
+        "d",
+        "--model",
+        "claude-3-opus-20240229",
+        cwd=tmp_path,
+    )
     assert result.returncode == EXIT_USAGE
     assert "retired" in result.stderr
 
 
 def test_a_name_that_is_not_a_valid_subagent_name_is_refused(run_script, tmp_path):
-    result = run_script(GEN_SUBAGENT, "--name", "Shelf Auditor", "--description", "d",
-                        cwd=tmp_path)
+    result = run_script(GEN_SUBAGENT, "--name", "Shelf Auditor", "--description", "d", cwd=tmp_path)
     assert result.returncode == EXIT_USAGE

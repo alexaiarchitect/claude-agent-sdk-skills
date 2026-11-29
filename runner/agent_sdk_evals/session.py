@@ -118,9 +118,12 @@ class RunOutcome:
 
 #: exception class name -> (exit code, what to tell the user)
 EXCEPTION_MAP: dict[str, tuple[int, str]] = {
-    "CLINotFoundError": (2, "the Claude Code CLI could not be found; install the SDK in this "
-                            "project's interpreter: python3 -m venv .venv && "
-                            ".venv/bin/pip install claude-agent-sdk"),
+    "CLINotFoundError": (
+        2,
+        "the Claude Code CLI could not be found; install the SDK in this "
+        "project's interpreter: python3 -m venv .venv && "
+        ".venv/bin/pip install claude-agent-sdk",
+    ),
     "CLIConnectionError": (2, "could not connect to the Claude Code CLI"),
     "CLIJSONDecodeError": (2, "the CLI emitted a line the SDK could not parse"),
     "ProcessError": (2, "the CLI subprocess failed"),
@@ -140,23 +143,39 @@ def classify_exception(exc: BaseException) -> tuple[int, str, str]:
         stop_reason = data.get("stop_reason") if isinstance(data, dict) else None
         outcome = result_outcome(subtype, True, stop_reason)
         if outcome == "refusal":
-            return 1, "refusal", (
-                f"the model declined the request (stop_reason='refusal', subtype={subtype!r}, "
-                f"terminal_reason={reason!r}): {text}"
+            return (
+                1,
+                "refusal",
+                (
+                    f"the model declined the request (stop_reason='refusal', subtype={subtype!r}, "
+                    f"terminal_reason={reason!r}): {text}"
+                ),
             )
         if outcome == "tool_deferred":
-            return 1, "tool_deferred", (
-                "a deferred tool was not available when the session resumed "
-                f"(stop_reason='tool_deferred_unavailable', subtype={subtype!r}): {text}"
+            return (
+                1,
+                "tool_deferred",
+                (
+                    "a deferred tool was not available when the session resumed "
+                    f"(stop_reason='tool_deferred_unavailable', subtype={subtype!r}): {text}"
+                ),
             )
         if looks_like_usage_limit(str(text), status):
-            return 3, "usage_limit", (
-                f"the run hit a usage limit (subtype={subtype!r}, terminal_reason={reason!r}, "
-                f"api_error_status={status!r}): {text}"
+            return (
+                3,
+                "usage_limit",
+                (
+                    f"the run hit a usage limit (subtype={subtype!r}, terminal_reason={reason!r}, "
+                    f"api_error_status={status!r}): {text}"
+                ),
             )
-        return 1, "result_error", (
-            f"the run ended in an error result (subtype={subtype!r}, "
-            f"terminal_reason={reason!r}, api_error_status={status!r}): {text}"
+        return (
+            1,
+            "result_error",
+            (
+                f"the run ended in an error result (subtype={subtype!r}, "
+                f"terminal_reason={reason!r}, api_error_status={status!r}): {text}"
+            ),
         )
     for candidate in type(exc).__mro__:
         if candidate.__name__ in EXCEPTION_MAP:
@@ -176,8 +195,11 @@ def classify_exception(exc: BaseException) -> tuple[int, str, str]:
 async def run_scaffold(script: str, cwd: Path, env: dict[str, str]) -> str:
     """Run a case's `scaffold_script` in the fresh working directory."""
     process = await asyncio.create_subprocess_shell(
-        script, cwd=str(cwd), env=env,
-        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
+        script,
+        cwd=str(cwd),
+        env=env,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.STDOUT,
     )
     out, _ = await process.communicate()
     text = (out or b"").decode("utf-8", errors="replace")
@@ -201,7 +223,7 @@ def child_env(case: Case, config: Config) -> dict[str, str]:
     actually resolved.
     """
     env = dict(os.environ)
-    for name in (config.trace.get("redact_env") or []):
+    for name in config.trace.get("redact_env") or []:
         env.pop(str(name), None)
     env.update(case.env)
     env.setdefault("CLAUDE_AGENT_SDK_CLIENT_APP", "agent-sdk-evals")
@@ -240,7 +262,10 @@ async def one(message: dict[str, Any]) -> Any:
 def _answers(result: Any, uid: str) -> bool | None:
     """True when `result` answers the prompt `uid`, False when it is another
     turn's, None for an error result (the turn's outcome whatever its uuid)."""
-    if bool(getattr(result, "is_error", False)) or getattr(result, "subtype", "success") != "success":
+    if (
+        bool(getattr(result, "is_error", False))
+        or getattr(result, "subtype", "success") != "success"
+    ):
         return None
     echoed = getattr(result, "user_message_uuid", None)
     listed = getattr(result, "user_message_uuids", None) or []
@@ -274,7 +299,7 @@ async def send_and_drain(client: Any, capture: Capture, text: str) -> None:
             if hasattr(message, "num_turns") and hasattr(message, "subtype"):
                 last = message
         if last is None:
-            return                         # the stream ended without a result
+            return  # the stream ended without a result
         verdict = _answers(last, uid)
         if verdict is None or verdict:
             return
@@ -284,8 +309,12 @@ async def send_and_drain(client: Any, capture: Capture, text: str) -> None:
             "origin": getattr(last, "origin", None),
         }
         if foreign >= MAX_FOREIGN_RESULTS:
-            capture.note(f"no result for this prompt after {MAX_FOREIGN_RESULTS} results for "
-                         "other turns; grading the last one", sent_uuid=uid, **fields)
+            capture.note(
+                f"no result for this prompt after {MAX_FOREIGN_RESULTS} results for "
+                "other turns; grading the last one",
+                sent_uuid=uid,
+                **fields,
+            )
             return
         capture.note("result for another turn", sent_uuid=uid, **fields)
         foreign += 1
@@ -334,9 +363,12 @@ async def run_once(
     """
     if permission_mode_source is None:
         options, permission_mode_source = resolve_permission_mode(options)
-    capture = Capture(run_id=run_id, case=case.name,
-                      include_thinking=bool(config.trace.get("include_thinking")),
-                      permission_mode_source=permission_mode_source)
+    capture = Capture(
+        run_id=run_id,
+        case=case.name,
+        include_thinking=bool(config.trace.get("include_thinking")),
+        permission_mode_source=permission_mode_source,
+    )
     cwd = make_cwd(case.name, run)
     outcome = RunOutcome(run=run, case=case.name, capture=capture, cwd=cwd, cwd_kept=keep_cwd)
     env = child_env(case, config)
@@ -380,8 +412,9 @@ async def run_once(
         outcome.error, outcome.error_kind, outcome.exit_hint = message, kind, code
         capture.note(message, kind=kind)
         if kind == "usage_limit":
-            limit = rate_limit_payload({"status": "rejected", "raw": {}}, kind="usage_limit",
-                                       message=message[:400])
+            limit = rate_limit_payload(
+                {"status": "rejected", "raw": {}}, kind="usage_limit", message=message[:400]
+            )
             capture.rate_limit = limit
             capture.rejected_rate_limit = limit
             capture.emit("rate_limit", **limit)
@@ -417,8 +450,11 @@ def run_status(outcome: RunOutcome, grader_results: list[Any]) -> str:
     gating = [g for g in grader_results if g.gating]
     if outcome.error and outcome.error_kind == "timeout":
         return FAILED
-    if outcome.error and outcome.error_kind in ("result_error", "refusal", "tool_deferred") \
-            and not gating:
+    if (
+        outcome.error
+        and outcome.error_kind in ("result_error", "refusal", "tool_deferred")
+        and not gating
+    ):
         return FAILED
     if not gating:
         inconclusive = [g for g in grader_results if g.status == NOT_EVALUATED]

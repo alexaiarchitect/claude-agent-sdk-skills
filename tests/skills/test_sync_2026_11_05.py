@@ -72,6 +72,7 @@ def _load(relative: str, name: str):
 
 # -- 1. pins and version ----------------------------------------------------------
 
+
 def _version(text: str) -> tuple[int, ...]:
     return tuple(int(part) for part in text.split("."))
 
@@ -81,6 +82,7 @@ def test_the_pins_did_not_move():
     # stayed 0.2.178 / 2.1.318 here; they only move forward (0.2.179 / 2.1.319 from
     # 2026-11-08, checked in `test_sync_2026_11_08.py`).
     import agent_sdk_skills as plugin
+
     assert _version(plugin.SDK_TARGET) >= (0, 2, 178)
     assert _version(plugin.CLI_BUNDLED_WITH_TARGET) >= (2, 1, 318)
     assert _version(plugin.DOCS_READ_AT_CLI) >= (2, 1, 318)
@@ -98,54 +100,74 @@ def test_the_docs_re_read_is_dated_next_to_the_constant():
 def test_the_release_is_0_2_3_everywhere_lane_a_owns():
     # 0.2.3 at this sync; every carrier follows `__version__` from 0.2.4 on.
     import agent_sdk_skills as plugin
+
     version = plugin.__version__
     assert _version(version) >= (0, 2, 3)
     assert plugin.RUNNER_VERSION == version
     assert read("runner/agent_sdk_evals/VERSION").strip() == version
     assert json.loads(read(".claude-plugin/plugin.json"))["version"] == version
     assert f'version = "{version}"' in read("pyproject.toml")
-    assert read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip() == version
+    assert (
+        read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip()
+        == version
+    )
 
 
 def test_the_fixtures_carry_0_2_3():
     # 0.2.3 at this sync; the fixtures follow `RUNNER_VERSION` from 0.2.4 on.
     from agent_sdk_skills import RUNNER_VERSION
+
     for aggregate in (PLUGIN_ROOT / "tests" / "fixtures" / "results").glob("*/aggregate.json"):
         payload = json.loads(aggregate.read_text(encoding="utf-8"))
         assert payload["runner_version"] == RUNNER_VERSION, aggregate
     for config in (PLUGIN_ROOT / "tests").rglob("eval_config.json"):
         if "stale_runner" in config.parts:
-            continue                       # stale on purpose (0.0.1)
-        assert json.loads(config.read_text(encoding="utf-8"))["runner_version"] == RUNNER_VERSION, config
+            continue  # stale on purpose (0.0.1)
+        assert json.loads(config.read_text(encoding="utf-8"))["runner_version"] == RUNNER_VERSION, (
+            config
+        )
 
 
 def test_the_changelog_records_a_docs_only_release():
     text = read("runner/agent_sdk_evals/CHANGELOG.md")
     assert "## 0.2.3 — 2026-11-05" in text
     section = flat(text.split("## 0.2.3 — 2026-11-05", 1)[1].split("## 0.2.2", 1)[0])
-    for needle in ("docs-only", "lastmod 2026-11-04", "types.py` is unchanged",
-                   "nothing in the runner's behaviour changed", "what a 0.2.2 copy should know",
-                   "permission_denials", "without calling `can_use_tool`", "`pretooluse` hook",
-                   "fall through to the permission mode", "~/.claude.json", "exits 1",
-                   "organization settings"):
+    for needle in (
+        "docs-only",
+        "lastmod 2026-11-04",
+        "types.py` is unchanged",
+        "nothing in the runner's behaviour changed",
+        "what a 0.2.2 copy should know",
+        "permission_denials",
+        "without calling `can_use_tool`",
+        "`pretooluse` hook",
+        "fall through to the permission mode",
+        "~/.claude.json",
+        "exits 1",
+        "organization settings",
+    ):
         assert needle in section, needle
 
 
 def test_the_runner_stale_rubric_names_0_2_3():  # awaits lane B
     # 0.2.3 at this sync; the rubric names the current runner version from 0.2.4 on.
     from agent_sdk_skills import RUNNER_VERSION
+
     assert RUNNER_VERSION in read("plugin-evals/runner-stale/graders/criteria.md")
 
 
 # -- 2. the hygiene pattern learns claude.dev --------------------------------------
 
+
 def test_the_hygiene_article_pattern_matches_claude_dev():
     hygiene = _load("tests/test_plugin_hygiene.py", "plugin_hygiene_2026_11_05")
     pattern = hygiene.ARTICLE_URL
     assert pattern.search(ARTICLE_26).group(0) == ARTICLE_26
-    for url in ("https://www.anthropic.com/research/building-effective-agents",
-                "https://www.anthropic.com/news/donating-agent-skills",
-                "https://claude.com/blog/x"):
+    for url in (
+        "https://www.anthropic.com/research/building-effective-agents",
+        "https://www.anthropic.com/news/donating-agent-skills",
+        "https://claude.com/blog/x",
+    ):
         assert pattern.search(url), url
     assert not pattern.search("https://code.claude.com/docs/en/agent-sdk/permissions")
 
@@ -154,12 +176,12 @@ def test_the_hygiene_check_flags_an_undated_claude_dev_citation():
     """The dated-citation check runs over `Sources:` footers with `ARTICLE_URL`;
     a claude.dev URL must now be caught without a date and pass with one."""
     hygiene = _load("tests/test_plugin_hygiene.py", "plugin_hygiene_2026_11_05_b")
-    undated = f"Sources: {ARTICLE_27} (\"How the Claude Code team does code review\")."
-    dated = f"Sources: {ARTICLE_27} (\"How the Claude Code team does code review\", 2026-10-15, reviewers)."
+    undated = f'Sources: {ARTICLE_27} ("How the Claude Code team does code review").'
+    dated = f'Sources: {ARTICLE_27} ("How the Claude Code team does code review", 2026-10-15, reviewers).'
     for footer, expect in ((undated, False), (dated, True)):
         match = hygiene.ARTICLE_URL.search(footer)
         assert match and match.group(0) == ARTICLE_27
-        segment = footer[match.end():]
+        segment = footer[match.end() :]
         assert bool(hygiene.DATED_PARENTHETICAL.search(segment)) is expect, footer
 
 
@@ -170,8 +192,12 @@ ARTICLE_27 = "https://claude.dev/blog/solving-code-review-at-anthropic/"
 ARTICLE_28 = "https://claude.dev/blog/building-effective-agent-automations/"
 ARTICLE_29 = "https://claude.dev/blog/claude-code-in-the-cloud/"
 ARTICLES_26_29 = (ARTICLE_26, ARTICLE_27, ARTICLE_28, ARTICLE_29)
-DATES_26_29 = {ARTICLE_26: "2026-09-28", ARTICLE_27: "2026-10-15",
-               ARTICLE_28: "2026-10-08", ARTICLE_29: "2026-10-06"}
+DATES_26_29 = {
+    ARTICLE_26: "2026-09-28",
+    ARTICLE_27: "2026-10-15",
+    ARTICLE_28: "2026-10-08",
+    ARTICLE_29: "2026-10-06",
+}
 
 
 def _articles_1_25():
@@ -190,28 +216,35 @@ def test_third_party_notices_lists_all_twenty_nine():  # awaits lane B
     assert missing == []
 
 
-@pytest.mark.parametrize("url", ARTICLES_26_29, ids=("evals-hillclimb", "code-review",
-                                                     "automations", "cloud-sessions"))
+@pytest.mark.parametrize(
+    "url", ARTICLES_26_29, ids=("evals-hillclimb", "code-review", "automations", "cloud-sessions")
+)
 def test_each_new_article_is_cited_by_at_least_one_skill_file(url):  # awaits lane B
     assert any(url in p.read_text(encoding="utf-8") for p in skill_docs()), url
 
 
-@pytest.mark.parametrize("url", ARTICLES_26_29, ids=("evals-hillclimb", "code-review",
-                                                     "automations", "cloud-sessions"))
+@pytest.mark.parametrize(
+    "url", ARTICLES_26_29, ids=("evals-hillclimb", "code-review", "automations", "cloud-sessions")
+)
 def test_each_new_article_citation_is_followed_by_a_dated_parenthetical(url):  # awaits lane B
     """Cited as `<URL> ("og:title", YYYY-MM-DD, what for)` (CONTRACTS §16.8) at least
     once, and every file that names the URL carries its date."""
     following = re.compile(re.escape(url) + r">?\)?\s*\(\s*\"[^\"]+\",\s*" + DATES_26_29[url])
     citing = [p for p in skill_docs() if url in p.read_text(encoding="utf-8")]
     assert citing, url
-    assert any(following.search(p.read_text(encoding="utf-8")) for p in citing), \
-        f"{url} never followed by (\"title\", {DATES_26_29[url]}, ...)"
-    undated = [str(p.relative_to(PLUGIN_ROOT)) for p in citing
-               if DATES_26_29[url] not in p.read_text(encoding="utf-8")]
+    assert any(following.search(p.read_text(encoding="utf-8")) for p in citing), (
+        f'{url} never followed by ("title", {DATES_26_29[url]}, ...)'
+    )
+    undated = [
+        str(p.relative_to(PLUGIN_ROOT))
+        for p in citing
+        if DATES_26_29[url] not in p.read_text(encoding="utf-8")
+    ]
     assert undated == [], f"{url} without {DATES_26_29[url]} in {undated}"
 
 
 # -- 4. the permission-evaluation rewrite (CONTRACTS §19.2) --------------------------
+
 
 def _chunks(text: str):
     """Table rows one by one, everything else paragraph by paragraph."""
@@ -237,14 +270,17 @@ def _is_dont_ask_row(chunk: str) -> bool:
 
 
 def test_the_scanners_tolerate_only_the_dont_ask_row():
-    sample = ("| `dontAsk` | anything that would prompt is **denied**. `can_use_tool` is never called. |\n"
-              "| `acceptEdits` | edits run; `can_use_tool` is never called for them |\n\n"
-              "A scoped allow rule's other calls fall through to the callback.\n\n"
-              "`can_use_tool` runs when the flow resolves to a prompt.")
+    sample = (
+        "| `dontAsk` | anything that would prompt is **denied**. `can_use_tool` is never called. |\n"
+        "| `acceptEdits` | edits run; `can_use_tool` is never called for them |\n\n"
+        "A scoped allow rule's other calls fall through to the callback.\n\n"
+        "`can_use_tool` runs when the flow resolves to a prompt."
+    )
     hits = [c for c in _chunks(sample) if NEVER_FIRES.search(c.lower()) and not _is_dont_ask_row(c)]
     assert len(hits) == 1 and "acceptEdits" in hits[0]
-    assert [c for c in _chunks(sample) if TO_THE_CALLBACK.search(c.lower())] \
-        == ["A scoped allow rule's other calls fall through to the callback."]
+    assert [c for c in _chunks(sample) if TO_THE_CALLBACK.search(c.lower())] == [
+        "A scoped allow rule's other calls fall through to the callback."
+    ]
 
 
 def test_no_reference_says_can_use_tool_never_fires_outside_the_dont_ask_row():  # awaits lane B
@@ -253,14 +289,18 @@ def test_no_reference_says_can_use_tool_never_fires_outside_the_dont_ask_row(): 
         for chunk in _chunks(path.read_text(encoding="utf-8")):
             if NEVER_FIRES.search(flat(chunk)) and not _is_dont_ask_row(chunk):
                 offenders.append(f"{path.relative_to(PLUGIN_ROOT)}: {flat(chunk)[:120]}")
-    assert offenders == [], ("say when `can_use_tool` is skipped (allow rule or mode approval; "
-                             "a PreToolUse hook still runs), CONTRACTS §19.2")
+    assert offenders == [], (
+        "say when `can_use_tool` is skipped (allow rule or mode approval; "
+        "a PreToolUse hook still runs), CONTRACTS §19.2"
+    )
 
 
 def test_no_reference_says_a_scoped_rule_falls_through_to_the_callback():  # awaits lane B
-    offenders = [f"{p.relative_to(PLUGIN_ROOT)}: {m.group(0)}"
-                 for p in sorted(SKILLS.rglob("references/*.md"))
-                 for m in TO_THE_CALLBACK.finditer(flat(p.read_text(encoding="utf-8")))]
+    offenders = [
+        f"{p.relative_to(PLUGIN_ROOT)}: {m.group(0)}"
+        for p in sorted(SKILLS.rglob("references/*.md"))
+        for m in TO_THE_CALLBACK.finditer(flat(p.read_text(encoding="utf-8")))
+    ]
     assert offenders == [], "a scoped rule's other calls fall through to the permission mode"
 
 
@@ -291,16 +331,26 @@ PRESENT = (  # awaits lane B
     ("skills/agent-harness/references/hooks-catalog.md", ("--bare",)),
     ("skills/agent-deploy/references/secure-deployment.md", ("--network none",)),
     # model-policy's "as of 2026-11-05" moves each sync (reworded on 2026-11-08)
-    ("README.md", ("52 published anthropic articles", "read at claude code 2.1.334 (2026-12-01)")),  # moved 2026-11-28
-    ("THIRD_PARTY_NOTICES.md",
-     ("8ad5de647d4f0f50c95d74aabc8aa20a3f70cdd3", "2c65d16c6de16f8f24117d539a712ea706b5dee7",
-      "claude.dev")),
+    (
+        "README.md",
+        ("52 published anthropic articles", "read at claude code 2.1.334 (2026-12-01)"),
+    ),  # moved 2026-11-28
+    (
+        "THIRD_PARTY_NOTICES.md",
+        (
+            "8ad5de647d4f0f50c95d74aabc8aa20a3f70cdd3",
+            "2c65d16c6de16f8f24117d539a712ea706b5dee7",
+            "claude.dev",
+        ),
+    ),
 )
 
 ABSENT = (  # awaits lane B
     ("README.md", ("25 published anthropic articles",)),
-    ("THIRD_PARTY_NOTICES.md",
-     ("785d7a06457b3413727f386b9c470083feb23c49", "4c34ec4863dfdc6b0ba3a473bd3408eb38660c22")),
+    (
+        "THIRD_PARTY_NOTICES.md",
+        ("785d7a06457b3413727f386b9c470083feb23c49", "4c34ec4863dfdc6b0ba3a473bd3408eb38660c22"),
+    ),
     ("skills/agent-review/references/model-policy.md", ("as of 2026-11-04",)),
 )
 
@@ -323,46 +373,93 @@ def test_stale_wording_is_gone(relative, needles):  # awaits lane B
 # Verbatim substrings lane B reported after editing, lowercased and whitespace-flattened.
 
 LANE_PRESENT = (
-    ("skills/agent-harness/references/permission-model.md",
-     ('skips it for "a call that an `allowed_tools` entry or a settings allow rule approves"',
-      "which runs for them too", "fall through to the permission mode",
-      "writes to a protected path are **not** on the list", "cross-session messaging safeguards",
-      "others go to its classifier instead", "`useautomodeduringplan: false`",
-      "`tee` and `> file` redirection",
-      "a single `/path` is a path inside the session's working directory",
-      "2.1.278+ in `-p` and vs code sessions, 2.1.281+ in agent sdk and desktop sessions",
-      "a permission gate, not a sandbox", '"claude explores and plans"')),
-    ("skills/agent-harness/references/hooks-catalog.md",
-     ("bare mode runs no hooks", "a guard that must cover them belongs in a `pretooluse` hook")),
-    ("skills/agent-harness/references/subagent-design.md",
-     ("then a subagent reviews the diff with fresh context",)),
+    (
+        "skills/agent-harness/references/permission-model.md",
+        (
+            'skips it for "a call that an `allowed_tools` entry or a settings allow rule approves"',
+            "which runs for them too",
+            "fall through to the permission mode",
+            "writes to a protected path are **not** on the list",
+            "cross-session messaging safeguards",
+            "others go to its classifier instead",
+            "`useautomodeduringplan: false`",
+            "`tee` and `> file` redirection",
+            "a single `/path` is a path inside the session's working directory",
+            "2.1.278+ in `-p` and vs code sessions, 2.1.281+ in agent sdk and desktop sessions",
+            "a permission gate, not a sandbox",
+            '"claude explores and plans"',
+        ),
+    ),
+    (
+        "skills/agent-harness/references/hooks-catalog.md",
+        ("bare mode runs no hooks", "a guard that must cover them belongs in a `pretooluse` hook"),
+    ),
+    (
+        "skills/agent-harness/references/subagent-design.md",
+        ("then a subagent reviews the diff with fresh context",),
+    ),
     ("skills/agent-review/references/review-checklist.md", ("votes it real", "known to be clean")),
-    ("skills/agent-review/references/options-reference.md",
-     ("skipped for a call an `allowed_tools` entry, a settings allow rule or the mode approves",
-      '(docs: "claude explores and plans")')),
-    ("skills/agent-deploy/references/secure-deployment.md",
-     ("mount its unix socket into the container", "send data to any allowed domain",
-      "permissive credentials", "a permission gate, not a sandbox", "runs no hooks at all")),
-    ("skills/agent-deploy/references/hosting-options.md",
-     ("report a failed read as unreadable", "destination confirms it",
-      "pick the narrowest network level that works.",
-      "ends** an sdk run with `error_max_budget_usd`",
-      "exits with code 1 each time until you repair the file")),
-    ("skills/agent-deploy/references/cost-controls.md", ("three to five times a normal run's cost",)),
-    ("skills/agent-design/references/long-running-harness.md", ("bookmark per source", "maybe posted")),
-    ("skills/eval-criteria/references/judge-options.md", ("it should not be the model you are testing",)),
-    ("skills/eval-criteria/references/rubric-authoring.md",
-     ("a failing transcript is evidence, not prompt text",)),
-    ("skills/eval-analyze/references/reliability.md",
-     ("keep a change only when train and held-out both improve",)),
+    (
+        "skills/agent-review/references/options-reference.md",
+        (
+            "skipped for a call an `allowed_tools` entry, a settings allow rule or the mode approves",
+            '(docs: "claude explores and plans")',
+        ),
+    ),
+    (
+        "skills/agent-deploy/references/secure-deployment.md",
+        (
+            "mount its unix socket into the container",
+            "send data to any allowed domain",
+            "permissive credentials",
+            "a permission gate, not a sandbox",
+            "runs no hooks at all",
+        ),
+    ),
+    (
+        "skills/agent-deploy/references/hosting-options.md",
+        (
+            "report a failed read as unreadable",
+            "destination confirms it",
+            "pick the narrowest network level that works.",
+            "ends** an sdk run with `error_max_budget_usd`",
+            "exits with code 1 each time until you repair the file",
+        ),
+    ),
+    (
+        "skills/agent-deploy/references/cost-controls.md",
+        ("three to five times a normal run's cost",),
+    ),
+    (
+        "skills/agent-design/references/long-running-harness.md",
+        ("bookmark per source", "maybe posted"),
+    ),
+    (
+        "skills/eval-criteria/references/judge-options.md",
+        ("it should not be the model you are testing",),
+    ),
+    (
+        "skills/eval-criteria/references/rubric-authoring.md",
+        ("a failing transcript is evidence, not prompt text",),
+    ),
+    (
+        "skills/eval-analyze/references/reliability.md",
+        ("keep a change only when train and held-out both improve",),
+    ),
     ("skills/eval-analyze/references/diagnosis.md", ("sort every remaining failure by cause",)),
-    ("skills/eval-create/references/case-taxonomy.md",
-     ("known to be clean", "held-out (test) set", "the runner has no split field")),
+    (
+        "skills/eval-create/references/case-taxonomy.md",
+        ("known to be clean", "held-out (test) set", "the runner has no split field"),
+    ),
     ("skills/eval-create/references/golden-traces.md", ("past reverts are a second source",)),
-    ("skills/agent-sdk/references/glossary.md",
-     ("**hillclimbing**", "**held-out (test) set**", "**destination-confirmed completion**")),
-    ("skills/agent-sdk/references/environment.md",
-     ("read again on 2026-11-05 with docs lastmod 2026-11-04 and no cli release",)),
+    (
+        "skills/agent-sdk/references/glossary.md",
+        ("**hillclimbing**", "**held-out (test) set**", "**destination-confirmed completion**"),
+    ),
+    (
+        "skills/agent-sdk/references/environment.md",
+        ("read again on 2026-11-05 with docs lastmod 2026-11-04 and no cli release",),
+    ),
     ("THIRD_PARTY_NOTICES.md", ("articles 26–29 on 2026-11-05", "re-read on **2026-11-05**")),
     ("plugin-evals/README.md", ("read again on 2026-11-05 (no cli release): nothing changed",)),
     # runner-stale names the current runner version ("0.2.3" here), checked above
@@ -370,18 +467,29 @@ LANE_PRESENT = (
 )
 
 LANE_ABSENT = (
-    ("skills/agent-harness/references/permission-model.md",
-     ("`can_use_tool` is never called",
-      "sends file-edit tools to your `canusetool` callback regardless of allow rules",
-      "because that mode never prompts", "it fires only when the rules evaluate to",
-      "without calling `can_use_tool`")),
-    ("skills/agent-harness/references/hooks-catalog.md",
-     ("fires **only** when the cli's rules evaluate to",)),
-    ("skills/agent-review/references/options-reference.md",
-     ('fires only when the rules evaluate to "ask"',)),
+    (
+        "skills/agent-harness/references/permission-model.md",
+        (
+            "`can_use_tool` is never called",
+            "sends file-edit tools to your `canusetool` callback regardless of allow rules",
+            "because that mode never prompts",
+            "it fires only when the rules evaluate to",
+            "without calling `can_use_tool`",
+        ),
+    ),
+    (
+        "skills/agent-harness/references/hooks-catalog.md",
+        ("fires **only** when the cli's rules evaluate to",),
+    ),
+    (
+        "skills/agent-review/references/options-reference.md",
+        ('fires only when the rules evaluate to "ask"',),
+    ),
     ("skills/agent-harness/SKILL.md", ("where it can never fire",)),
-    ("skills/agent-deploy/references/secure-deployment.md",
-     ("guards fail closed more often since 2.1.299", "without terminating tls")),
+    (
+        "skills/agent-deploy/references/secure-deployment.md",
+        ("guards fail closed more often since 2.1.299", "without terminating tls"),
+    ),
     ("THIRD_PARTY_NOTICES.md", ("re-checked 2026-11-04",)),
 )
 

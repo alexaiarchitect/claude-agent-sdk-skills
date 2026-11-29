@@ -25,9 +25,10 @@ the same three samples).
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 RESULT_SCHEMA = "agent-sdk-skills.result/1"
 AGGREGATE_SCHEMA = "agent-sdk-skills.aggregate/1"
@@ -51,8 +52,13 @@ class GraderVerdict:
         return "judge" if self.type == "llm" else "free"
 
     def to_dict(self) -> dict[str, Any]:
-        data = {"name": self.name, "type": self.type, "status": self.status, "score": self.score,
-                "tier": self.tier}
+        data = {
+            "name": self.name,
+            "type": self.type,
+            "status": self.status,
+            "score": self.score,
+            "tier": self.tier,
+        }
         if self.votes:
             data["votes"] = self.votes
         if self.reason:
@@ -132,9 +138,7 @@ class RunRecord:
         value = self.usage.get("thinking_tokens")
         if isinstance(value, (int, float)):
             return float(value)
-        return sum(
-            float(entry.get("thinkingTokens") or 0) for entry in self.model_usage.values()
-        )
+        return sum(float(entry.get("thinkingTokens") or 0) for entry in self.model_usage.values())
 
     def failed_graders(self) -> list[GraderVerdict]:
         return [g for g in self.graders if g.status == "FAILED"]
@@ -147,14 +151,18 @@ class RunRecord:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "run": self.run, "status": self.status, "trace": self.trace,
+            "run": self.run,
+            "status": self.status,
+            "trace": self.trace,
             "graders": [g.to_dict() for g in self.graders],
-            "cost_usd": round(self.cost_usd, 6), "num_turns": self.num_turns,
+            "cost_usd": round(self.cost_usd, 6),
+            "num_turns": self.num_turns,
             "terminal_reason": self.result.get("terminal_reason"),
             "subtype": self.result.get("subtype"),
             "models_billed": self.models_billed,
             "cost_basis_list": self.cost_basis_list,
-            "rate_limit": self.rate_limit, "error": self.error,
+            "rate_limit": self.rate_limit,
+            "error": self.error,
         }
 
 
@@ -194,10 +202,15 @@ class CaseResult:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "path": self.path, "case": self.case, "category": self.category,
-            "config": self.config, "runs": [run.to_dict() for run in self.runs],
-            "summary": self.summary, "pass_rate": round(self.pass_rate, 4),
-            "cost_usd": self.cost_usd, "error": self.error,
+            "path": self.path,
+            "case": self.case,
+            "category": self.category,
+            "config": self.config,
+            "runs": [run.to_dict() for run in self.runs],
+            "summary": self.summary,
+            "pass_rate": round(self.pass_rate, 4),
+            "cost_usd": self.cost_usd,
+            "error": self.error,
         }
 
 
@@ -215,7 +228,10 @@ def _load_json(path: Path) -> tuple[dict[str, Any] | None, str | None]:
 
 def parse_result(path: Path | str) -> CaseResult:
     file = Path(path)
-    result = CaseResult(path=str(file), case=file.name[: -len(RESULT_SUFFIX)] if file.name.endswith(RESULT_SUFFIX) else file.stem)
+    result = CaseResult(
+        path=str(file),
+        case=file.name[: -len(RESULT_SUFFIX)] if file.name.endswith(RESULT_SUFFIX) else file.stem,
+    )
     doc, error = _load_json(file)
     if error:
         result.error = error
@@ -235,21 +251,36 @@ def parse_result(path: Path | str) -> CaseResult:
         for entry in raw.get("graders") or []:
             if not isinstance(entry, dict):
                 continue
-            graders.append(GraderVerdict(
-                name=str(entry.get("name", "?")), type=str(entry.get("type", "?")),
-                status=str(entry.get("status", "UNKNOWN")).upper(),
-                score=entry.get("score") if isinstance(entry.get("score"), (int, float)) else None,
-                votes=[str(v) for v in entry.get("votes") or []],
-                reason=entry.get("reason"),
-                detail={k: v for k, v in entry.items() if k not in ("name", "type", "status", "score", "votes", "reason")},
-            ))
-        result.runs.append(RunRecord(
-            run=int(raw.get("run") or index), status=str(raw.get("status", "UNKNOWN")).upper(),
-            trace=raw.get("trace"), graders=graders,
-            result=raw.get("result") if isinstance(raw.get("result"), dict) else {},
-            rate_limit=raw.get("rate_limit") if isinstance(raw.get("rate_limit"), dict) else None,
-            error=raw.get("error"),
-        ))
+            graders.append(
+                GraderVerdict(
+                    name=str(entry.get("name", "?")),
+                    type=str(entry.get("type", "?")),
+                    status=str(entry.get("status", "UNKNOWN")).upper(),
+                    score=entry.get("score")
+                    if isinstance(entry.get("score"), (int, float))
+                    else None,
+                    votes=[str(v) for v in entry.get("votes") or []],
+                    reason=entry.get("reason"),
+                    detail={
+                        k: v
+                        for k, v in entry.items()
+                        if k not in ("name", "type", "status", "score", "votes", "reason")
+                    },
+                )
+            )
+        result.runs.append(
+            RunRecord(
+                run=int(raw.get("run") or index),
+                status=str(raw.get("status", "UNKNOWN")).upper(),
+                trace=raw.get("trace"),
+                graders=graders,
+                result=raw.get("result") if isinstance(raw.get("result"), dict) else {},
+                rate_limit=raw.get("rate_limit")
+                if isinstance(raw.get("rate_limit"), dict)
+                else None,
+                error=raw.get("error"),
+            )
+        )
     return result
 
 
@@ -302,7 +333,9 @@ def parse_aggregate(path: Path | str) -> Aggregate:
     aggregate.sdk_version = doc.get("sdk_version")
     aggregate.cli_version = doc.get("cli_version")
     aggregate.credential = doc.get("credential") if isinstance(doc.get("credential"), dict) else {}
-    aggregate.rate_limit = doc.get("rate_limit") if isinstance(doc.get("rate_limit"), dict) else None
+    aggregate.rate_limit = (
+        doc.get("rate_limit") if isinstance(doc.get("rate_limit"), dict) else None
+    )
     aggregate.stopped = doc.get("stopped") if isinstance(doc.get("stopped"), dict) else None
     return aggregate
 
@@ -346,10 +379,12 @@ class RunDir:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "path": self.path, "name": self.name,
+            "path": self.path,
+            "name": self.name,
             "aggregate": self.aggregate.to_dict() if self.aggregate else None,
             "cases": {name: case.to_dict() for name, case in self.cases.items()},
-            "status_counts": self.status_counts(), "is_clean": self.is_clean,
+            "status_counts": self.status_counts(),
+            "is_clean": self.is_clean,
         }
 
 
@@ -372,8 +407,11 @@ def find_run_dirs(target: Path | str) -> list[Path]:
         return []
     if (root / AGGREGATE_NAME).is_file() or any(root.glob(f"*{RESULT_SUFFIX}")):
         return [root]
-    return sorted(p for p in root.iterdir() if p.is_dir() and (
-        (p / AGGREGATE_NAME).is_file() or any(p.glob(f"*{RESULT_SUFFIX}"))))
+    return sorted(
+        p
+        for p in root.iterdir()
+        if p.is_dir() and ((p / AGGREGATE_NAME).is_file() or any(p.glob(f"*{RESULT_SUFFIX}")))
+    )
 
 
 def load_run_dir(path: Path | str) -> RunDir:
@@ -423,10 +461,21 @@ def efficiency_rows(run_dirs: Iterable[RunDir]) -> list[dict[str, Any]]:
     rows: dict[str, dict[str, Any]] = {}
     for run_dir in run_dirs:
         for name, result in run_dir.cases.items():
-            row = rows.setdefault(name, {"case": name, "runs": 0, "turns": 0.0, "input_tokens": 0.0,
-                                         "output_tokens": 0.0, "cache_read": 0.0, "cost_usd": 0.0,
-                                         "duration_ms": 0.0, "models_billed": [],
-                                         "cost_basis": result.config.get("cost_basis")})
+            row = rows.setdefault(
+                name,
+                {
+                    "case": name,
+                    "runs": 0,
+                    "turns": 0.0,
+                    "input_tokens": 0.0,
+                    "output_tokens": 0.0,
+                    "cache_read": 0.0,
+                    "cost_usd": 0.0,
+                    "duration_ms": 0.0,
+                    "models_billed": [],
+                    "cost_basis": result.config.get("cost_basis"),
+                },
+            )
             for run in result.runs:
                 row["runs"] += 1
                 for model in run.models_billed:
@@ -441,16 +490,20 @@ def efficiency_rows(run_dirs: Iterable[RunDir]) -> list[dict[str, Any]]:
     out = []
     for row in rows.values():
         n = row["runs"] or 1
-        out.append({
-            "case": row["case"], "runs": row["runs"], "cost_basis": row["cost_basis"],
-            "mean_turns": round(row["turns"] / n, 2),
-            "mean_input_tokens": round(row["input_tokens"] / n),
-            "mean_output_tokens": round(row["output_tokens"] / n),
-            "mean_cache_read_tokens": round(row["cache_read"] / n),
-            "mean_cost_usd": round(row["cost_usd"] / n, 4),
-            "mean_duration_ms": round(row["duration_ms"] / n),
-            "models_billed": sorted(row["models_billed"]),
-        })
+        out.append(
+            {
+                "case": row["case"],
+                "runs": row["runs"],
+                "cost_basis": row["cost_basis"],
+                "mean_turns": round(row["turns"] / n, 2),
+                "mean_input_tokens": round(row["input_tokens"] / n),
+                "mean_output_tokens": round(row["output_tokens"] / n),
+                "mean_cache_read_tokens": round(row["cache_read"] / n),
+                "mean_cost_usd": round(row["cost_usd"] / n, 4),
+                "mean_duration_ms": round(row["duration_ms"] / n),
+                "models_billed": sorted(row["models_billed"]),
+            }
+        )
     return sorted(out, key=lambda r: -r["mean_cost_usd"])
 
 

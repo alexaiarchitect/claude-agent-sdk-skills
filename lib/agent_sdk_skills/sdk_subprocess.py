@@ -16,9 +16,10 @@ import json
 import os
 import subprocess
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any
 
 from .env import RunnerSpec, resolve_runner
 
@@ -89,24 +90,37 @@ def run_command(
     merged = {**os.environ, **(env or {})}
     try:
         proc = subprocess.run(
-            list(argv), cwd=str(cwd) if cwd else None, capture_output=True,
-            text=True, timeout=timeout, env=merged,
+            list(argv),
+            cwd=str(cwd) if cwd else None,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            env=merged,
         )
     except subprocess.TimeoutExpired as exc:
         return CommandOutcome(
-            argv=list(argv), returncode=124,
+            argv=list(argv),
+            returncode=124,
             stdout=exc.stdout.decode() if isinstance(exc.stdout, bytes) else (exc.stdout or ""),
             stderr=f"timed out after {timeout:g}s",
-            duration=time.monotonic() - started, timed_out=True,
+            duration=time.monotonic() - started,
+            timed_out=True,
             cwd=str(cwd) if cwd else None,
         )
     except OSError as exc:
-        return CommandOutcome(argv=list(argv), returncode=127, stderr=str(exc),
-                              duration=time.monotonic() - started,
-                              cwd=str(cwd) if cwd else None)
+        return CommandOutcome(
+            argv=list(argv),
+            returncode=127,
+            stderr=str(exc),
+            duration=time.monotonic() - started,
+            cwd=str(cwd) if cwd else None,
+        )
     return CommandOutcome(
-        argv=list(argv), returncode=proc.returncode, stdout=proc.stdout or "",
-        stderr=proc.stderr or "", duration=time.monotonic() - started,
+        argv=list(argv),
+        returncode=proc.returncode,
+        stdout=proc.stdout or "",
+        stderr=proc.stderr or "",
+        duration=time.monotonic() - started,
         cwd=str(cwd) if cwd else None,
     )
 
@@ -144,7 +158,9 @@ def run_project_runner(
     project = Path(project_dir).resolve()
     runner = runner or resolve_runner(project)
     return run_command(
-        build_runner_cmd(runner, args), cwd=cwd or project, timeout=timeout,
+        build_runner_cmd(runner, args),
+        cwd=cwd or project,
+        timeout=timeout,
         env=runner_env(project, env),
     )
 
@@ -163,7 +179,9 @@ def run_probe(
     The source lives in the calling script as a string, so the plugin never
     imports the SDK itself; the probe prints one JSON line the caller reads.
     """
-    return run_command([*runner.python_argv(), "-c", source, *args], cwd=cwd, timeout=timeout, env=env)
+    return run_command(
+        [*runner.python_argv(), "-c", source, *args], cwd=cwd, timeout=timeout, env=env
+    )
 
 
 def run_pytest(
@@ -178,7 +196,9 @@ def run_pytest(
     runner = runner or resolve_runner(cwd)
     project = Path(cwd).resolve() if cwd else None
     merged = runner_env(project, env) if project else env
-    return run_command([*runner.python_argv(), "-m", "pytest", *args], cwd=cwd, timeout=timeout, env=merged)
+    return run_command(
+        [*runner.python_argv(), "-m", "pytest", *args], cwd=cwd, timeout=timeout, env=merged
+    )
 
 
 def describe_runner(runner: RunnerSpec) -> str:

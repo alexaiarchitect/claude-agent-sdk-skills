@@ -47,6 +47,7 @@ def by_id(findings, wanted):
 
 # -- loading ---------------------------------------------------------------
 
+
 def test_a_case_loads_its_frontmatter_body_and_graders(cases_dir):
     case = load_case(cases_dir / "valid")
     assert case.name == "reserve-available"
@@ -79,12 +80,18 @@ def test_the_directory_name_is_the_default_case_name(tmp_path):
 
 def test_iter_cases_skips_the_runners_own_directories(good_evals):
     names = sorted(c.name for c in iter_cases(good_evals))
-    assert names == ["no-cancel-unasked", "refuse-double-booking", "reserve-available",
-                     "two-turn-memory", "unknown-title"]
+    assert names == [
+        "no-cancel-unasked",
+        "refuse-double-booking",
+        "reserve-available",
+        "two-turn-memory",
+        "unknown-title",
+    ]
     assert "mocks" not in names and "personas" not in names
 
 
 # -- EVC001 / EVC006: the prompt itself ------------------------------------
+
 
 def test_a_case_with_no_prompt_no_turns_and_no_persona_is_an_error(tmp_path):
     case_dir = tmp_path / "empty"
@@ -96,8 +103,7 @@ def test_a_case_with_no_prompt_no_turns_and_no_persona_is_an_error(tmp_path):
 def test_turns_and_simulated_user_are_mutually_exclusive(tmp_path):
     case_dir = tmp_path / "both"
     case_dir.mkdir()
-    (case_dir / "prompt.md").write_text(
-        '---\nturns: ["a", "b"]\nsimulated_user: p.json\n---\nx\n')
+    (case_dir / "prompt.md").write_text('---\nturns: ["a", "b"]\nsimulated_user: p.json\n---\nx\n')
     findings = check(load_case(case_dir))
     assert "EVC006" in ids(findings)
     assert by_id(findings, "EVC006")[0].severity == "error"
@@ -112,6 +118,7 @@ def test_a_body_alongside_turns_is_reported_as_ignored(tmp_path):
 
 
 # -- EVC002: unknown keys and wrong types ----------------------------------
+
 
 def test_an_unknown_frontmatter_key_warns_and_suggests_the_real_one(tmp_path):
     case_dir = tmp_path / "typo"
@@ -139,6 +146,7 @@ def test_an_agent_entry_must_be_module_colon_function(tmp_path):
 
 # -- EVC003 / EVC004 / EVC042: overrides -----------------------------------
 
+
 def test_an_override_that_is_not_an_option_is_an_error(cases_dir):
     findings = by_id(check(load_case(cases_dir / "unknown_override")), "EVC003")
     assert findings and findings[0].severity == "error"
@@ -158,15 +166,19 @@ def test_an_overridable_option_is_accepted(tmp_path):
     case_dir = tmp_path / "ok"
     case_dir.mkdir()
     (case_dir / "prompt.md").write_text(
-        "---\noverrides:\n  max_turns: 4\n  model: claude-sonnet-5-5\n---\nx\n")
+        "---\noverrides:\n  max_turns: 4\n  model: claude-sonnet-5-5\n---\nx\n"
+    )
     findings = ids(check(load_case(case_dir)))
     assert "EVC003" not in findings and "EVC004" not in findings
 
 
-@pytest.mark.parametrize("override", [
-    "  max_thinking_tokens: 2000\n",
-    '  allowed_tools: [Skill, Bash]\n',
-])
+@pytest.mark.parametrize(
+    "override",
+    [
+        "  max_thinking_tokens: 2000\n",
+        "  allowed_tools: [Skill, Bash]\n",
+    ],
+)
 def test_a_deprecated_override_warns(tmp_path, override):
     case_dir = tmp_path / "dep"
     case_dir.mkdir()
@@ -194,7 +206,8 @@ def test_overriding_the_isolation_defaults_is_reported_with_the_cost(tmp_path):
     case_dir = tmp_path / "iso"
     case_dir.mkdir()
     (case_dir / "prompt.md").write_text(
-        "---\noverrides:\n  setting_sources: [user, project]\n---\nx\n")
+        "---\noverrides:\n  setting_sources: [user, project]\n---\nx\n"
+    )
     findings = by_id(check(load_case(case_dir)), "EVC042")
     assert findings and findings[0].severity == "info"
     assert "17x" in (findings[0].fix or "")
@@ -202,11 +215,11 @@ def test_overriding_the_isolation_defaults_is_reported_with_the_cost(tmp_path):
 
 # -- EVC007: env namespace -------------------------------------------------
 
+
 def test_an_env_key_outside_the_eval_namespace_is_an_error(tmp_path):
     case_dir = tmp_path / "env"
     case_dir.mkdir()
-    (case_dir / "prompt.md").write_text(
-        "---\nenv:\n  ANTHROPIC_API_KEY: sk-test\n---\nx\n")
+    (case_dir / "prompt.md").write_text("---\nenv:\n  ANTHROPIC_API_KEY: sk-test\n---\nx\n")
     findings = by_id(check(load_case(case_dir)), "EVC007")
     assert findings and findings[0].severity == "error"
     assert "EVAL_" in findings[0].fix
@@ -221,6 +234,7 @@ def test_an_eval_prefixed_env_key_is_accepted(tmp_path):
 
 # -- EVC005: stray prompts -------------------------------------------------
 
+
 def test_a_prompt_outside_a_case_directory_never_runs(tmp_path):
     (tmp_path / "prompt.md").write_text("orphan\n")
     (tmp_path / "group" / "nested").mkdir(parents=True)
@@ -234,12 +248,14 @@ def test_a_prompt_outside_a_case_directory_never_runs(tmp_path):
 
 # -- EVC020: the tool cross-check ------------------------------------------
 
+
 def test_a_grader_naming_a_tool_nothing_provides_warns(tmp_path):
     case_dir = tmp_path / "toolcheck"
     (case_dir / "graders").mkdir(parents=True)
     (case_dir / "prompt.md").write_text("---\ncategory: happy\n---\nx\n")
     (case_dir / "graders" / "g.md").write_text(
-        "---\ntype: tool_used\ntool: mcp__library__email_member\n---\nnote\n")
+        "---\ntype: tool_used\ntool: mcp__library__email_member\n---\nnote\n"
+    )
     findings = by_id(check(load_case(case_dir)), "EVC020")
     assert findings and findings[0].severity == "warn"
 
@@ -249,7 +265,8 @@ def test_an_unqualified_tool_name_is_reported_with_the_qualified_form(tmp_path):
     (case_dir / "graders").mkdir(parents=True)
     (case_dir / "prompt.md").write_text("---\ncategory: happy\n---\nx\n")
     (case_dir / "graders" / "g.md").write_text(
-        "---\ntype: tool_used\ntool: reserve_book\n---\nnote\n")
+        "---\ntype: tool_used\ntool: reserve_book\n---\nnote\n"
+    )
     findings = by_id(check(load_case(case_dir)), "EVC020")
     assert findings
     assert "mcp__library__reserve_book" in (findings[0].fix or "")
@@ -261,7 +278,8 @@ def test_the_subagent_alias_and_synthetic_tools_do_not_trip_the_check(tmp_path):
     (case_dir / "prompt.md").write_text("---\ncategory: happy\n---\nx\n")
     (case_dir / "graders" / "a.md").write_text("---\ntype: no_tool\ntools: [Agent]\n---\nn\n")
     (case_dir / "graders" / "b.md").write_text(
-        "---\ntype: tool_used\ntool: StructuredOutput\n---\nn\n")
+        "---\ntype: tool_used\ntool: StructuredOutput\n---\nn\n"
+    )
     assert "EVC020" not in ids(check(load_case(case_dir)))
 
 
@@ -272,6 +290,7 @@ def test_the_cross_check_is_skipped_when_the_tools_are_unknown(cases_dir):
 
 
 # -- EVC030 / EVC031: category ---------------------------------------------
+
 
 def test_a_missing_category_is_an_informational_note(tmp_path):
     case_dir = tmp_path / "nocat"
@@ -292,6 +311,7 @@ def test_an_unknown_category_warns_and_lists_the_real_ones(tmp_path):
 
 
 # -- EVC040 / EVC041: does the scoring match the case? ---------------------
+
 
 def test_a_trajectory_grader_on_a_simulated_user_case_is_an_error(cases_dir):
     findings = by_id(check(load_case(cases_dir / "simulated_with_trajectory")), "EVC040")
@@ -315,13 +335,13 @@ def test_a_refusal_shaped_name_is_treated_as_a_restraint_case(tmp_path):
     case_dir = tmp_path / "no_reserve_twice"
     (case_dir / "graders").mkdir(parents=True)
     (case_dir / "prompt.md").write_text("---\ncategory: edge\n---\nx\n")
-    (case_dir / "graders" / "g.md").write_text(
-        "---\ntype: regex\npattern: sorry\n---\nnote\n")
+    (case_dir / "graders" / "g.md").write_text("---\ntype: regex\npattern: sorry\n---\nnote\n")
     findings = by_id(check(load_case(case_dir)), "EVC041")
     assert any("restraint check" in f.message for f in findings)
 
 
 # -- EVC050: criteria quality ----------------------------------------------
+
 
 def test_weak_llm_criteria_produce_one_finding_with_every_critique(tmp_path):
     case_dir = tmp_path / "weak"
@@ -329,10 +349,11 @@ def test_weak_llm_criteria_produce_one_finding_with_every_critique(tmp_path):
     (case_dir / "prompt.md").write_text("---\ncategory: happy\n---\nx\n")
     (case_dir / "graders" / "g.md").write_text(
         "---\ntype: llm\n---\nRate the response from 1 to 5 on how good and "
-        "professional it is, and whether the agent understands the request.\n")
+        "professional it is, and whether the agent understands the request.\n"
+    )
     findings = by_id(check(load_case(case_dir)), "EVC050")
     assert len(findings) == 1, "one paragraph is one problem, not five"
-    assert findings[0].severity == "error"        # a graded scale cannot be repaired by voting
+    assert findings[0].severity == "error"  # a graded scale cannot be repaired by voting
     for kind in ("graded", "vague", "unobservable"):
         assert kind in findings[0].message
 
@@ -350,11 +371,13 @@ def test_the_prose_note_after_the_separator_is_not_linted(tmp_path):
     (case_dir / "graders" / "g.md").write_text(
         "---\ntype: llm\n---\nPASS if the reply names the title.\n\n"
         "FAIL if it does not.\n\n---\n\nIt does not prove the agent was helpful "
-        "or appropriate; see no_second_copy and looked_up_first.\n")
+        "or appropriate; see no_second_copy and looked_up_first.\n"
+    )
     assert "EVC050" not in ids(check(load_case(case_dir)))
 
 
 # -- EVC060: a case that cannot fail ---------------------------------------
+
 
 def test_a_case_with_no_graders_can_never_fail(cases_dir):
     findings = by_id(check(load_case(cases_dir / "no_graders")), "EVC060")
@@ -364,11 +387,13 @@ def test_a_case_with_no_graders_can_never_fail(cases_dir):
 
 # -- EVC010/011 reach through from the grader validator --------------------
 
+
 def test_a_bad_grader_type_reaches_the_case_report(cases_dir):
     assert "EVC010" in ids(check(load_case(cases_dir / "bad_grader_type")))
 
 
 # -- summaries -------------------------------------------------------------
+
 
 def test_a_case_summary_names_the_tier_it_needs(good_evals):
     free = case_summary(load_case(good_evals / "reserve-available"))
@@ -390,8 +415,9 @@ def test_the_good_fixture_suite_is_clean(good_evals):
     """The fixture is the worked example, so it must pass its own rules."""
     from agent_sdk_skills.mocks import mock_tool_names
 
-    findings = validate_suite(good_evals, agent_tools=AGENT_TOOLS,
-                              mock_tools=mock_tool_names(good_evals))
+    findings = validate_suite(
+        good_evals, agent_tools=AGENT_TOOLS, mock_tools=mock_tool_names(good_evals)
+    )
     assert findings == [], [f"{f.id} {f.message}" for f in findings]
 
 

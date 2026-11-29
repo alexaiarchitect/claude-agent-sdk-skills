@@ -40,9 +40,10 @@ Findings: ``SIM010`` no `schema`, ``SIM011`` both `error` and a body,
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 
 from . import frontmatter
 from .report import Finding
@@ -83,9 +84,13 @@ class LoadedMock:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "path": self.path, "server": self.server, "tool": self.tool,
-            "qualified_name": self.qualified_name, "meta": self.meta,
-            "body_chars": len(self.body), "substitutions": self.substitutions,
+            "path": self.path,
+            "server": self.server,
+            "tool": self.tool,
+            "qualified_name": self.qualified_name,
+            "meta": self.meta,
+            "body_chars": len(self.body),
+            "substitutions": self.substitutions,
             "errors": self.errors,
         }
 
@@ -165,13 +170,27 @@ def validate_mock(
     out: list[Finding] = []
     where = mock.path
 
-    def add(fid: str, severity: str, message: str, *, fix: str = "",
-            source: str = _SRC_FORMAT, locator: str | None = None) -> None:
-        out.append(Finding(
-            id=fid, severity=severity, area="mock",
-            message=f"mock {mock.server}/{mock.tool}: {message}",
-            path=where, locator=locator, fix=fix or None, source=source,
-        ))
+    def add(
+        fid: str,
+        severity: str,
+        message: str,
+        *,
+        fix: str = "",
+        source: str = _SRC_FORMAT,
+        locator: str | None = None,
+    ) -> None:
+        out.append(
+            Finding(
+                id=fid,
+                severity=severity,
+                area="mock",
+                message=f"mock {mock.server}/{mock.tool}: {message}",
+                path=where,
+                locator=locator,
+                fix=fix or None,
+                source=source,
+            )
+        )
 
     for error in mock.errors:
         add("SIM010", "error", error, fix="fix the frontmatter; the runner cannot build this tool")
@@ -180,46 +199,77 @@ def validate_mock(
 
     meta = mock.meta
     if not meta.get("schema"):
-        add("SIM010", "error", "no `schema`",
+        add(
+            "SIM010",
+            "error",
+            "no `schema`",
             fix="add the input schema the server should advertise, e.g. "
-                "`schema:\\n  title: str`. Input is validated against it before the "
-                "handler runs, so without one the tool accepts nothing.",
-            source=_SRC_MCP, locator="schema")
+            "`schema:\\n  title: str`. Input is validated against it before the "
+            "handler runs, so without one the tool accepts nothing.",
+            source=_SRC_MCP,
+            locator="schema",
+        )
     elif not isinstance(meta.get("schema"), (dict, str)):
-        add("SIM010", "error", f"`schema` must be a mapping, got {type(meta['schema']).__name__}",
-            locator="schema")
+        add(
+            "SIM010",
+            "error",
+            f"`schema` must be a mapping, got {type(meta['schema']).__name__}",
+            locator="schema",
+        )
 
     has_error = meta.get("error") not in (None, False, "")
     if has_error and mock.body.strip():
-        add("SIM011", "error", "sets `error` and also has a body",
+        add(
+            "SIM011",
+            "error",
+            "sets `error` and also has a body",
             fix="an error result replaces the body. Keep the message in `error:` and "
-                "delete the body, or drop `error:` and prefix the body yourself.",
-            source=_SRC_MCP, locator="error")
+            "delete the body, or drop `error:` and prefix the body yourself.",
+            source=_SRC_MCP,
+            locator="error",
+        )
 
     latency = meta.get("latency_ms")
     if latency is not None:
         if isinstance(latency, bool) or not isinstance(latency, (int, float)) or latency < 0:
-            add("SIM012", "error", f"`latency_ms` must be a non-negative number, got {latency!r}",
-                fix="use milliseconds, e.g. `latency_ms: 250`", locator="latency_ms")
+            add(
+                "SIM012",
+                "error",
+                f"`latency_ms` must be a non-negative number, got {latency!r}",
+                fix="use milliseconds, e.g. `latency_ms: 250`",
+                locator="latency_ms",
+            )
 
     mock_type = meta.get("type")
     if mock_type is not None and str(mock_type) not in MOCK_TYPES:
-        add("SIM013", "error", f"unknown `type` {mock_type!r}",
+        add(
+            "SIM013",
+            "error",
+            f"unknown `type` {mock_type!r}",
             fix=f"use one of: {', '.join(MOCK_TYPES)} (`canned` returns the body verbatim; "
-                "`agent` renders it through a model call and costs tokens)",
-            locator="type")
+            "`agent` renders it through a model call and costs tokens)",
+            locator="type",
+        )
 
     if not has_error and not mock.body.strip():
-        add("SIM010", "warn", "no body and no `error`: the tool will return empty text",
-            fix="write the canned result under the frontmatter, or set `error:`")
+        add(
+            "SIM010",
+            "warn",
+            "no body and no `error`: the tool will return empty text",
+            fix="write the canned result under the frontmatter, or set `error:`",
+        )
 
     if agent_servers is not None and mock.server not in agent_servers:
         known = ", ".join(sorted(agent_servers)) or "(none found)"
-        add("MCP020", "warn", f"the agent has no MCP server named {mock.server!r}",
+        add(
+            "MCP020",
+            "warn",
+            f"the agent has no MCP server named {mock.server!r}",
             fix=f"servers the agent builds: {known}. Rename the directory, or delete the "
-                "mock if the server was removed — a mock for a server nobody mounts is "
-                "never exercised and silently stops proving anything.",
-            source="read from the agent's `mcp_servers` / create_sdk_mcp_server calls")
+            "mock if the server was removed — a mock for a server nobody mounts is "
+            "never exercised and silently stops proving anything.",
+            source="read from the agent's `mcp_servers` / create_sdk_mcp_server calls",
+        )
 
     out.extend(_check_substitutions(mock))
     return out
@@ -239,14 +289,19 @@ def _check_substitutions(mock: LoadedMock) -> list[Finding]:
             continue
         key = token.split(".", 1)[1].split(".", 1)[0]
         if key not in declared:
-            out.append(Finding(
-                id="SIM010", severity="warn", area="mock",
-                message=f"mock {mock.server}/{mock.tool}: body substitutes "
-                        f"{{{{{token}}}}} but `schema` does not declare {key!r}",
-                path=mock.path, locator="body",
-                fix=f"add {key!r} to `schema`, or the substitution renders empty",
-                source=_SRC_FORMAT,
-            ))
+            out.append(
+                Finding(
+                    id="SIM010",
+                    severity="warn",
+                    area="mock",
+                    message=f"mock {mock.server}/{mock.tool}: body substitutes "
+                    f"{{{{{token}}}}} but `schema` does not declare {key!r}",
+                    path=mock.path,
+                    locator="body",
+                    fix=f"add {key!r} to `schema`, or the substitution renders empty",
+                    source=_SRC_FORMAT,
+                )
+            )
     return out
 
 
@@ -269,7 +324,9 @@ def mock_summary(evals_dir: Path | str) -> dict[str, Any]:
     grouped = mocks_by_server(evals_dir)
     return {
         "servers": sorted(grouped),
-        "tools": {server: sorted(m.tool for m in mocks) for server, mocks in sorted(grouped.items())},
+        "tools": {
+            server: sorted(m.tool for m in mocks) for server, mocks in sorted(grouped.items())
+        },
         "tool_names": sorted(mock_tool_names(evals_dir)),
         "count": sum(len(mocks) for mocks in grouped.values()),
     }

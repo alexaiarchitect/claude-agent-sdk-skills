@@ -104,6 +104,7 @@ def test_every_reference_re_read_in_this_sync_carries_the_new_note(name):
 
 # -- 2. 2.1.311 / 2.1.312 and docs facts ----------------------------------------
 
+
 def test_the_hooks_reference_states_the_2_1_312_cap_of_24():
     text = read("skills/agent-harness/references/hooks-catalog.md")
     assert re.search(r"\b24\b.{0,60}at a time", flat(text)), "24 ... at a time"
@@ -111,8 +112,11 @@ def test_the_hooks_reference_states_the_2_1_312_cap_of_24():
 
 
 def test_no_skill_file_keeps_the_old_cap_of_12_as_the_rule():
-    offenders = [str(p.relative_to(PLUGIN_ROOT)) for p in skill_files()
-                 if "at most 12 prompt or agent hooks" in flat(p.read_text(encoding="utf-8"))]
+    offenders = [
+        str(p.relative_to(PLUGIN_ROOT))
+        for p in skill_files()
+        if "at most 12 prompt or agent hooks" in flat(p.read_text(encoding="utf-8"))
+    ]
     assert offenders == []
 
 
@@ -171,16 +175,25 @@ def test_subagent_design_covers_taskstop_folding_and_points_to_agent_design():
 #: The variables the 2.1.310 env-vars page dropped (2026-10-24 list). The
 #: 2.1.312 page removed none (Phase 1 delta, 2026-10-29).
 REMOVED_ENV_VARS = (
-    "CLAUDE_AFK_COUNTDOWN_MS", "CLAUDE_AFK_TIMEOUT_MS", "CLAUDE_CODE_DISABLE_ADMIN_ENV_UNION",
-    "CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY", "CLAUDE_CODE_TEAM_TEARDOWN_PARK_TIMEOUT_MS",
-    "CLAUDE_CODE_USE_NATIVE_FILE_SEARCH", "CLAUDE_DISABLE_ADOPT", "FALLBACK_FOR_ALL_PRIMARY_MODELS",
+    "CLAUDE_AFK_COUNTDOWN_MS",
+    "CLAUDE_AFK_TIMEOUT_MS",
+    "CLAUDE_CODE_DISABLE_ADMIN_ENV_UNION",
+    "CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY",
+    "CLAUDE_CODE_TEAM_TEARDOWN_PARK_TIMEOUT_MS",
+    "CLAUDE_CODE_USE_NATIVE_FILE_SEARCH",
+    "CLAUDE_DISABLE_ADOPT",
+    "FALLBACK_FOR_ALL_PRIMARY_MODELS",
 )
 
 
 def test_no_removed_env_var_is_cited():
     sources = skill_files() + [PLUGIN_ROOT / "README.md"]
-    offenders = [f"{p.relative_to(PLUGIN_ROOT)}: {v}" for p in sources
-                 for v in REMOVED_ENV_VARS if v in p.read_text(encoding="utf-8")]
+    offenders = [
+        f"{p.relative_to(PLUGIN_ROOT)}: {v}"
+        for p in sources
+        for v in REMOVED_ENV_VARS
+        if v in p.read_text(encoding="utf-8")
+    ]
     assert offenders == []
 
 
@@ -220,24 +233,30 @@ def test_each_article_is_cited_by_at_least_one_skill_file(url):
 
 
 def test_no_skill_file_cites_the_old_engineering_path():
-    offenders = [str(p.relative_to(PLUGIN_ROOT)) for p in skill_files()
-                 if "anthropic.com/engineering/" in p.read_text(encoding="utf-8")]
+    offenders = [
+        str(p.relative_to(PLUGIN_ROOT))
+        for p in skill_files()
+        if "anthropic.com/engineering/" in p.read_text(encoding="utf-8")
+    ]
     assert offenders == []
 
 
 # -- 4. release 0.2.0 and the new skill --------------------------------------------
 
+
 def test_the_readme_states_the_docs_version_and_lists_agent_design():
     text = read("README.md")
     # 2.1.312 at this sync; the 2026-11-02 sync moved it to 2.1.316.
     from agent_sdk_skills import DOCS_READ_AT_CLI
+
     assert f"documentation read at claude code {DOCS_READ_AT_CLI}" in flat(text)
     rows = [line for line in text.splitlines() if line.lstrip().startswith("|")]
     assert any("/agent-sdk:agent-design" in row for row in rows), "a skill-table row"
 
 
-@pytest.mark.parametrize("relative", ("skills/agent-sdk/SKILL.md",
-                                      "skills/agent-sdk/references/capability-map.md"))
+@pytest.mark.parametrize(
+    "relative", ("skills/agent-sdk/SKILL.md", "skills/agent-sdk/references/capability-map.md")
+)
 def test_the_router_names_agent_design(relative):
     assert "/agent-sdk:agent-design" in read(relative)
 
@@ -249,6 +268,7 @@ def test_the_capability_map_counts_fourteen_skills():
 def test_the_runner_stale_rubric_names_the_current_runner_version():
     # 0.2.0 at this sync; follows the current RUNNER_VERSION from 0.2.1 on.
     from agent_sdk_skills import RUNNER_VERSION
+
     assert RUNNER_VERSION in read("plugin-evals/runner-stale/graders/criteria.md")
 
 
@@ -287,8 +307,11 @@ def test_the_aggregate_fixtures_still_count_as_results_dirs():
     gitignored output; the fixtures under `tests/fixtures/results/` are checked here.
     0.2.0 at this sync; follows the current RUNNER_VERSION from 0.2.1 on."""
     from agent_sdk_skills import RUNNER_VERSION
+
     for aggregate in (PLUGIN_ROOT / "tests" / "fixtures" / "results").glob("*/aggregate.json"):
-        assert f'"runner_version": "{RUNNER_VERSION}"' in aggregate.read_text(encoding="utf-8"), aggregate
+        assert f'"runner_version": "{RUNNER_VERSION}"' in aggregate.read_text(encoding="utf-8"), (
+            aggregate
+        )
 
 
 def test_the_new_skill_and_its_fixture_exist():
@@ -299,62 +322,281 @@ def test_the_new_skill_and_its_fixture_exist():
 # --- Lane B's own list of what it wrote (2026-10-29), checked verbatim -------------
 # Needles are lower-cased and matched against the whitespace-flattened file.
 
+
 def _flat(text: str) -> str:
     return " ".join(text.split()).lower()
 
 
 LANE_B_PRESENT = (
- ("skills/agent-harness/references/hooks-catalog.md", ("at most 24 at a time per session", "plus at most 12 that have waited longer than their event's timeout", "a `timeout` under 1 second counts as 1 second", "if more than 12 of them are prompt or agent hooks, 12 of those run at once", "subagenthandback", "up to three times", "before 2.1.210", "fires once per subagent (2.1.311)", "a `-p` session doesn't count as accepting it", "$claude_effort")),
- # permission-model: "sends file-edit tools to your `canusetool` callback regardless of allow
- # rules" until 2026-11-04, reworded after the 2026-11-05 docs rewrite of plan mode.
- ("skills/agent-harness/references/permission-model.md", ("reach `can_use_tool` even when an allow rule matches", "more than 4,096 `updated_permissions` items", "dangerous rm operation not ruled out", "claude_code_disable_dangerous_rm_timeout", "claude_code_even_more_dangerously_skip_permissions", "`mkdir`, `touch`, `rm`, `rmdir`, `mv`, `cp`, `sed`", "typescript-only (agent sdk v0.3.301+)", "reasoning-blind by design", "17 % miss rate", "0.4 % false-positive rate", "claude code doesn't stop the run", "https://www.anthropic.com/research/claude-code-auto-mode")),
- ("skills/agent-harness/references/subagent-design.md", ("taskstop", "killshell", "`sonnet`, `opus`, `haiku`, or `fable`", "claude_code_disable_background_tasks", "never raise", "finish connecting after the subagent started", "divide by context", "90.2 %", "15×", "token usage by itself explains 80% of the variance", "/agent-sdk:agent-design")),
- ("skills/agent-harness/references/context-and-settings.md", ("new, private temp directory", "claude_code_oauth_token", "claude setup-token", "claude_code_effort_level", "claude_effort", "can also load from the repository's root", "a finite resource with diminishing marginal returns", "precompact", "about an hour", "usage credits required for 1m context")),
- ("skills/agent-harness/references/mcp-patterns.md", ("search over list", "response_format", "25,000 tokens", "max_mcp_output_tokens", "user_id", "150,000", "mcp_server_errors", "system/init", "destructivehint", "/agent-sdk:agent-design")),
- ("skills/agent-review/references/options-reference.md", ("plus one for the final text-only response", "num_turns 2", "stop_reason tool_use", "with no argument switches to claude code's default model", "af_vsock", "[1m]")),
- ("skills/agent-review/references/review-checklist.md", ("/agent-sdk:agent-design", "dsg0xx", "plus one for the final text-only response")),
- ("skills/agent-review/references/model-policy.md", ("[1m]", "2.1.311", "claude_code_disable_refusal_fallback", "opus 5.5, sonnet 5.5 and haiku 5.5")),
- ("skills/agent-review/references/load-check.md", ("2.1.312",)),
- ("skills/agent-deploy/references/observability-otel.md", ("sent 2.1.307–2.1.311, never from 2.1.312", "the monitoring page now says so", '"config"', '"user_abort"', "the level in force", "mcp_server.name", "prometheus")),
- ("skills/agent-deploy/references/hosting-options.md", ("execute(name, input)", "rainbow deployments", "claude_code_model_catalog=off", "claude_code_simple_system_prompt=0", "lazily", "https://www.anthropic.com/research/managed-agents")),
- ("skills/agent-deploy/references/secure-deployment.md", ("requires both filesystem and network isolation", "84 %", "only a trailing `/**`", "claude_code_disable_bg_exit_handoff", "https://www.anthropic.com/research/how-we-contain-claude", "https://www.anthropic.com/research/claude-code-sandboxing")),
- ("skills/agent-deploy/references/cost-controls.md", ("plus one for the final text-only response", "5-hour limit", "large prompt-cache misses", "claude_code_effort_level", "200k")),
- ("skills/agent-create/references/eval-ready-architecture.md", ("generally not a very robust method", "visual feedback", "https://claude.com/resources/articles/building-agents-with-the-claude-agent-sdk")),
- ("skills/agent-create/references/new-sdk-app-handoff.md", ("anthropics/claude-plugins-official", "agent-sdk-dev@claude-plugins-official")),
- ("skills/agent-create/scripts/eval_scaffold.py", ("plus one for the final text-only response",)),
- ("skills/agent-debug/references/failure-shapes.md", ("declared victory early", "one feature per session", "plus one for the final text-only response")),
- ("skills/agent-debug/references/evidence.md", ("2.1.311", "out of order")),
- ("skills/eval-create/references/case-taxonomy.md", ("even a set of 10 golden examples is enough to start", "real usage")),
- ("skills/eval-create/references/golden-traces.md", ("run each task more than once", "timestamp the important events")),
- ("skills/eval-criteria/references/judge-options.md", ("0.0-1.0", "few-shot", "far more tractable", "https://www.anthropic.com/research/multi-agent-research-system", "https://www.anthropic.com/research/harness-design-long-running-apps")),
- ("skills/eval-criteria/references/budgets-and-efficiency.md", ("plus one for the final text-only response",)),
- ("skills/eval-criteria/references/grader-catalog.md", ("plus one for the final text-only response",)),
- ("skills/eval-run/references/running-in-ci.md", ("below 3 percentage points", "https://www.anthropic.com/research/infrastructure-noise")),
- ("skills/eval-run/references/cost-estimation.md", ("under 3 percentage points", "https://www.anthropic.com/research/infrastructure-noise")),
- ("skills/eval-analyze/references/reliability.md", ("below 3 percentage points", "https://www.anthropic.com/research/demystifying-evals-for-ai-agents", "2026-01-09")),
- ("skills/eval-analyze/references/diagnosis.md", ("https://www.anthropic.com/research/demystifying-evals-for-ai-agents",)),
- ("skills/agent-sdk/references/capability-map.md", ("fourteen skills", "/agent-sdk:agent-design")),
- ("skills/agent-sdk/references/glossary.md", ("**context engineering**", "**progressive disclosure**", "**fold (subagents)**", "**harness** (design sense)")),
- ("skills/agent-sdk/references/environment.md", ("2.1.312",)),
- ("skills/agent-sdk/SKILL.md", ("`/agent-sdk:agent-design` (design review",)),
- ("skills/agent-harness/SKILL.md", ("/agent-sdk:agent-design",)),
- ("skills/agent-review/SKILL.md", ("/agent-sdk:agent-design",)),
- # The docs version and article count move each sync (2.1.316 and 23 from 2026-11-02).
- ("README.md", ("fourteen skills", "cited anthropic articles")),
- # The sdk-python and claude-code heads move each sync (2026-11-02: e0da9b9, 1a0f9a9).
- ("THIRD_PARTY_NOTICES.md", ("c43f56d0360b9b1f631bd090fd199231d4c880cc", "ca45fc496a3436251f191354091d557da31c15b5", "claude-plugins-official", "## cited anthropic articles", "https://www.anthropic.com/research/how-we-contain-claude, 2026-05-25", "https://www.anthropic.com/research/demystifying-evals-for-ai-agents, 2026-01-09")),
- ("plugin-evals/README.md", ("2.1.312 help", "thirteen cases", "design-review")),
+    (
+        "skills/agent-harness/references/hooks-catalog.md",
+        (
+            "at most 24 at a time per session",
+            "plus at most 12 that have waited longer than their event's timeout",
+            "a `timeout` under 1 second counts as 1 second",
+            "if more than 12 of them are prompt or agent hooks, 12 of those run at once",
+            "subagenthandback",
+            "up to three times",
+            "before 2.1.210",
+            "fires once per subagent (2.1.311)",
+            "a `-p` session doesn't count as accepting it",
+            "$claude_effort",
+        ),
+    ),
+    # permission-model: "sends file-edit tools to your `canusetool` callback regardless of allow
+    # rules" until 2026-11-04, reworded after the 2026-11-05 docs rewrite of plan mode.
+    (
+        "skills/agent-harness/references/permission-model.md",
+        (
+            "reach `can_use_tool` even when an allow rule matches",
+            "more than 4,096 `updated_permissions` items",
+            "dangerous rm operation not ruled out",
+            "claude_code_disable_dangerous_rm_timeout",
+            "claude_code_even_more_dangerously_skip_permissions",
+            "`mkdir`, `touch`, `rm`, `rmdir`, `mv`, `cp`, `sed`",
+            "typescript-only (agent sdk v0.3.301+)",
+            "reasoning-blind by design",
+            "17 % miss rate",
+            "0.4 % false-positive rate",
+            "claude code doesn't stop the run",
+            "https://www.anthropic.com/research/claude-code-auto-mode",
+        ),
+    ),
+    (
+        "skills/agent-harness/references/subagent-design.md",
+        (
+            "taskstop",
+            "killshell",
+            "`sonnet`, `opus`, `haiku`, or `fable`",
+            "claude_code_disable_background_tasks",
+            "never raise",
+            "finish connecting after the subagent started",
+            "divide by context",
+            "90.2 %",
+            "15×",
+            "token usage by itself explains 80% of the variance",
+            "/agent-sdk:agent-design",
+        ),
+    ),
+    (
+        "skills/agent-harness/references/context-and-settings.md",
+        (
+            "new, private temp directory",
+            "claude_code_oauth_token",
+            "claude setup-token",
+            "claude_code_effort_level",
+            "claude_effort",
+            "can also load from the repository's root",
+            "a finite resource with diminishing marginal returns",
+            "precompact",
+            "about an hour",
+            "usage credits required for 1m context",
+        ),
+    ),
+    (
+        "skills/agent-harness/references/mcp-patterns.md",
+        (
+            "search over list",
+            "response_format",
+            "25,000 tokens",
+            "max_mcp_output_tokens",
+            "user_id",
+            "150,000",
+            "mcp_server_errors",
+            "system/init",
+            "destructivehint",
+            "/agent-sdk:agent-design",
+        ),
+    ),
+    (
+        "skills/agent-review/references/options-reference.md",
+        (
+            "plus one for the final text-only response",
+            "num_turns 2",
+            "stop_reason tool_use",
+            "with no argument switches to claude code's default model",
+            "af_vsock",
+            "[1m]",
+        ),
+    ),
+    (
+        "skills/agent-review/references/review-checklist.md",
+        ("/agent-sdk:agent-design", "dsg0xx", "plus one for the final text-only response"),
+    ),
+    (
+        "skills/agent-review/references/model-policy.md",
+        (
+            "[1m]",
+            "2.1.311",
+            "claude_code_disable_refusal_fallback",
+            "opus 5.5, sonnet 5.5 and haiku 5.5",
+        ),
+    ),
+    ("skills/agent-review/references/load-check.md", ("2.1.312",)),
+    (
+        "skills/agent-deploy/references/observability-otel.md",
+        (
+            "sent 2.1.307–2.1.311, never from 2.1.312",
+            "the monitoring page now says so",
+            '"config"',
+            '"user_abort"',
+            "the level in force",
+            "mcp_server.name",
+            "prometheus",
+        ),
+    ),
+    (
+        "skills/agent-deploy/references/hosting-options.md",
+        (
+            "execute(name, input)",
+            "rainbow deployments",
+            "claude_code_model_catalog=off",
+            "claude_code_simple_system_prompt=0",
+            "lazily",
+            "https://www.anthropic.com/research/managed-agents",
+        ),
+    ),
+    (
+        "skills/agent-deploy/references/secure-deployment.md",
+        (
+            "requires both filesystem and network isolation",
+            "84 %",
+            "only a trailing `/**`",
+            "claude_code_disable_bg_exit_handoff",
+            "https://www.anthropic.com/research/how-we-contain-claude",
+            "https://www.anthropic.com/research/claude-code-sandboxing",
+        ),
+    ),
+    (
+        "skills/agent-deploy/references/cost-controls.md",
+        (
+            "plus one for the final text-only response",
+            "5-hour limit",
+            "large prompt-cache misses",
+            "claude_code_effort_level",
+            "200k",
+        ),
+    ),
+    (
+        "skills/agent-create/references/eval-ready-architecture.md",
+        (
+            "generally not a very robust method",
+            "visual feedback",
+            "https://claude.com/resources/articles/building-agents-with-the-claude-agent-sdk",
+        ),
+    ),
+    (
+        "skills/agent-create/references/new-sdk-app-handoff.md",
+        ("anthropics/claude-plugins-official", "agent-sdk-dev@claude-plugins-official"),
+    ),
+    (
+        "skills/agent-create/scripts/eval_scaffold.py",
+        ("plus one for the final text-only response",),
+    ),
+    (
+        "skills/agent-debug/references/failure-shapes.md",
+        (
+            "declared victory early",
+            "one feature per session",
+            "plus one for the final text-only response",
+        ),
+    ),
+    ("skills/agent-debug/references/evidence.md", ("2.1.311", "out of order")),
+    (
+        "skills/eval-create/references/case-taxonomy.md",
+        ("even a set of 10 golden examples is enough to start", "real usage"),
+    ),
+    (
+        "skills/eval-create/references/golden-traces.md",
+        ("run each task more than once", "timestamp the important events"),
+    ),
+    (
+        "skills/eval-criteria/references/judge-options.md",
+        (
+            "0.0-1.0",
+            "few-shot",
+            "far more tractable",
+            "https://www.anthropic.com/research/multi-agent-research-system",
+            "https://www.anthropic.com/research/harness-design-long-running-apps",
+        ),
+    ),
+    (
+        "skills/eval-criteria/references/budgets-and-efficiency.md",
+        ("plus one for the final text-only response",),
+    ),
+    (
+        "skills/eval-criteria/references/grader-catalog.md",
+        ("plus one for the final text-only response",),
+    ),
+    (
+        "skills/eval-run/references/running-in-ci.md",
+        ("below 3 percentage points", "https://www.anthropic.com/research/infrastructure-noise"),
+    ),
+    (
+        "skills/eval-run/references/cost-estimation.md",
+        ("under 3 percentage points", "https://www.anthropic.com/research/infrastructure-noise"),
+    ),
+    (
+        "skills/eval-analyze/references/reliability.md",
+        (
+            "below 3 percentage points",
+            "https://www.anthropic.com/research/demystifying-evals-for-ai-agents",
+            "2026-01-09",
+        ),
+    ),
+    (
+        "skills/eval-analyze/references/diagnosis.md",
+        ("https://www.anthropic.com/research/demystifying-evals-for-ai-agents",),
+    ),
+    (
+        "skills/agent-sdk/references/capability-map.md",
+        ("fourteen skills", "/agent-sdk:agent-design"),
+    ),
+    (
+        "skills/agent-sdk/references/glossary.md",
+        (
+            "**context engineering**",
+            "**progressive disclosure**",
+            "**fold (subagents)**",
+            "**harness** (design sense)",
+        ),
+    ),
+    ("skills/agent-sdk/references/environment.md", ("2.1.312",)),
+    ("skills/agent-sdk/SKILL.md", ("`/agent-sdk:agent-design` (design review",)),
+    ("skills/agent-harness/SKILL.md", ("/agent-sdk:agent-design",)),
+    ("skills/agent-review/SKILL.md", ("/agent-sdk:agent-design",)),
+    # The docs version and article count move each sync (2.1.316 and 23 from 2026-11-02).
+    ("README.md", ("fourteen skills", "cited anthropic articles")),
+    # The sdk-python and claude-code heads move each sync (2026-11-02: e0da9b9, 1a0f9a9).
+    (
+        "THIRD_PARTY_NOTICES.md",
+        (
+            "c43f56d0360b9b1f631bd090fd199231d4c880cc",
+            "ca45fc496a3436251f191354091d557da31c15b5",
+            "claude-plugins-official",
+            "## cited anthropic articles",
+            "https://www.anthropic.com/research/how-we-contain-claude, 2026-05-25",
+            "https://www.anthropic.com/research/demystifying-evals-for-ai-agents, 2026-01-09",
+        ),
+    ),
+    ("plugin-evals/README.md", ("2.1.312 help", "thirteen cases", "design-review")),
 )
 LANE_B_ABSENT = (
- ("skills/agent-harness/references/permission-model.md", ("shell-write", "touch` and `rm` reach")),
- ("skills/agent-harness/references/context-and-settings.md", ("about 54 minutes",)),
- ("skills/agent-review/references/model-policy.md", ("as of 2026-10-24",)),
- ("skills/agent-deploy/references/observability-otel.md", ("is the one to alert on",)),
- ("skills/agent-create/references/new-sdk-app-handoff.md", ("has been unchanged since 2025-10-17",)),
- ("plugin-evals/runner-stale/graders/criteria.md", ("0.1.4",)),
- ("README.md", ("thirteen skills", "documentation read at 2.1.310")),
- ("skills/agent-sdk/references/capability-map.md", ("thirteen skills",)),
- ("THIRD_PARTY_NOTICES.md", ("anthropic.com/engineering/",)),
+    (
+        "skills/agent-harness/references/permission-model.md",
+        ("shell-write", "touch` and `rm` reach"),
+    ),
+    ("skills/agent-harness/references/context-and-settings.md", ("about 54 minutes",)),
+    ("skills/agent-review/references/model-policy.md", ("as of 2026-10-24",)),
+    ("skills/agent-deploy/references/observability-otel.md", ("is the one to alert on",)),
+    (
+        "skills/agent-create/references/new-sdk-app-handoff.md",
+        ("has been unchanged since 2025-10-17",),
+    ),
+    ("plugin-evals/runner-stale/graders/criteria.md", ("0.1.4",)),
+    ("README.md", ("thirteen skills", "documentation read at 2.1.310")),
+    ("skills/agent-sdk/references/capability-map.md", ("thirteen skills",)),
+    ("THIRD_PARTY_NOTICES.md", ("anthropic.com/engineering/",)),
 )
 
 

@@ -17,8 +17,13 @@ from typing import Any
 from . import Evidence, GraderResult, not_evaluated, verdict
 
 _TYPES: dict[str, Any] = {
-    "object": dict, "array": list, "string": str, "number": (int, float),
-    "integer": int, "boolean": bool, "null": type(None),
+    "object": dict,
+    "array": list,
+    "string": str,
+    "number": (int, float),
+    "integer": int,
+    "boolean": bool,
+    "null": type(None),
 }
 
 
@@ -83,7 +88,9 @@ def _load_schema(grader: Any, evidence: Evidence) -> tuple[Any, str]:
     name = grader.get("schema_file") or (inline if isinstance(inline, str) else None)
     if not name:
         return None, "neither `schema` nor `schema_file` is usable"
-    bases = [p for p in (evidence.case_dir, grader.path.parent if hasattr(grader, "path") else None) if p]
+    bases = [
+        p for p in (evidence.case_dir, grader.path.parent if hasattr(grader, "path") else None) if p
+    ]
     for base in bases:
         path = Path(base) / str(name)
         if path.is_file():
@@ -96,7 +103,9 @@ def _load_schema(grader: Any, evidence: Evidence) -> tuple[Any, str]:
 
 def grade_structured_output(grader: Any, evidence: Evidence) -> GraderResult:
     if evidence.result is None:
-        return not_evaluated(grader, "the run produced no result message, so there is no structured output")
+        return not_evaluated(
+            grader, "the run produced no result message, so there is no structured output"
+        )
     if evidence.result.get("imported_cost"):
         return not_evaluated(
             grader,
@@ -105,9 +114,12 @@ def grade_structured_output(grader: Any, evidence: Evidence) -> GraderResult:
         )
     value = evidence.structured_output
     if value is None:
-        return verdict(grader, False,
-                       "`structured_output` is null — the agent's options set no `output_format`, "
-                       "or the model did not produce one")
+        return verdict(
+            grader,
+            False,
+            "`structured_output` is null — the agent's options set no `output_format`, "
+            "or the model did not produce one",
+        )
     schema, why = _load_schema(grader, evidence)
     problems: list[str] = []
     if schema is None:
@@ -115,15 +127,26 @@ def grade_structured_output(grader: Any, evidence: Evidence) -> GraderResult:
     problems.extend(validate(value, schema))
     equals = grader.get("equals")
     if equals is not None:
-        parsed = json.loads(equals) if isinstance(equals, str) and equals.strip().startswith(("{", "[")) else equals
+        parsed = (
+            json.loads(equals)
+            if isinstance(equals, str) and equals.strip().startswith(("{", "["))
+            else equals
+        )
         if value != parsed:
             problems.append(f"$: {value!r} != the expected {parsed!r}")
     contains = grader.get("contains")
     if contains is not None:
         from .tools import _subset
 
-        parsed = json.loads(contains) if isinstance(contains, str) and contains.strip().startswith("{") else contains
+        parsed = (
+            json.loads(contains)
+            if isinstance(contains, str) and contains.strip().startswith("{")
+            else contains
+        )
         if not _subset(parsed, value):
             problems.append(f"$: {parsed!r} is not contained in {value!r}")
-    return verdict(grader, not problems,
-                   "structured output matches" if not problems else "; ".join(problems[:6]))
+    return verdict(
+        grader,
+        not problems,
+        "structured output matches" if not problems else "; ".join(problems[:6]),
+    )

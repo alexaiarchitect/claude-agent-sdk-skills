@@ -65,11 +65,13 @@ def _load(relative: str, name: str):
 
 # -- 1. pins and version ----------------------------------------------------------
 
+
 def test_the_pins_moved_to_0_2_182_and_2_1_325():
     # Moved forward on 2026-12-01 (docs read at 2.1.334, pins unchanged, release 0.2.9).
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     # 0.2.182 / 2.1.325 at this sync; the pins only move forward (0.2.183 / 2.1.326 from 2026-11-17, 0.2.187 / 2.1.330 from 2026-11-21).
     import agent_sdk_skills as plugin
+
     assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.189", "2.1.332")
     assert plugin.DOCS_READ_AT_CLI == "2.1.334"
     assert plugin.SDK_MIN_SUPPORTED == "0.2.140", "the minimum does not move with the pin"
@@ -94,36 +96,52 @@ def test_the_library_records_the_types_py_shift():
 def test_the_release_is_0_2_5_everywhere_lane_a_owns():
     # 0.2.5 at this sync; every carrier follows `__version__` from 0.2.6 (2026-11-17) on.
     import agent_sdk_skills as plugin
+
     version = plugin.__version__
     assert plugin.RUNNER_VERSION == version and tuple(map(int, version.split("."))) >= (0, 2, 5)
     assert read("runner/agent_sdk_evals/VERSION").strip() == version
     assert json.loads(read(".claude-plugin/plugin.json"))["version"] == version
     assert f'version = "{version}"' in read("pyproject.toml")
-    assert read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip() == version
+    assert (
+        read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip()
+        == version
+    )
 
 
 def test_the_fixtures_carry_0_2_5_and_the_new_pins():
     """Synthetic fixtures follow the pin; the measured `init_2_1_3xx` traces are history."""
     # 0.2.5 / 0.2.182 / 2.1.325 at this sync; the fixtures follow the current constants.
     from agent_sdk_skills import CLI_BUNDLED_WITH_TARGET, RUNNER_VERSION, SDK_TARGET
+
     for aggregate in (PLUGIN_ROOT / "tests" / "fixtures" / "results").glob("*/aggregate.json"):
         payload = json.loads(aggregate.read_text(encoding="utf-8"))
-        assert (payload["runner_version"], payload["sdk_version"], payload["cli_version"]) \
-            == (RUNNER_VERSION, SDK_TARGET, CLI_BUNDLED_WITH_TARGET), aggregate
+        assert (payload["runner_version"], payload["sdk_version"], payload["cli_version"]) == (
+            RUNNER_VERSION,
+            SDK_TARGET,
+            CLI_BUNDLED_WITH_TARGET,
+        ), aggregate
     for config in (PLUGIN_ROOT / "tests").rglob("eval_config.json"):
         if "stale_runner" in config.parts:
-            continue                       # stale on purpose (0.0.1)
-        assert json.loads(config.read_text(encoding="utf-8"))["runner_version"] == RUNNER_VERSION, config
-    assert f"claude-agent-sdk=={SDK_TARGET}" in read("tests/fixtures/agents/ci_ready/requirements.txt")
+            continue  # stale on purpose (0.0.1)
+        assert json.loads(config.read_text(encoding="utf-8"))["runner_version"] == RUNNER_VERSION, (
+            config
+        )
+    assert f"claude-agent-sdk=={SDK_TARGET}" in read(
+        "tests/fixtures/agents/ci_ready/requirements.txt"
+    )
 
 
 def test_the_stubs_report_the_new_pins_and_the_new_option():
     # 0.2.182 / 2.1.325 at this sync; the stubs follow the pin.
-    from agent_sdk_skills import CLI_BUNDLED_WITH_TARGET as cli, SDK_TARGET as sdk
+    from agent_sdk_skills import CLI_BUNDLED_WITH_TARGET as cli
+    from agent_sdk_skills import SDK_TARGET as sdk
+
     stub = read("tests/fixtures/stubs/claude_agent_sdk/__init__.py")
     assert f'__version__ = "{sdk}"' in stub and f'__cli_version__ = "{cli}"' in stub
     assert "client_app: str | None = None" in stub
-    assert f'__cli_version__ = "{cli}"' in read("tests/fixtures/stubs/claude_agent_sdk/_cli_version.py")
+    assert f'__cli_version__ = "{cli}"' in read(
+        "tests/fixtures/stubs/claude_agent_sdk/_cli_version.py"
+    )
     fake = read("tests/fixtures/bin/fake_sdk.py")
     assert f'"FAKE_SDK_VERSION", "{sdk}"' in fake and f'"FAKE_SDK_CLI_VERSION", "{cli}"' in fake
 
@@ -131,6 +149,7 @@ def test_the_stubs_report_the_new_pins_and_the_new_option():
 def test_the_sdk_venv_and_the_live_command_name_the_pin():
     # casdk-venv-0.2.182 (fallback 0.2.180) at this sync; the venv follows the pin.
     from agent_sdk_skills import SDK_TARGET
+
     conftest = read("tests/conftest.py")
     assert f'SDK_VENV_NAME = "casdk-venv-{SDK_TARGET}"' in conftest
     assert 'SDK_VENV_FALLBACK = "casdk-venv-' in conftest, "the previous pin stays a fallback"
@@ -141,7 +160,11 @@ def test_the_surface_test_measured_the_new_pin():
     text = read("tests/lib/test_sdk_surface_live.py")
     # 0.2.182 / 2.1.325 and `client_app` at 2813 at this sync; they follow the wheel.
     from agent_sdk_skills import CLI_BUNDLED_WITH_TARGET, SDK_TARGET
-    assert f'MEASURED_SDK = "{SDK_TARGET}"' in text and f'MEASURED_CLI = "{CLI_BUNDLED_WITH_TARGET}"' in text
+
+    assert (
+        f'MEASURED_SDK = "{SDK_TARGET}"' in text
+        and f'MEASURED_CLI = "{CLI_BUNDLED_WITH_TARGET}"' in text
+    )
     assert "Re-run 2026-11-14 against 0.2.182" in text
     assert re.search(r'"client_app": \(\d+, "client_app: str \| None = None"\)', text)
 
@@ -149,14 +172,17 @@ def test_the_surface_test_measured_the_new_pin():
 def test_the_runner_stale_rubric_names_0_2_5():  # awaits lane B
     # 0.2.5 at this sync; the rubric names the current runner version from 0.2.6 on.
     from agent_sdk_skills import RUNNER_VERSION
+
     assert RUNNER_VERSION in read("plugin-evals/runner-stale/graders/criteria.md")
 
 
 # -- 2. the option list and the moved lines -------------------------------------------
 
+
 def test_the_option_list_has_fifty_entries_ending_in_client_app():
     import agent_sdk_skills as plugin
     from agent_sdk_evals import OPTION_NAMES as runner_names
+
     assert len(plugin.OPTION_NAMES) == 50 and plugin.OPTION_NAMES[-1] == "client_app"
     assert tuple(runner_names) == tuple(plugin.OPTION_NAMES)
     assert "client_app" in plugin.OVERRIDABLE_OPTIONS, "a case may set its own app label"
@@ -165,11 +191,25 @@ def test_the_option_list_has_fifty_entries_ending_in_client_app():
 
 def test_no_tracked_file_cites_a_pre_shift_types_py_line():
     """Every cited line >= 284 moved (CONTRACTS §21.2); the old anchors must be gone."""
-    stale = {"types.py:2339", "types.py:2504", "types.py:2719", "types.py:2799", "types.py:1706",
-             "types.py:864", "types.py:1137", "types.py:2393", "types.py:2567", "types.py:2666"}
+    stale = {
+        "types.py:2339",
+        "types.py:2504",
+        "types.py:2719",
+        "types.py:2799",
+        "types.py:1706",
+        "types.py:864",
+        "types.py:1137",
+        "types.py:2393",
+        "types.py:2567",
+        "types.py:2666",
+    }
     offenders = []
-    for path in list(SKILLS.rglob("*.md")) + list(SKILLS.rglob("*.py")) + \
-            list((PLUGIN_ROOT / "lib").rglob("*.py")) + list((PLUGIN_ROOT / "runner").rglob("*.py")):
+    for path in (
+        list(SKILLS.rglob("*.md"))
+        + list(SKILLS.rglob("*.py"))
+        + list((PLUGIN_ROOT / "lib").rglob("*.py"))
+        + list((PLUGIN_ROOT / "runner").rglob("*.py"))
+    ):
         text = path.read_text(encoding="utf-8")
         for anchor in stale:
             if re.search(re.escape(anchor) + r"(?!\d)", text):
@@ -187,25 +227,37 @@ def test_the_option_table_cites_the_new_class_line_and_client_app():  # lane B
 
 # -- 3. the model policy -------------------------------------------------------------------
 
+
 def test_fable_5_2_is_current_and_fable_5_1_stays_current():
     import agent_sdk_skills as plugin
     from agent_sdk_evals import CURRENT_MODELS as runner_current
     from agent_sdk_skills.env import classify_model_id
-    assert "claude-fable-5-2" in plugin.CURRENT_MODELS and "claude-fable-5-1" in plugin.CURRENT_MODELS
+
+    assert (
+        "claude-fable-5-2" in plugin.CURRENT_MODELS and "claude-fable-5-1" in plugin.CURRENT_MODELS
+    )
     assert tuple(runner_current) == tuple(plugin.CURRENT_MODELS)
     assert classify_model_id("claude-fable-5-2") == "current"
     assert classify_model_id("claude-fable-5-1") == "current"
     assert "claude-fable-5-2" not in plugin.DEPRECATED_MODELS
-    assert "claude-fable-5-1" not in plugin.DEPRECATED_MODELS and "claude-fable-5-1" not in plugin.RETIRING_MODELS
+    assert (
+        "claude-fable-5-1" not in plugin.DEPRECATED_MODELS
+        and "claude-fable-5-1" not in plugin.RETIRING_MODELS
+    )
 
 
 def test_the_suggestion_strings_name_fable_5_2():
-    assert "claude-haiku-5-5, claude-fable-5-2)" in read("skills/agent-review/scripts/lint_agent.py")
+    assert "claude-haiku-5-5, claude-fable-5-2)" in read(
+        "skills/agent-review/scripts/lint_agent.py"
+    )
 
 
 def test_the_default_model_sentence_no_longer_says_fable_is_the_default():
     """CONTRACTS §21.6: the 2026-10-11 Fable figure came from subscription auth."""
-    for relative in ("lib/agent_sdk_skills/eval_config.py", "skills/agent-review/scripts/lint_agent.py"):
+    for relative in (
+        "lib/agent_sdk_skills/eval_config.py",
+        "skills/agent-review/scripts/lint_agent.py",
+    ):
         text = flat(read(relative))
         assert "the cli default (claude-fable-5-1) cost" not in text, relative
         assert "measured at claude-fable-5-1 and cost" not in text, relative
@@ -224,12 +276,19 @@ def test_model_policy_reference_lists_fable_5_2_and_marks_5_1_legacy():  # lane 
 
 # -- 4. the 2.1.325 init fixture (CONTRACTS §21.4) -----------------------------------------
 
+
 def _lines(path: Path) -> list[dict]:
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return [
+        json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()
+    ]
 
 
-NEW_CAPABILITIES = {"reload_plugins_refuse_if_busy_v1", "ui_pane_widget_v1",
-                    "voice_call_talk_line_v1", "withdrawn_files_note_v2"}
+NEW_CAPABILITIES = {
+    "reload_plugins_refuse_if_busy_v1",
+    "ui_pane_widget_v1",
+    "voice_call_talk_line_v1",
+    "withdrawn_files_note_v2",
+}
 
 
 def test_the_2_1_325_init_fixture_pair_exists_and_is_scrubbed():
@@ -255,19 +314,32 @@ def test_the_2_1_325_init_has_nineteen_capabilities():
 
 def test_the_2_1_325_fixture_holds_the_revoked_key_result_shape():
     script = _lines(TRACES / "init_2_1_325.script.jsonl")
-    assert [m["__class__"] for m in script] == ["SystemMessage", "AssistantMessage", "ResultMessage"]
+    assert [m["__class__"] for m in script] == [
+        "SystemMessage",
+        "AssistantMessage",
+        "ResultMessage",
+    ]
     assistant, result = script[1], script[2]
     assert assistant["model"] == "<synthetic>" and assistant["error"] == "authentication_failed"
-    assert (result["subtype"], result["is_error"], result["api_error_status"]) == ("success", True, 401)
+    assert (result["subtype"], result["is_error"], result["api_error_status"]) == (
+        "success",
+        True,
+        401,
+    )
     assert result["terminal_reason"] == "api_error" and result["total_cost_usd"] == 0
-    trace_result = [e for e in _lines(TRACES / "init_2_1_325.trace.jsonl") if e["type"] == "result"][0]
+    trace_result = [
+        e for e in _lines(TRACES / "init_2_1_325.trace.jsonl") if e["type"] == "result"
+    ][0]
     assert trace_result["is_error"] is True and trace_result["terminal_reason"] == "api_error"
 
 
 def test_the_fixture_is_registered_and_the_capture_comment_counts_it():
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     readme = flat(read("tests/fixtures/README.md"))
-    assert "`traces/init_2_1_325.*`" in readme and "11, 13, 14, 15, 19, 20, 22 and 23 `capabilities`" in readme
+    assert (
+        "`traces/init_2_1_325.*`" in readme
+        and "11, 13, 14, 15, 19, 20, 22 and 23 `capabilities`" in readme
+    )
     assert "**`traces/init_2_1_325.script.jsonl`**" in readme
     assert "19 on 2.1.325" in flat(read("runner/agent_sdk_evals/capture.py"))
     assert "init_2_1_325" in read("tests/runner/test_runner_capture.py")
@@ -289,7 +361,13 @@ def _articles_1_41():
     s04 = _load("tests/skills/test_sync_2026_11_04.py", "sync_2026_11_04_for_11_14")
     s05 = _load("tests/skills/test_sync_2026_11_05.py", "sync_2026_11_05_for_11_14")
     s08 = _load("tests/skills/test_sync_2026_11_08.py", "sync_2026_11_08_for_11_14")
-    return s02.ARTICLES_1_14 + s02.ARTICLES_15_23 + s04.ARTICLES_24_25 + s05.ARTICLES_26_29 + s08.ARTICLES_30_41
+    return (
+        s02.ARTICLES_1_14
+        + s02.ARTICLES_15_23
+        + s04.ARTICLES_24_25
+        + s05.ARTICLES_26_29
+        + s08.ARTICLES_30_41
+    )
 
 
 def test_there_are_forty_four_distinct_articles():
@@ -321,10 +399,14 @@ def test_each_new_article_citation_is_followed_by_a_dated_parenthetical(url):  #
     following = re.compile(re.escape(url) + r">?\)?\s*\(\s*\"[^\"]+\",\s*" + DATES_42_44[url])
     citing = [p for p in skill_docs() if url in p.read_text(encoding="utf-8")]
     assert citing, url
-    assert any(following.search(p.read_text(encoding="utf-8")) for p in citing), \
-        f"{url} never followed by (\"title\", {DATES_42_44[url]}, ...)"
-    undated = [str(p.relative_to(PLUGIN_ROOT)) for p in citing
-               if DATES_42_44[url] not in p.read_text(encoding="utf-8")]
+    assert any(following.search(p.read_text(encoding="utf-8")) for p in citing), (
+        f'{url} never followed by ("title", {DATES_42_44[url]}, ...)'
+    )
+    undated = [
+        str(p.relative_to(PLUGIN_ROOT))
+        for p in citing
+        if DATES_42_44[url] not in p.read_text(encoding="utf-8")
+    ]
     assert undated == [], f"{url} without {DATES_42_44[url]} in {undated}"
 
 
@@ -332,17 +414,27 @@ def test_the_articles_that_never_mention_the_sdk_are_framed():  # lanes B/C
     """#43 and #44 do not mention the Agent SDK (CONTRACTS §21.8)."""
     for url in (ARTICLE_43, ARTICLE_44):
         citing = [p for p in skill_docs() if url in p.read_text(encoding="utf-8")]
-        framed = [p for p in citing if re.search(r"no (?:agent )?sdk mention|never mentions? the (?:agent )?sdk|not (?:about|an) (?:the )?(?:agent )?sdk",
-                                                 flat(p.read_text(encoding="utf-8")))]
+        framed = [
+            p
+            for p in citing
+            if re.search(
+                r"no (?:agent )?sdk mention|never mentions? the (?:agent )?sdk|not (?:about|an) (?:the )?(?:agent )?sdk",
+                flat(p.read_text(encoding="utf-8")),
+            )
+        ]
         assert framed, f"{url} cited without saying the article never mentions the SDK"
 
 
 # -- 6. stale wording is gone ------------------------------------------------------------------
 
+
 def _offenders(pattern: str) -> list[str]:
     rx = re.compile(pattern)
-    return [str(p.relative_to(PLUGIN_ROOT)) for p in sorted(SKILLS.rglob("*.md"))
-            if rx.search(flat(p.read_text(encoding="utf-8")))]
+    return [
+        str(p.relative_to(PLUGIN_ROOT))
+        for p in sorted(SKILLS.rglob("*.md"))
+        if rx.search(flat(p.read_text(encoding="utf-8")))
+    ]
 
 
 def test_no_skill_file_says_best_resolves_to_fable():  # lane B
@@ -358,7 +450,9 @@ def test_no_skill_file_keeps_the_mcp_task_ts_only_note():  # lane B
 
 
 def test_no_skill_file_says_the_sandbox_auto_approves_by_default():  # lane B
-    assert _offenders(r"autoallowbashifsandboxed[^.]{0,60}default(?:s)? (?:of |to |is )?`?true") == []
+    assert (
+        _offenders(r"autoallowbashifsandboxed[^.]{0,60}default(?:s)? (?:of |to |is )?`?true") == []
+    )
 
 
 def test_no_skill_file_says_the_fable_alias_resolves_to_5_1():  # lane B
@@ -368,43 +462,66 @@ def test_no_skill_file_says_the_fable_alias_resolves_to_5_1():  # lane B
 # -- lane needles -----------------------------------------------------------------------------
 
 LANE_PRESENT: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("skills/agent-review/references/model-policy.md",
-     ("start most work on opus 5.5 at `medium`", "raise effort one level before moving up a model",
-      "nothing changes when claude code, claude managed agents or the agent sdk build the requests")),
-    ("skills/agent-harness/references/subagent-design.md",
-     ("the built-in explore subagent runs on the parent conversation's model",)),
-    ("skills/agent-harness/references/permission-model.md",
-     ("`permissions.denyinsteadofprompting`", "no approval surface in this session",
-      "written **without a specifier**")),
-    ("skills/agent-harness/references/hooks-catalog.md",
-     ("`rulecontent`", "no verdict")),
-    ("skills/agent-review/references/options-reference.md",
-     ("`client_app`", "settings that cannot be loaded raise `cliconnectionerror`")),
-    ("skills/agent-deploy/references/cost-controls.md",
-     ("the prompt cache belongs to the model that wrote it",)),
-    ("skills/agent-deploy/references/secure-deployment.md",
-     ("one sandbox vm per agent",)),
-    ("skills/agent-deploy/references/observability-otel.md",
-     ("`claude_code.safety_event` is withdrawn",)),
-    ("skills/agent-design/references/subagent-decisions.md",
-     ("agents misjudge difficulty and give up early",)),
-    ("skills/agent-design/references/agent-loop.md",
-     ("a turn can end before the work is done",)),
-    ("skills/eval-criteria/references/grader-catalog.md",
-     ("validate the grader against human labels",)),
-    ("skills/eval-analyze/references/reliability.md",
-     ("preregister", "100 items", "1,000")),
-    ("skills/agent-sdk/references/environment.md",
-     ("2.1.325 sends 19 `capabilities`",)),
+    (
+        "skills/agent-review/references/model-policy.md",
+        (
+            "start most work on opus 5.5 at `medium`",
+            "raise effort one level before moving up a model",
+            "nothing changes when claude code, claude managed agents or the agent sdk build the requests",
+        ),
+    ),
+    (
+        "skills/agent-harness/references/subagent-design.md",
+        ("the built-in explore subagent runs on the parent conversation's model",),
+    ),
+    (
+        "skills/agent-harness/references/permission-model.md",
+        (
+            "`permissions.denyinsteadofprompting`",
+            "no approval surface in this session",
+            "written **without a specifier**",
+        ),
+    ),
+    ("skills/agent-harness/references/hooks-catalog.md", ("`rulecontent`", "no verdict")),
+    (
+        "skills/agent-review/references/options-reference.md",
+        ("`client_app`", "settings that cannot be loaded raise `cliconnectionerror`"),
+    ),
+    (
+        "skills/agent-deploy/references/cost-controls.md",
+        ("the prompt cache belongs to the model that wrote it",),
+    ),
+    ("skills/agent-deploy/references/secure-deployment.md", ("one sandbox vm per agent",)),
+    (
+        "skills/agent-deploy/references/observability-otel.md",
+        ("`claude_code.safety_event` is withdrawn",),
+    ),
+    (
+        "skills/agent-design/references/subagent-decisions.md",
+        ("agents misjudge difficulty and give up early",),
+    ),
+    ("skills/agent-design/references/agent-loop.md", ("a turn can end before the work is done",)),
+    (
+        "skills/eval-criteria/references/grader-catalog.md",
+        ("validate the grader against human labels",),
+    ),
+    ("skills/eval-analyze/references/reliability.md", ("preregister", "100 items", "1,000")),
+    ("skills/agent-sdk/references/environment.md", ("2.1.325 sends 19 `capabilities`",)),
 )
 
 LANE_ABSENT: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("skills/agent-harness/references/permission-model.md",
-     ("**changelog-only**: the settings page read 2026-11-08 does not list it",)),
-    ("skills/agent-review/references/model-policy.md",
-     ("| `claude -p` (no `--model`) | `claude-fable-5-1` | $0.3397 |",)),
-    ("skills/agent-deploy/references/cost-controls.md",
-     ("`claude-fable-5-1` and cost $0.3397 for the same prompt",)),
+    (
+        "skills/agent-harness/references/permission-model.md",
+        ("**changelog-only**: the settings page read 2026-11-08 does not list it",),
+    ),
+    (
+        "skills/agent-review/references/model-policy.md",
+        ("| `claude -p` (no `--model`) | `claude-fable-5-1` | $0.3397 |",),
+    ),
+    (
+        "skills/agent-deploy/references/cost-controls.md",
+        ("`claude-fable-5-1` and cost $0.3397 for the same prompt",),
+    ),
 )
 
 

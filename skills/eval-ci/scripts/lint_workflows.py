@@ -45,7 +45,6 @@ Exit codes: 0 clean, 1 errors (with `--strict`, warnings count as errors),
 from __future__ import annotations
 
 import argparse
-import json
 import re
 import sys
 from pathlib import Path
@@ -228,6 +227,7 @@ def parse_workflow(text: str) -> dict[str, Any]:
 
 # -- views over a parsed workflow ------------------------------------------
 
+
 def triggers(document: dict[str, Any]) -> list[str]:
     value = document.get("on")
     if isinstance(value, dict):
@@ -271,6 +271,7 @@ def is_literal(value: str) -> bool:
 
 # -- the checks ------------------------------------------------------------
 
+
 def check(project: Path, report: GapReport) -> dict[str, Any]:
     layout = detect_layout(project)
     cases = layout.evals.case_count if layout.evals else 0
@@ -280,17 +281,22 @@ def check(project: Path, report: GapReport) -> dict[str, Any]:
     directory = project / ".github" / "workflows"
     files = sorted(directory.glob("*.y*ml")) if directory.is_dir() else []
     facts: dict[str, Any] = {
-        "workflows": [f.name for f in files], "cases": cases,
-        "unparsed": [], "runner_steps": 0, "pr_tier_lists_judge": pr_tier_judges,
+        "workflows": [f.name for f in files],
+        "cases": cases,
+        "unparsed": [],
+        "runner_steps": 0,
+        "pr_tier_lists_judge": pr_tier_judges,
     }
     if pr_tier_judges:
         report.add(
-            "CI011", "warn", "ci",
+            "CI011",
+            "warn",
+            "ci",
             "the `pr` tier in eval_config.json lists `judge` graders, so every pull request "
             "pays for judge calls",
             path=str(config.path),
             fix="move judge graders to the nightly tier: the pr tier should be free graders "
-                "only (/agent-sdk:eval-criteria)",
+            "only (/agent-sdk:eval-criteria)",
             source=PLUGIN,
         )
 
@@ -305,16 +311,22 @@ def check(project: Path, report: GapReport) -> dict[str, Any]:
         if not document:
             facts["unparsed"].append(f"{path.name}: nothing this reader understands")
             continue
-        gating_steps += _check_one(project, path, text, document, report,
-                                  pr_tier_judges=pr_tier_judges)
+        gating_steps += _check_one(
+            project, path, text, document, report, pr_tier_judges=pr_tier_judges
+        )
 
     facts["runner_steps"] = gating_steps
     if gating_steps == 0:
         report.add(
-            "CI001", "error" if cases else "info", "ci",
+            "CI001",
+            "error" if cases else "info",
+            "ci",
             "no workflow runs the eval runner, so nothing in CI checks the agent's behaviour"
-            + (f" ({cases} case(s) exist and are never scored)" if cases
-               else " (and there are no cases to score yet)"),
+            + (
+                f" ({cases} case(s) exist and are never scored)"
+                if cases
+                else " (and there are no cases to score yet)"
+            ),
             path=str(directory),
             fix="generate the gate: `gen_workflows.py <project> --tier both`",
             source=PLUGIN,
@@ -322,8 +334,15 @@ def check(project: Path, report: GapReport) -> dict[str, Any]:
     return facts
 
 
-def _check_one(project: Path, path: Path, text: str, document: dict[str, Any],
-               report: GapReport, *, pr_tier_judges: bool) -> int:
+def _check_one(
+    project: Path,
+    path: Path,
+    text: str,
+    document: dict[str, Any],
+    report: GapReport,
+    *,
+    pr_tier_judges: bool,
+) -> int:
     """Check one workflow file; return how many runner steps it has."""
     where = str(path)
     on = triggers(document)
@@ -342,21 +361,27 @@ def _check_one(project: Path, path: Path, text: str, document: dict[str, Any],
                 value = merged.get(name)
                 if value is not None and is_literal(value):
                     report.add(
-                        "CI020", "error", "ci",
+                        "CI020",
+                        "error",
+                        "ci",
                         f"`{name}` is set to a literal value in the workflow file",
-                        path=where, locator=locator,
+                        path=where,
+                        locator=locator,
                         fix=f"use `${{{{ secrets.{name} }}}}`; a credential committed to a "
-                            "workflow is in the repository history for good, and rotating it "
-                            "means minting a new one",
+                        "workflow is in the repository history for good, and rotating it "
+                        "means minting a new one",
                         source=DOCS_ACTIONS,
                     )
             for name in ACTION_CREDENTIAL_INPUTS:
                 value = inputs.get(name)
                 if isinstance(value, str) and is_literal(value):
                     report.add(
-                        "CI020", "error", "ci",
+                        "CI020",
+                        "error",
+                        "ci",
                         f"the `{name}` input is a literal value, not a secret reference",
-                        path=where, locator=locator,
+                        path=where,
+                        locator=locator,
                         fix=f"pass `${{{{ secrets.{name.upper()} }}}}`",
                         source=DOCS_ACTIONS,
                     )
@@ -364,12 +389,15 @@ def _check_one(project: Path, path: Path, text: str, document: dict[str, Any],
             # CI060 — the action shape: useful for a narrative, not for a gate.
             if "claude-code-action" in uses:
                 report.add(
-                    "CI060", "info", "ci",
+                    "CI060",
+                    "info",
+                    "ci",
                     "this job runs `claude-code-action`, where an agent decides what to run: "
                     "useful for a written review, not a deterministic gate",
-                    path=where, locator=locator,
+                    path=where,
+                    locator=locator,
                     fix="gate on a plain step running `python -m agent_sdk_evals run`, and keep "
-                        "the action for the narrative if you want both",
+                    "the action for the narrative if you want both",
                     source=DOCS_ACTIONS,
                 )
 
@@ -383,13 +411,16 @@ def _check_one(project: Path, path: Path, text: str, document: dict[str, Any],
             inline = "PYTHONPATH=" in run
             if "evals/runner" not in pythonpath and not inline and "pip install" not in run:
                 report.add(
-                    "CI050", "error", "ci",
+                    "CI050",
+                    "error",
+                    "ci",
                     "the step runs the eval runner but PYTHONPATH does not carry "
                     "`evals/runner`, so it will fail at `import agent_sdk_evals`",
-                    path=where, locator=locator,
+                    path=where,
+                    locator=locator,
                     fix="set `PYTHONPATH: evals/runner:.` in the step's env; the runner copy is "
-                        "imported from the repository, never installed, and the trailing `.` "
-                        "keeps the agent module importable",
+                    "imported from the repository, never installed, and the trailing `.` "
+                    "keeps the agent module importable",
                     source=PLUGIN,
                 )
 
@@ -398,36 +429,48 @@ def _check_one(project: Path, path: Path, text: str, document: dict[str, Any],
             provider = [name for name in PROVIDER_ENV if name in merged]
             if not has_credential and not provider:
                 report.add(
-                    "CI021", "error", "ci",
+                    "CI021",
+                    "error",
+                    "ci",
                     "neither CLAUDE_CODE_OAUTH_TOKEN nor ANTHROPIC_API_KEY reaches the runner "
                     "step, so every case will fail at the credential rather than on its merits",
-                    path=where, locator=locator,
+                    path=where,
+                    locator=locator,
                     fix="add `CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}` "
-                        "(from `claude setup-token`) or the ANTHROPIC_API_KEY equivalent; a "
-                        "cloud backend switch instead needs that provider's own credentials",
+                    "(from `claude setup-token`) or the ANTHROPIC_API_KEY equivalent; a "
+                    "cloud backend switch instead needs that provider's own credentials",
                     source=DOCS_ENV,
                 )
-            subscription = ("CLAUDE_CODE_OAUTH_TOKEN" in merged
-                            and "ANTHROPIC_API_KEY" not in merged and not provider)
+            subscription = (
+                "CLAUDE_CODE_OAUTH_TOKEN" in merged
+                and "ANTHROPIC_API_KEY" not in merged
+                and not provider
+            )
 
             # CI010 — an implicit tier is an unknown cost.
             tier_match = TIER_FLAG.search(run)
             if not tier_match:
                 report.add(
-                    "CI010", "warn", "ci",
+                    "CI010",
+                    "warn",
+                    "ci",
                     "the runner step passes no `--tier`, so what it runs (and what it costs) "
                     "depends on the config's default",
-                    path=where, locator=locator,
+                    path=where,
+                    locator=locator,
                     fix="pass `--tier pr` on the per-change path and `--tier nightly` on the "
-                        "schedule",
+                    "schedule",
                     source=PLUGIN,
                 )
             elif per_change and tier_match.group(1) in ("nightly", "judge"):
                 report.add(
-                    "CI011", "warn", "ci",
+                    "CI011",
+                    "warn",
+                    "ci",
                     f"a per-change job runs `--tier {tier_match.group(1)}`, which pays judge "
                     "calls on every push or pull request",
-                    path=where, locator=locator,
+                    path=where,
+                    locator=locator,
                     fix="run `--tier pr` here and keep the judged tier on a schedule",
                     source=PLUGIN,
                 )
@@ -436,11 +479,14 @@ def _check_one(project: Path, path: Path, text: str, document: dict[str, Any],
             concurrency = CONCURRENCY_FLAG.search(run)
             if subscription and concurrency and int(concurrency.group(1)) > 1:
                 report.add(
-                    "CI022", "warn", "ci",
+                    "CI022",
+                    "warn",
+                    "ci",
                     f"`--concurrency {concurrency.group(1)}` on an OAuth token: parallel "
                     "sessions draw on one plan's usage limits and reach a rejected rate limit "
                     "sooner, which marks runs NOT_EVALUATED",
-                    path=where, locator=locator,
+                    path=where,
+                    locator=locator,
                     fix="use `--concurrency 1` on a subscription token, or move to an API key",
                     source=DOCS_ENV,
                 )
@@ -450,22 +496,28 @@ def _check_one(project: Path, path: Path, text: str, document: dict[str, Any],
             timeout = job.get("timeout-minutes")
             if not ceiling and not isinstance(timeout, int):
                 report.add(
-                    "CI030", "warn", "ci",
+                    "CI030",
+                    "warn",
+                    "ci",
                     "no `--max-cost-usd` and no `timeout-minutes`: nothing stops a suite that "
                     "loops or a job that hangs",
-                    path=where, locator=locator,
+                    path=where,
+                    locator=locator,
                     fix="pass `--max-cost-usd X` and set `timeout-minutes` on the job",
                     source=PLUGIN,
                 )
             elif not ceiling and subscription:
                 report.add(
-                    "CI031", "info", "ci",
+                    "CI031",
+                    "info",
+                    "ci",
                     "no `--max-cost-usd` while spending a subscription's quota: the job's "
                     "timeout will stop it, but only after the plan's usage limits have taken "
                     "the hit",
-                    path=where, locator=locator,
+                    path=where,
+                    locator=locator,
                     fix="pass `--max-cost-usd X`; on a subscription it is an estimate-based "
-                        "ceiling on quota rather than on a bill",
+                    "ceiling on quota rather than on a bill",
                     source=PLUGIN,
                 )
 
@@ -479,12 +531,15 @@ def _check_one(project: Path, path: Path, text: str, document: dict[str, Any],
             )
             if not persisted:
                 report.add(
-                    "CI040", "info", "ci",
+                    "CI040",
+                    "info",
+                    "ci",
                     "`evals/results/` is neither uploaded nor otherwise persisted, so a failure "
                     "cannot be examined without re-running the suite",
-                    path=where, locator=f"jobs.{job_name}",
+                    path=where,
+                    locator=f"jobs.{job_name}",
                     fix="add `actions/upload-artifact@v4` with `path: evals/results/` and "
-                        "`if: always()`",
+                    "`if: always()`",
                     source=PLUGIN,
                 )
     return found
@@ -492,10 +547,12 @@ def _check_one(project: Path, path: Path, text: str, document: dict[str, Any],
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("project", nargs="?", default=".")
-    parser.add_argument("--strict", action="store_true",
-                        help="count warnings as errors for the exit code")
+    parser.add_argument(
+        "--strict", action="store_true", help="count warnings as errors for the exit code"
+    )
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
 

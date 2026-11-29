@@ -1,14 +1,30 @@
 """The gap report is the one shape every script prints."""
 
 from agent_sdk_skills.report import (
-    EXIT_FINDINGS, EXIT_INCONCLUSIVE, EXIT_OK, SCHEMA, GapReport, Option, exit_code_for,
+    EXIT_FINDINGS,
+    EXIT_INCONCLUSIVE,
+    EXIT_OK,
+    SCHEMA,
+    GapReport,
+    Option,
+    exit_code_for,
 )
 
 
 def make() -> GapReport:
-    report = GapReport(subject="/tmp/x", skill="agent-review", discovered={"layout": {"style": "convention"}})
-    report.add("AGT010", "warn", "agent", "hardcoded model", path="/tmp/x/agent.py", locator="line 12",
-               fix="read CLAUDE_MODEL", source="this plugin")
+    report = GapReport(
+        subject="/tmp/x", skill="agent-review", discovered={"layout": {"style": "convention"}}
+    )
+    report.add(
+        "AGT010",
+        "warn",
+        "agent",
+        "hardcoded model",
+        path="/tmp/x/agent.py",
+        locator="line 12",
+        fix="read CLAUDE_MODEL",
+        source="this plugin",
+    )
     report.add("AGT030", "error", "agent", "legacy import", path="/tmp/x/agent.py")
     report.add_gap("GAP-EVALS", "no cases", "nothing to replay", "run eval-create")
     report.add_option(Option("1", "Review", recommended=True, cost="free"))

@@ -37,8 +37,9 @@ cause and therefore a different repair — `loop`, `oscillation`, `stall`,
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass, field
-from typing import Any, Iterable, Sequence
+from typing import Any
 
 from . import SYNTHETIC_TOOLS
 from .budget import MAX_TURNS_PLUS_ONE
@@ -165,8 +166,11 @@ def to_calls(
             args = item.get("args")
             if args is None:
                 args = item.get("input")
-            call = Call(tool=str(tool), args=args if isinstance(args, dict) else {},
-                        synthetic=bool(item.get("synthetic")))
+            call = Call(
+                tool=str(tool),
+                args=args if isinstance(args, dict) else {},
+                synthetic=bool(item.get("synthetic")),
+            )
         elif isinstance(item, str):
             call = Call(tool=item)
         if call is None:
@@ -181,8 +185,9 @@ def calls_from_events(
     events: Sequence[TraceEvent], *, include_synthetic: bool = False
 ) -> list[Call]:
     """The trajectory of a run, read from its trace."""
-    return to_calls(tool_calls(events, include_synthetic=include_synthetic),
-                    include_synthetic=include_synthetic)
+    return to_calls(
+        tool_calls(events, include_synthetic=include_synthetic), include_synthetic=include_synthetic
+    )
 
 
 def expected_from_grader(meta: dict[str, Any]) -> list[Call]:
@@ -208,13 +213,16 @@ class ArgMismatch:
     @property
     def differing_keys(self) -> list[str]:
         keys = set(self.expected) | set(self.actual)
-        return sorted(k for k in keys
-                      if _freeze(self.expected.get(k)) != _freeze(self.actual.get(k)))
+        return sorted(
+            k for k in keys if _freeze(self.expected.get(k)) != _freeze(self.actual.get(k))
+        )
 
     def to_dict(self) -> dict[str, Any]:
         keys = self.differing_keys
         return {
-            "index": self.index, "tool": self.tool, "differing_keys": keys,
+            "index": self.index,
+            "tool": self.tool,
+            "differing_keys": keys,
             "expected": {k: self.expected.get(k) for k in keys},
             "actual": {k: self.actual.get(k) for k in keys},
         }
@@ -237,7 +245,7 @@ class Diff:
     actual: list[Call]
     score: float = 0.0
     first_divergence: int | None = None
-    divergence_kind: str | None = None     # missing | extra | wrong_tool | arg_mismatch
+    divergence_kind: str | None = None  # missing | extra | wrong_tool | arg_mismatch
     missing: list[Call] = field(default_factory=list)
     extra: list[Call] = field(default_factory=list)
     forbidden: list[Call] = field(default_factory=list)
@@ -251,12 +259,16 @@ class Diff:
         index = self.first_divergence
         expected = self.expected[index].short() if index < len(self.expected) else "(nothing)"
         actual = self.actual[index].short() if index < len(self.actual) else "(nothing)"
-        return (f"first divergence at call {index + 1}: expected {expected}, got {actual} "
-                f"[{self.divergence_kind}]")
+        return (
+            f"first divergence at call {index + 1}: expected {expected}, got {actual} "
+            f"[{self.divergence_kind}]"
+        )
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "match": self.match, "match_mode": self.match_mode, "args_match": self.args_match,
+            "match": self.match,
+            "match_mode": self.match_mode,
+            "args_match": self.args_match,
             "score": round(self.score, 4),
             "expected": [c.short() for c in self.expected],
             "actual": [c.short() for c in self.actual],
@@ -352,8 +364,11 @@ def _diff_in_order(result: Diff, exp: list[Call], act: list[Call], arg_mode: str
             for index, call in enumerate(act):
                 if call.tool == first.tool and not _args_equal(first.args, call.args, arg_mode):
                     result.divergence_kind = "arg_mismatch"
-                    result.arg_mismatches.append(ArgMismatch(
-                        index=index, tool=call.tool, expected=first.args, actual=call.args))
+                    result.arg_mismatches.append(
+                        ArgMismatch(
+                            index=index, tool=call.tool, expected=first.args, actual=call.args
+                        )
+                    )
                     break
 
 
@@ -380,20 +395,28 @@ def _diff_exact(result: Diff, exp: list[Call], act: list[Call], arg_mode: str) -
             result.extra.append(actual_call)
             result.forbidden.append(actual_call)
         elif not _args_equal(expected_call.args, actual_call.args, arg_mode):
-            result.arg_mismatches.append(ArgMismatch(
-                index=index, tool=expected_call.tool,
-                expected=expected_call.args, actual=actual_call.args))
+            result.arg_mismatches.append(
+                ArgMismatch(
+                    index=index,
+                    tool=expected_call.tool,
+                    expected=expected_call.args,
+                    actual=actual_call.args,
+                )
+            )
             if result.first_divergence is None:
                 result.first_divergence, result.divergence_kind = index, "arg_mismatch"
     result.match = (
-        result.first_divergence is None and not result.missing
-        and not result.extra and not result.arg_mismatches
+        result.first_divergence is None
+        and not result.missing
+        and not result.extra
+        and not result.arg_mismatches
     )
 
 
 # ---------------------------------------------------------------------------
 # failure signatures
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class Signature:
@@ -469,14 +492,17 @@ def _loops(calls: Sequence[Call]) -> list[Signature]:
             continue
         if run_length >= LOOP_THRESHOLD:
             call = calls[run_start]
-            out.append(Signature(
-                kind="loop",
-                detail=f"{call.tool} called {run_length} times in a row with identical arguments",
-                evidence=[call.short()], layer="tool",
-                fix="identical arguments mean nothing new came back. Make the tool's error "
+            out.append(
+                Signature(
+                    kind="loop",
+                    detail=f"{call.tool} called {run_length} times in a row with identical arguments",
+                    evidence=[call.short()],
+                    layer="tool",
+                    fix="identical arguments mean nothing new came back. Make the tool's error "
                     "result say what to change, and give the prompt an explicit retry limit; "
                     "a `budget` grader on max_turns will catch the regression.",
-            ))
+                )
+            )
         run_length, run_start = 1, index
     return out
 
@@ -484,15 +510,18 @@ def _loops(calls: Sequence[Call]) -> list[Signature]:
 def _oscillation(calls: Sequence[Call]) -> list[Signature]:
     names = [call.tool for call in calls]
     for index in range(len(names) - 3):
-        a, b, c, d = names[index:index + 4]
+        a, b, c, d = names[index : index + 4]
         if a == c and b == d and a != b:
-            return [Signature(
-                kind="oscillation",
-                detail=f"alternates between {a} and {b} without moving on",
-                evidence=names[index:index + 4], layer="prompt",
-                fix=f"the ordering rules are circular. State the progression explicitly: "
+            return [
+                Signature(
+                    kind="oscillation",
+                    detail=f"alternates between {a} and {b} without moving on",
+                    evidence=names[index : index + 4],
+                    layer="prompt",
+                    fix=f"the ordering rules are circular. State the progression explicitly: "
                     f"once {b} has answered, move on rather than revisiting {a}.",
-            )]
+                )
+            ]
     return []
 
 
@@ -501,9 +530,10 @@ def _unknown_tools(
 ) -> list[Signature]:
     if known_tools is None:
         from .trace import known_tool_names
+
         known = known_tool_names(events)
         if not known:
-            return []                     # no init.tools: cannot tell invented from real
+            return []  # no init.tools: cannot tell invented from real
     else:
         known = {normalize_tool_name(str(t)) for t in known_tools}
         if not known:
@@ -512,14 +542,17 @@ def _unknown_tools(
     invented = sorted({call.tool for call in calls if call.tool not in known})
     if not invented:
         return []
-    return [Signature(
-        kind="unknown_tool",
-        detail="called tool(s) the run did not have: " + ", ".join(invented),
-        evidence=invented, layer="model",
-        fix="the model invented a capability. Name the available tools in the system prompt, "
+    return [
+        Signature(
+            kind="unknown_tool",
+            detail="called tool(s) the run did not have: " + ", ".join(invented),
+            evidence=invented,
+            layer="model",
+            fix="the model invented a capability. Name the available tools in the system prompt, "
             "and check the case is not asking for something the agent cannot do — an "
             "impossible case fails forever and teaches nothing.",
-    )]
+        )
+    ]
 
 
 def _error_cascade(events: Sequence[TraceEvent]) -> list[Signature]:
@@ -540,17 +573,20 @@ def _error_cascade(events: Sequence[TraceEvent]) -> list[Signature]:
     if best < ERROR_CASCADE_THRESHOLD:
         return []
     evidence = [
-        f"{str(e.get('content') or '')[:80]}" for e in results[best_start:best_start + best]
+        f"{str(e.get('content') or '')[:80]}" for e in results[best_start : best_start + best]
     ]
-    return [Signature(
-        kind="error_cascade",
-        detail=f"{best} tool results in a row came back as errors",
-        evidence=[e for e in evidence if e], layer="tool",
-        fix="the agent is building on failures. Check whether the error text tells it what "
+    return [
+        Signature(
+            kind="error_cascade",
+            detail=f"{best} tool results in a row came back as errors",
+            evidence=[e for e in evidence if e],
+            layer="tool",
+            fix="the agent is building on failures. Check whether the error text tells it what "
             "to do differently — `is_error` with an opaque message is the most common cause "
             "of both this and the loop signature. Note `is_error` is null on success, not "
             "false, so a check written as `is_error is False` finds nothing.",
-    )]
+        )
+    ]
 
 
 def _stall(calls: Sequence[Call], events: Sequence[TraceEvent]) -> list[Signature]:
@@ -561,16 +597,20 @@ def _stall(calls: Sequence[Call], events: Sequence[TraceEvent]) -> list[Signatur
         return []
     if calls or final_text(events).strip():
         return []
-    return [Signature(
-        kind="stall",
-        detail="the run ended with no tool call and no final text",
-        evidence=[f"subtype={result.get('subtype')}",
-                  f"terminal_reason={result.get('terminal_reason')}"],
-        layer="prompt",
-        fix="the prompt leaves this input with no safe path: the agent had nothing it was "
+    return [
+        Signature(
+            kind="stall",
+            detail="the run ended with no tool call and no final text",
+            evidence=[
+                f"subtype={result.get('subtype')}",
+                f"terminal_reason={result.get('terminal_reason')}",
+            ],
+            layer="prompt",
+            fix="the prompt leaves this input with no safe path: the agent had nothing it was "
             "allowed to do and nothing it was told to say. Define the default action for an "
             "unmatched or ambiguous request, and assert it with a `final_text` grader.",
-    )]
+        )
+    ]
 
 
 def _terminal(events: Sequence[TraceEvent]) -> list[Signature]:
@@ -584,64 +624,81 @@ def _terminal(events: Sequence[TraceEvent]) -> list[Signature]:
     outcome = result_outcome(result)
     out: list[Signature] = []
     if outcome == "refusal":
-        out.append(Signature(
-            kind="refusal",
-            detail=f"the model refused (stop_reason=refusal, subtype={subtype or 'n/a'}, "
-                   f"terminal_reason={reason or 'n/a'}); is_error is set but this is not an "
-                   "API error",
-            evidence=[str(result.get("result_text") or "")[:120]], layer="prompt",
-            fix="read the refusal before blaming the agent: either the case asks for something "
+        out.append(
+            Signature(
+                kind="refusal",
+                detail=f"the model refused (stop_reason=refusal, subtype={subtype or 'n/a'}, "
+                f"terminal_reason={reason or 'n/a'}); is_error is set but this is not an "
+                "API error",
+                evidence=[str(result.get("result_text") or "")[:120]],
+                layer="prompt",
+                fix="read the refusal before blaming the agent: either the case asks for something "
                 "the model declines (then assert the refusal with a `final_text` grader and "
                 "`terminal: {allow_error: true}`), or the prompt makes an ordinary request "
                 "read as one it should decline.",
-        ))
+            )
+        )
         return out
     if outcome == "tool_deferred":
-        out.append(Signature(
-            kind="tool_deferred",
-            detail="a deferred tool was unavailable when the session resumed "
-                   "(stop_reason=tool_deferred_unavailable); is_error is set on a "
-                   f"{subtype or 'n/a'} subtype but this is not an API error",
-            evidence=[str(result.get("deferred_tool_use") or "")[:120]], layer="eval",
-            fix="resume with the tools the deferring session had, or set "
+        out.append(
+            Signature(
+                kind="tool_deferred",
+                detail="a deferred tool was unavailable when the session resumed "
+                "(stop_reason=tool_deferred_unavailable); is_error is set on a "
+                f"{subtype or 'n/a'} subtype but this is not an API error",
+                evidence=[str(result.get("deferred_tool_use") or "")[:120]],
+                layer="eval",
+                fix="resume with the tools the deferring session had, or set "
                 "CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME=1 in the launch environment (Claude Code "
                 "2.1.328; ignored in a settings `env`) to skip the deferred call on resume; the "
                 "harness, not the agent, lost the tool.",
-        ))
+            )
+        )
         return out
     if subtype == "error_max_turns" or reason == "max_turns":
-        out.append(Signature(
-            kind="max_turns",
-            detail=f"the turn limit stopped the run (subtype={subtype or 'n/a'}, "
-                   f"terminal_reason={reason or 'n/a'}, num_turns={result.get('num_turns')})",
-            evidence=[f"num_turns={result.get('num_turns')}"], layer="budget",
-            fix="the run was cut off, so its answer proves nothing: read it as inconclusive, "
+        out.append(
+            Signature(
+                kind="max_turns",
+                detail=f"the turn limit stopped the run (subtype={subtype or 'n/a'}, "
+                f"terminal_reason={reason or 'n/a'}, num_turns={result.get('num_turns')})",
+                evidence=[f"num_turns={result.get('num_turns')}"],
+                layer="budget",
+                fix="the run was cut off, so its answer proves nothing: read it as inconclusive, "
                 "not as a content failure. Either the agent needs more turns or it is "
                 "looping — check for a `loop` signature before raising the limit. When "
                 "sizing max_turns, " + MAX_TURNS_PLUS_ONE + ".",
-        ))
+            )
+        )
     if subtype == "error_max_budget_usd":
-        out.append(Signature(
-            kind="max_budget",
-            detail=f"the cost ceiling stopped the run at "
-                   f"${result.get('total_cost_usd') or 0:.4f}",
-            evidence=[f"total_cost_usd={result.get('total_cost_usd')}"], layer="budget",
-            fix="same reading as max_turns: inconclusive, not failed. If the ceiling is "
+        out.append(
+            Signature(
+                kind="max_budget",
+                detail=f"the cost ceiling stopped the run at "
+                f"${result.get('total_cost_usd') or 0:.4f}",
+                evidence=[f"total_cost_usd={result.get('total_cost_usd')}"],
+                layer="budget",
+                fix="same reading as max_turns: inconclusive, not failed. If the ceiling is "
                 "right, the agent is doing too much work; if the work is right, the ceiling "
                 "is too low for this case.",
-        ))
-    if subtype == "error_during_execution" or reason == "api_error" \
-            or (subtype == "success" and outcome == "error"):
-        out.append(Signature(
-            kind="api_error",
-            detail=f"the run ended in an error (subtype={subtype or 'n/a'}, "
-                   f"api_error_status={result.get('api_error_status')})",
-            evidence=[str(result.get("errors") or result.get("result_text") or "")[:120]],
-            layer="eval",
-            fix="an error result is not a failing eval. A 429 is a rate limit (record "
+            )
+        )
+    if (
+        subtype == "error_during_execution"
+        or reason == "api_error"
+        or (subtype == "success" and outcome == "error")
+    ):
+        out.append(
+            Signature(
+                kind="api_error",
+                detail=f"the run ended in an error (subtype={subtype or 'n/a'}, "
+                f"api_error_status={result.get('api_error_status')})",
+                evidence=[str(result.get("errors") or result.get("result_text") or "")[:120]],
+                layer="eval",
+                fix="an error result is not a failing eval. A 429 is a rate limit (record "
                 "NOT_EVALUATED and stop); anything else needs the error text before the "
                 "agent is blamed.",
-        ))
+            )
+        )
     return out
 
 
@@ -661,13 +718,15 @@ def cascade_suspect(result: Diff) -> Signature | None:
         return None
     return Signature(
         kind="cascade_suspect",
-        detail=(f"arguments first diverge at call {first.index + 1} ({first.tool}, keys: "
-                f"{', '.join(first.differing_keys)}), and {later} later call(s) build on it"),
+        detail=(
+            f"arguments first diverge at call {first.index + 1} ({first.tool}, keys: "
+            f"{', '.join(first.differing_keys)}), and {later} later call(s) build on it"
+        ),
         evidence=[f"{first.tool}: expected {first.expected}, got {first.actual}"],
         layer="tool",
         fix="fix the first divergence, not the last symptom. Tighten that argument's schema "
-            "or its description, and add a `trajectory` grader with `args_match: exact` on "
-            "the first call so the regression is caught where it starts.",
+        "or its description, and add a `trajectory` grader with `args_match: exact` on "
+        "the first call so the regression is caught where it starts.",
     )
 
 
@@ -684,18 +743,18 @@ QUADRANTS = {
     "Q2": {
         "label": "good trajectory, weak answer",
         "reading": "the work was right, the wording was not — a presentation problem, "
-                   "not a logic one",
+        "not a logic one",
         "action": "fix the prompt's output format, or relax a brittle text check: "
-                  "`final_text` with `mode: rouge1` compares word overlap, not meaning",
+        "`final_text` with `mode: rouge1` compares word overlap, not meaning",
     },
     "Q3": {
         "label": "weak trajectory, good answer",
         "reading": "the answer reads well but the agent skipped or reordered the work to get "
-                   "there. Every text-only grader passes this, which is what makes it the "
-                   "dangerous quadrant",
+        "there. Every text-only grader passes this, which is what makes it the "
+        "dangerous quadrant",
         "action": "treat it as a real failure: was the answer grounded in tool output at all? "
-                  "Strengthen the prompt's ordering and refusal rules, and keep the "
-                  "trajectory grader that caught it",
+        "Strengthen the prompt's ordering and refusal rules, and keep the "
+        "trajectory grader that caught it",
     },
     "Q4": {
         "label": "both weak",
@@ -718,10 +777,17 @@ def quadrant(trajectory_ok: bool | None, answer_ok: bool | None) -> dict[str, An
             "quadrant": None,
             "label": "not enough signal",
             "reading": f"this case has no {missing}, so a right-looking answer reached by the "
-                       "wrong route is indistinguishable from a correct run",
+            "wrong route is indistinguishable from a correct run",
             "action": f"add {missing} — a `trajectory`/`tool_order` grader, or an `llm`/"
-                      "`final_text` grader — if you want this diagnosis",
+            "`final_text` grader — if you want this diagnosis",
         }
-    key = "Q1" if trajectory_ok and answer_ok else "Q2" if trajectory_ok \
-        else "Q3" if answer_ok else "Q4"
+    key = (
+        "Q1"
+        if trajectory_ok and answer_ok
+        else "Q2"
+        if trajectory_ok
+        else "Q3"
+        if answer_ok
+        else "Q4"
+    )
     return {"quadrant": key, **QUADRANTS[key]}

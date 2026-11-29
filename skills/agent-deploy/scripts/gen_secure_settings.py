@@ -96,7 +96,7 @@ CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=5
 # OTEL_LOG_TOOL_CONTENT, OTEL_LOG_RAW_API_BODIES.
 """
 
-SNIPPET = '''# The options side of the same configuration.
+SNIPPET = """# The options side of the same configuration.
 #
 #     options = ClaudeAgentOptions(
 #         settings="agent_settings.json",   # single values win; rules and lists merge with the files
@@ -115,22 +115,29 @@ SNIPPET = '''# The options side of the same configuration.
 # setting_sources=[] is not full isolation: builtin plugins and their skills
 # still load, and managed policy settings are read from the host. What it covers
 # is user, project and local settings and CLAUDE.md.
-'''
+"""
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("project", nargs="?", default=".", help="where to write")
-    parser.add_argument("--allow", nargs="*", default=[],
-                        help="tools to pre-approve, e.g. mcp__library__*")
-    parser.add_argument("--deny", nargs="*", default=DEFAULT_DENY,
-                        help=f"tools to deny (default: {' '.join(DEFAULT_DENY)})")
+    parser.add_argument(
+        "--allow", nargs="*", default=[], help="tools to pre-approve, e.g. mcp__library__*"
+    )
+    parser.add_argument(
+        "--deny",
+        nargs="*",
+        default=DEFAULT_DENY,
+        help=f"tools to deny (default: {' '.join(DEFAULT_DENY)})",
+    )
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--out", help="settings path (default: <project>/agent_settings.json)")
-    parser.add_argument("--dry-run", action="store_true",
-                        help="print the write plan and the files; write nothing")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="print the write plan and the files; write nothing"
+    )
     parser.add_argument("--force", action="store_true", help="replace existing files")
     parser.add_argument("--json", action="store_true", help="print the plan as JSON")
     args = parser.parse_args(argv)
@@ -163,17 +170,27 @@ def main(argv: list[str] | None = None) -> int:
     settings_out = Path(args.out) if args.out else root / "agent_settings.json"
 
     plan = WritePlan()
-    plan.add(settings_out, dumps_json(settings), force=args.force,
-             reason="one known configuration, instead of the host's")
-    plan.add(root / ".env.deploy.example", ENV_TEMPLATE.format(model=args.model),
-             force=args.force,
-             reason="the isolation, credential and telemetry variables the options "
-                    "object cannot reach")
+    plan.add(
+        settings_out,
+        dumps_json(settings),
+        force=args.force,
+        reason="one known configuration, instead of the host's",
+    )
+    plan.add(
+        root / ".env.deploy.example",
+        ENV_TEMPLATE.format(model=args.model),
+        force=args.force,
+        reason="the isolation, credential and telemetry variables the options object cannot reach",
+    )
 
     snippet = SNIPPET.format(allowed=list(args.allow), denied=list(args.deny))
     payload = {
-        "settings": str(settings_out), "allow": list(args.allow), "deny": list(args.deny),
-        "dry_run": args.dry_run, "plan": plan.to_dict(), "snippet": snippet,
+        "settings": str(settings_out),
+        "allow": list(args.allow),
+        "deny": list(args.deny),
+        "dry_run": args.dry_run,
+        "plan": plan.to_dict(),
+        "snippet": snippet,
     }
     if args.json:
         print(json.dumps(payload, indent=2))
@@ -195,8 +212,10 @@ def main(argv: list[str] | None = None) -> int:
     if not args.json:
         for path in written:
             print(f"wrote {path}")
-        print("Egress is still unrestricted: put a proxy with a domain allowlist in "
-              "front of the container, and let it hold the credentials.")
+        print(
+            "Egress is still unrestricted: put a proxy with a domain allowlist in "
+            "front of the container, and let it hold the credentials."
+        )
     return EXIT_OK
 
 

@@ -37,6 +37,7 @@ def check(path, **kwargs):
 
 # -- loading ---------------------------------------------------------------
 
+
 def test_a_good_config_loads_every_block(configs):
     config = load_config(configs / "nightly.json")
     assert config.ok
@@ -74,13 +75,16 @@ def test_an_unknown_schema_is_an_error(configs):
 
 # -- model expansion -------------------------------------------------------
 
+
 def test_the_defaulted_form_resolves_without_the_variable_set():
     assert expand_model("${CLAUDE_MODEL:-claude-sonnet-5-5}", {}) == "claude-sonnet-5-5"
 
 
 def test_the_variable_wins_when_it_is_set():
-    assert expand_model("${CLAUDE_MODEL:-claude-sonnet-5-5}",
-                        {"CLAUDE_MODEL": "claude-opus-5-5"}) == "claude-opus-5-5"
+    assert (
+        expand_model("${CLAUDE_MODEL:-claude-sonnet-5-5}", {"CLAUDE_MODEL": "claude-opus-5-5"})
+        == "claude-opus-5-5"
+    )
 
 
 def test_a_bare_variable_with_no_default_resolves_to_nothing():
@@ -96,8 +100,9 @@ def test_a_literal_model_passes_through():
 def test_a_model_that_resolves_to_nothing_warns(tmp_path):
     """With no model the run inherits the CLI's default, measured at 4x Sonnet."""
     path = tmp_path / "eval_config.json"
-    path.write_text(json.dumps({"schema": SCHEMA, "model": "${CLAUDE_MODEL}",
-                                "agent": "agent:build_options"}))
+    path.write_text(
+        json.dumps({"schema": SCHEMA, "model": "${CLAUDE_MODEL}", "agent": "agent:build_options"})
+    )
     findings = by_id(check(path, env={}), "CFG060")
     assert findings and findings[0].severity == "warn"
     assert "resolves to nothing" in findings[0].message
@@ -111,13 +116,15 @@ def test_a_retired_model_warns_with_the_replacement(configs):
 
 def test_a_hardcoded_current_model_is_only_a_note(tmp_path):
     path = tmp_path / "eval_config.json"
-    path.write_text(json.dumps({"schema": SCHEMA, "model": DEFAULT_MODEL,
-                                "agent": "agent:build_options"}))
+    path.write_text(
+        json.dumps({"schema": SCHEMA, "model": DEFAULT_MODEL, "agent": "agent:build_options"})
+    )
     findings = by_id(check(path, env={}), "CFG060")
     assert findings and findings[0].severity == "info"
 
 
 # -- judge -----------------------------------------------------------------
+
 
 def test_a_retiring_judge_model_warns(configs):
     findings = by_id(check(configs / "judge_retiring.json", env={}), "CFG010")
@@ -138,8 +145,16 @@ def test_zero_judge_samples_is_an_error(configs):
 
 def test_an_even_sample_count_has_no_majority(tmp_path):
     path = tmp_path / "eval_config.json"
-    path.write_text(json.dumps({"schema": SCHEMA, "agent": "a:b", "model": DEFAULT_MODEL,
-                                "judge": {"model": "claude-opus-5-5", "samples": 2}}))
+    path.write_text(
+        json.dumps(
+            {
+                "schema": SCHEMA,
+                "agent": "a:b",
+                "model": DEFAULT_MODEL,
+                "judge": {"model": "claude-opus-5-5", "samples": 2},
+            }
+        )
+    )
     findings = by_id(check(path, env={}), "CFG012")
     assert findings and findings[0].severity == "info"
     assert "odd" in findings[0].fix
@@ -153,6 +168,7 @@ def test_a_judge_that_grades_its_own_model_is_a_comparability_note(configs):
 
 
 # -- tiers -----------------------------------------------------------------
+
 
 def test_an_unknown_tier_name_warns_but_still_works(configs):
     findings = by_id(check(configs / "bad.json", env={}), "CFG020")
@@ -180,9 +196,16 @@ def test_zero_runs_is_an_error(configs):
 
 def test_pass_k_above_runs_cannot_be_measured(tmp_path):
     path = tmp_path / "eval_config.json"
-    path.write_text(json.dumps({
-        "schema": SCHEMA, "agent": "a:b", "model": DEFAULT_MODEL,
-        "tiers": {"nightly": {"graders": ["free"], "runs": 2, "pass_k": 5}}}))
+    path.write_text(
+        json.dumps(
+            {
+                "schema": SCHEMA,
+                "agent": "a:b",
+                "model": DEFAULT_MODEL,
+                "tiers": {"nightly": {"graders": ["free"], "runs": 2, "pass_k": 5}},
+            }
+        )
+    )
     findings = by_id(check(path, env={}), "CFG023")
     assert findings and "only 2 run(s)" in findings[0].message
     assert "pass@5 cannot be measured" in findings[0].fix
@@ -201,25 +224,35 @@ def test_the_default_pr_tier_is_free_only(configs):
 
 # -- budget, concurrency, isolation ----------------------------------------
 
+
 def test_a_missing_budget_block_is_a_note(tmp_path):
     path = tmp_path / "eval_config.json"
-    path.write_text(json.dumps({"schema": SCHEMA, "agent": "a:b", "model": DEFAULT_MODEL,
-                                "isolation": {"setting_sources": [],
-                                              "strict_mcp_config": True}}))
+    path.write_text(
+        json.dumps(
+            {
+                "schema": SCHEMA,
+                "agent": "a:b",
+                "model": DEFAULT_MODEL,
+                "isolation": {"setting_sources": [], "strict_mcp_config": True},
+            }
+        )
+    )
     findings = by_id(check(path, env={}), "CFG040")
     assert findings and findings[0].severity == "info"
 
 
 def test_concurrency_above_one_on_a_subscription_warns(configs):
-    findings = by_id(check(configs / "no_isolation.json", env={},
-                           credential_kind="login"), "CFG041")
+    findings = by_id(
+        check(configs / "no_isolation.json", env={}, credential_kind="login"), "CFG041"
+    )
     assert findings and findings[0].severity == "warn"
     assert "usage window" in findings[0].fix
 
 
 def test_concurrency_above_one_with_an_api_key_is_not_flagged(configs):
-    assert "CFG041" not in ids(check(configs / "no_isolation.json", env={},
-                                     credential_kind="api_key"))
+    assert "CFG041" not in ids(
+        check(configs / "no_isolation.json", env={}, credential_kind="api_key")
+    )
 
 
 def test_a_missing_isolation_block_warns_with_the_measured_cost(configs):
@@ -242,6 +275,7 @@ def test_the_isolated_default_is_not_flagged(configs):
 
 # -- runner version --------------------------------------------------------
 
+
 def test_a_runner_version_mismatch_warns(configs):
     findings = by_id(check(configs / "bad.json", env={}), "CFG050")
     assert findings and findings[0].severity == "warn"
@@ -249,8 +283,7 @@ def test_a_runner_version_mismatch_warns(configs):
 
 
 def test_the_copys_version_is_preferred_over_the_plugins(configs):
-    findings = by_id(check(configs / "pr.json", env={},
-                           runner_copy_version="9.9.9"), "CFG050")
+    findings = by_id(check(configs / "pr.json", env={}, runner_copy_version="9.9.9"), "CFG050")
     assert findings and "9.9.9" in findings[0].message
     assert "runner copy" in findings[0].message
 
@@ -260,6 +293,7 @@ def test_a_matching_runner_version_is_silent(configs):
 
 
 # -- the default document --------------------------------------------------
+
 
 def test_the_default_config_matches_the_contract():
     document = default_config()
@@ -289,6 +323,7 @@ def test_a_different_judge_model_removes_even_that_note(tmp_path):
 
 
 # -- accessors -------------------------------------------------------------
+
 
 def test_tier_returns_the_named_block_or_none(configs):
     config = load_config(configs / "nightly.json")

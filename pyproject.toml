@@ -12,3 +12,22 @@ test = ["pytest>=8"]
 testpaths = ["tests"]
 addopts = "-q"
 filterwarnings = ["error::DeprecationWarning"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+# tests/fixtures holds deliberately bad agents (lint inputs for the skills);
+# plugin-evals holds scaffold fixtures; .dev is local working notes.
+extend-exclude = ["tests/fixtures", ".dev", "plugin-evals"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+# `ruff format` owns line length. What it cannot wrap is string literals and
+# comments: finding messages, docstring tables the scripts print, and source
+# citations, many of which the tests pin verbatim.
+ignore = ["E501"]
+
+[tool.ruff.format]
+# Ruff 0.17 also formats Python code blocks in Markdown. The skill references
+# are curated text with a 250-line cap, so leave them as written.
+exclude = ["*.md"]

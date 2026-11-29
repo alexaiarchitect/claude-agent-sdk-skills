@@ -11,10 +11,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import pytest
-
 import agent_sdk_evals as runner
 import agent_sdk_skills as plugin
+import pytest
 from agent_sdk_evals import RUNNER_VERSION
 
 
@@ -27,13 +26,29 @@ def test_the_frontmatter_reader_is_a_byte_identical_copy(plugin_root: Path):
     )
 
 
-@pytest.mark.parametrize("name", [
-    "OPTION_NAMES", "OVERRIDABLE_OPTIONS", "RUNNER_OWNED_OPTIONS", "DEPRECATED_OPTIONS",
-    "SYNTHETIC_TOOLS", "SUBAGENT_TOOL_NAMES", "PYTHON_HOOK_EVENTS",
-    "HOOK_EVENTS_WITHOUT_SPECIFIC_OUTPUT", "RESULT_SUBTYPES", "TERMINAL_REASONS",
-    "RATE_LIMIT_STATUSES", "PERMISSION_MODES", "SETTING_SOURCES", "EFFORT_LEVELS",
-    "CURRENT_MODELS", "DEPRECATED_MODELS", "RETIRING_MODELS", "RETIRED_MODELS",
-])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "OPTION_NAMES",
+        "OVERRIDABLE_OPTIONS",
+        "RUNNER_OWNED_OPTIONS",
+        "DEPRECATED_OPTIONS",
+        "SYNTHETIC_TOOLS",
+        "SUBAGENT_TOOL_NAMES",
+        "PYTHON_HOOK_EVENTS",
+        "HOOK_EVENTS_WITHOUT_SPECIFIC_OUTPUT",
+        "RESULT_SUBTYPES",
+        "TERMINAL_REASONS",
+        "RATE_LIMIT_STATUSES",
+        "PERMISSION_MODES",
+        "SETTING_SOURCES",
+        "EFFORT_LEVELS",
+        "CURRENT_MODELS",
+        "DEPRECATED_MODELS",
+        "RETIRING_MODELS",
+        "RETIRED_MODELS",
+    ],
+)
 def test_the_two_copies_of_every_sdk_tuple_are_equal(name: str):
     assert getattr(runner, name) == getattr(plugin, name), f"{name} has drifted"
 
@@ -69,10 +84,20 @@ def test_the_option_list_matches_the_stub():
 
 #: The tuples above, as one list, for the checks that span all of them.
 _CONTRACT_TUPLES = (
-    "OPTION_NAMES", "OVERRIDABLE_OPTIONS", "RUNNER_OWNED_OPTIONS", "DEPRECATED_OPTIONS",
-    "SYNTHETIC_TOOLS", "SUBAGENT_TOOL_NAMES", "PYTHON_HOOK_EVENTS",
-    "HOOK_EVENTS_WITHOUT_SPECIFIC_OUTPUT", "RESULT_SUBTYPES", "TERMINAL_REASONS",
-    "RATE_LIMIT_STATUSES", "PERMISSION_MODES", "SETTING_SOURCES", "EFFORT_LEVELS",
+    "OPTION_NAMES",
+    "OVERRIDABLE_OPTIONS",
+    "RUNNER_OWNED_OPTIONS",
+    "DEPRECATED_OPTIONS",
+    "SYNTHETIC_TOOLS",
+    "SUBAGENT_TOOL_NAMES",
+    "PYTHON_HOOK_EVENTS",
+    "HOOK_EVENTS_WITHOUT_SPECIFIC_OUTPUT",
+    "RESULT_SUBTYPES",
+    "TERMINAL_REASONS",
+    "RATE_LIMIT_STATUSES",
+    "PERMISSION_MODES",
+    "SETTING_SOURCES",
+    "EFFORT_LEVELS",
 )
 
 
@@ -94,7 +119,11 @@ def test_the_stub_hook_matcher_mirrors_the_pin_with_on_failure():
     import claude_agent_sdk as sdk
 
     assert tuple(sdk.HookMatcher.__dataclass_fields__) == (
-        "matcher", "hooks", "timeout", "on_failure")
+        "matcher",
+        "hooks",
+        "timeout",
+        "on_failure",
+    )
     assert sdk.HookMatcher().on_failure is None, "unset is the default (fail open)"
 
 
@@ -127,8 +156,11 @@ def test_the_schema_strings_are_the_frozen_ones():
 def test_the_exit_codes_match_the_plugin_contract():
     from agent_sdk_skills.report import EXIT_FINDINGS, EXIT_INCONCLUSIVE, EXIT_OK, EXIT_USAGE
 
-    assert (runner.EXIT_OK, runner.EXIT_FINDINGS, runner.EXIT_USAGE, runner.EXIT_INCONCLUSIVE) == \
-           (EXIT_OK, EXIT_FINDINGS, EXIT_USAGE, EXIT_INCONCLUSIVE) == (0, 1, 2, 3)
+    assert (
+        (runner.EXIT_OK, runner.EXIT_FINDINGS, runner.EXIT_USAGE, runner.EXIT_INCONCLUSIVE)
+        == (EXIT_OK, EXIT_FINDINGS, EXIT_USAGE, EXIT_INCONCLUSIVE)
+        == (0, 1, 2, 3)
+    )
 
 
 def test_the_result_file_carries_every_required_key(mini_evals: Path):
@@ -136,33 +168,76 @@ def test_the_result_file_carries_every_required_key(mini_evals: Path):
     from agent_sdk_evals.results import CaseResult, RunRecord
 
     case = CaseResult(
-        case="c", category="edge",
-        config={"tier": "nightly", "model": "claude-sonnet-5-5",
-                "judge": {"model": "claude-sonnet-5-5", "samples": 3},
-                "isolation": {"setting_sources": [], "strict_mcp_config": True},
-                "cost_basis": "subscription", "sdk_version": "0.2.179", "cli_version": "2.1.319"},
-        runs=[RunRecord(run=1, trace="c.1.trace.jsonl", status="PASSED",
-                        graders=[{"name": "g", "type": "regex", "status": "PASSED", "score": 1.0}],
-                        result={"subtype": "success", "terminal_reason": "completed",
-                                "num_turns": 3, "duration_ms": 8123, "total_cost_usd": 0.042,
-                                "cost_delta_usd": 0.042,
-                                "usage": {"input_tokens": 12, "output_tokens": 430,
-                                          "cache_creation_input_tokens": 4620,
-                                          "cache_read_input_tokens": 4418}},
-                        rate_limit={"status": "allowed_warning", "utilization": 0.83,
-                                    "resets_at": 1790784000})],
+        case="c",
+        category="edge",
+        config={
+            "tier": "nightly",
+            "model": "claude-sonnet-5-5",
+            "judge": {"model": "claude-sonnet-5-5", "samples": 3},
+            "isolation": {"setting_sources": [], "strict_mcp_config": True},
+            "cost_basis": "subscription",
+            "sdk_version": "0.2.179",
+            "cli_version": "2.1.319",
+        },
+        runs=[
+            RunRecord(
+                run=1,
+                trace="c.1.trace.jsonl",
+                status="PASSED",
+                graders=[{"name": "g", "type": "regex", "status": "PASSED", "score": 1.0}],
+                result={
+                    "subtype": "success",
+                    "terminal_reason": "completed",
+                    "num_turns": 3,
+                    "duration_ms": 8123,
+                    "total_cost_usd": 0.042,
+                    "cost_delta_usd": 0.042,
+                    "usage": {
+                        "input_tokens": 12,
+                        "output_tokens": 430,
+                        "cache_creation_input_tokens": 4620,
+                        "cache_read_input_tokens": 4418,
+                    },
+                },
+                rate_limit={
+                    "status": "allowed_warning",
+                    "utilization": 0.83,
+                    "resets_at": 1790784000,
+                },
+            )
+        ],
     )
     payload = json.loads(json.dumps(case.to_dict()))
     assert payload["schema"] == "agent-sdk-skills.result/1"
     assert set(payload) >= {"schema", "case", "category", "config", "runs", "summary"}
-    assert set(payload["config"]) >= {"tier", "model", "judge", "isolation", "cost_basis",
-                                      "sdk_version", "cli_version"}
+    assert set(payload["config"]) >= {
+        "tier",
+        "model",
+        "judge",
+        "isolation",
+        "cost_basis",
+        "sdk_version",
+        "cli_version",
+    }
     run = payload["runs"][0]
     assert set(run) >= {"run", "trace", "status", "graders", "result", "rate_limit"}
-    assert set(run["result"]) >= {"subtype", "terminal_reason", "num_turns", "duration_ms",
-                                 "total_cost_usd", "cost_delta_usd", "usage"}
-    assert set(payload["summary"]) == {"passed", "failed", "not_evaluated", "informational",
-                                      "pass_rate", "cost_usd"}
+    assert set(run["result"]) >= {
+        "subtype",
+        "terminal_reason",
+        "num_turns",
+        "duration_ms",
+        "total_cost_usd",
+        "cost_delta_usd",
+        "usage",
+    }
+    assert set(payload["summary"]) == {
+        "passed",
+        "failed",
+        "not_evaluated",
+        "informational",
+        "pass_rate",
+        "cost_usd",
+    }
 
 
 def test_the_aggregate_carries_every_required_key():
@@ -170,24 +245,57 @@ def test_the_aggregate_carries_every_required_key():
     from agent_sdk_evals.results import Aggregate, CaseResult, RunRecord
 
     aggregate = Aggregate(
-        tier="nightly", sdk_version="0.2.179", cli_version="2.1.319",
-        credential={"kind": "login", "cost_basis": "subscription", "plan": "max",
-                    "auth_method": "claude.ai", "api_provider": "firstParty"},
+        tier="nightly",
+        sdk_version="0.2.179",
+        cli_version="2.1.319",
+        credential={
+            "kind": "login",
+            "cost_basis": "subscription",
+            "plan": "max",
+            "auth_method": "claude.ai",
+            "api_provider": "firstParty",
+        },
         rate_limit={"status": "allowed_warning", "windows": {"seven_day": {"utilization": 0.83}}},
     )
-    aggregate.cases.append(CaseResult(
-        case="c", category="happy", config={},
-        runs=[RunRecord(run=1, trace="c.1.trace.jsonl", status="PASSED",
-                        result={"total_cost_usd": 0.1})],
-    ))
+    aggregate.cases.append(
+        CaseResult(
+            case="c",
+            category="happy",
+            config={},
+            runs=[
+                RunRecord(
+                    run=1, trace="c.1.trace.jsonl", status="PASSED", result={"total_cost_usd": 0.1}
+                )
+            ],
+        )
+    )
     payload = json.loads(json.dumps(aggregate.to_dict(pass_k=3)))
     assert payload["schema"] == "agent-sdk-skills.aggregate/1"
-    assert set(payload) >= {"schema", "started", "finished", "tier", "cases", "totals",
-                           "exit_code", "runner_version", "sdk_version", "cli_version",
-                           "credential", "rate_limit"}
+    assert set(payload) >= {
+        "schema",
+        "started",
+        "finished",
+        "tier",
+        "cases",
+        "totals",
+        "exit_code",
+        "runner_version",
+        "sdk_version",
+        "cli_version",
+        "credential",
+        "rate_limit",
+    }
     assert set(payload["cases"][0]) == {"case", "pass_rate", "pass_at_k", "cost", "not_evaluated"}
-    assert set(payload["totals"]) >= {"cases", "runs", "passed", "failed", "not_evaluated",
-                                     "cost_usd", "cost_basis", "duration_ms"}
+    assert set(payload["totals"]) >= {
+        "cases",
+        "runs",
+        "passed",
+        "failed",
+        "not_evaluated",
+        "cost_usd",
+        "cost_basis",
+        "duration_ms",
+    }
     for forbidden in ("email", "orgId", "orgName"):
         assert forbidden not in json.dumps(payload), f"{forbidden} must never reach a result file"
 

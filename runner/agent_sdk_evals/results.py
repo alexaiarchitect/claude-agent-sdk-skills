@@ -98,8 +98,11 @@ class RunRecord:
 
     def to_dict(self) -> dict[str, Any]:
         payload: dict[str, Any] = {
-            "run": self.run, "trace": self.trace, "status": self.status,
-            "graders": self.graders, "result": self.result,
+            "run": self.run,
+            "trace": self.trace,
+            "status": self.status,
+            "graders": self.graders,
+            "result": self.result,
         }
         if self.rate_limit:
             payload["rate_limit"] = self.rate_limit
@@ -158,7 +161,7 @@ class CaseResult:
             return 0.0
         if not k or k >= len(gating):
             return 1.0 if any(r.status == PASSED for r in gating) else 0.0
-        windows = [gating[i:i + k] for i in range(0, len(gating) - k + 1)]
+        windows = [gating[i : i + k] for i in range(0, len(gating) - k + 1)]
         hits = sum(1 for window in windows if any(r.status == PASSED for r in window))
         return round(hits / len(windows), 4)
 
@@ -280,12 +283,19 @@ class Writer:
     def write_aggregate(self, aggregate: Aggregate, *, pass_k: int | None = None) -> Path:
         self.ensure()
         path = self.out_dir / "aggregate.json"
-        path.write_text(json.dumps(aggregate.to_dict(pass_k=pass_k), indent=2) + "\n", encoding="utf-8")
+        path.write_text(
+            json.dumps(aggregate.to_dict(pass_k=pass_k), indent=2) + "\n", encoding="utf-8"
+        )
         return path
 
 
-def exit_code_for(aggregate: Aggregate, threshold: float, *, rejected: bool = False,
-                  cost_ceiling_hit: bool = False) -> int:
+def exit_code_for(
+    aggregate: Aggregate,
+    threshold: float,
+    *,
+    rejected: bool = False,
+    cost_ceiling_hit: bool = False,
+) -> int:
     """0 every case at or above threshold; 1 any below; 3 inconclusive."""
     totals = aggregate.totals()
     if rejected:

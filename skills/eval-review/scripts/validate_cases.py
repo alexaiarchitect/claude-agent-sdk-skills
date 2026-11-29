@@ -36,14 +36,22 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 
 from agent_sdk_skills import RUNNER_VERSION  # noqa: E402
 from agent_sdk_skills.eval_config import CONFIG_NAME, load_config, validate_config  # noqa: E402
-from agent_sdk_skills.evalcase import iter_cases, suite_summary, validate_suite  # noqa: E402
-from agent_sdk_skills.evalcase import PROMPT_NAME  # noqa: E402
+from agent_sdk_skills.evalcase import (  # noqa: E402
+    PROMPT_NAME,  # noqa: E402
+    suite_summary,
+    validate_suite,
+)
 from agent_sdk_skills.layout import detect_layout  # noqa: E402
 from agent_sdk_skills.mocks import mock_tool_names, validate_mocks  # noqa: E402
 from agent_sdk_skills.report import (  # noqa: E402
-    EXIT_FINDINGS, EXIT_OK, EXIT_USAGE, Finding, GapReport,
+    EXIT_FINDINGS,
+    EXIT_OK,
+    EXIT_USAGE,
+    Finding,
+    GapReport,
 )
 from agent_sdk_skills.runner_version import inspect_runner_copy  # noqa: E402
+
 
 #: `eval_config.validate_config` compares the config's `runner_version` against
 #: the *installed copy* when there is one, which is the comparison that decides
@@ -57,17 +65,21 @@ def stale_against_plugin(config, copy, findings) -> list:
         return []
     if str(declared) == str(RUNNER_VERSION):
         return []
-    return [Finding(
-        id="CFG050", severity="warn", area="config",
-        message=f"`runner_version` is {declared!r}, which this plugin does not ship "
-                f"(it ships {RUNNER_VERSION})",
-        path=config.path, locator="runner_version",
-        fix="the config and the installed copy agree with each other and both are behind. "
+    return [
+        Finding(
+            id="CFG050",
+            severity="warn",
+            area="config",
+            message=f"`runner_version` is {declared!r}, which this plugin does not ship "
+            f"(it ships {RUNNER_VERSION})",
+            path=config.path,
+            locator="runner_version",
+            fix="the config and the installed copy agree with each other and both are behind. "
             "Run `install_runner.py --upgrade` (it shows a diff first), then set this field "
             "to the new version.",
-        source="this plugin's runner_version.py",
-    )]
-
+            source="this plugin's runner_version.py",
+        )
+    ]
 
 
 def agent_tools_for(agent_dir: Path) -> tuple[set[str] | None, str]:
@@ -80,7 +92,7 @@ def agent_tools_for(agent_dir: Path) -> tuple[set[str] | None, str]:
     """
     try:
         from agent_sdk_skills.options_ast import extract_project
-    except ImportError:                      # pragma: no cover - ships with the plugin
+    except ImportError:  # pragma: no cover - ships with the plugin
         return None, "options_ast unavailable"
 
     facts = extract_project(agent_dir)
@@ -91,19 +103,24 @@ def agent_tools_for(agent_dir: Path) -> tuple[set[str] | None, str]:
     if primary is not None:
         names.update(primary.str_list("allowed_tools"))
     if not names:
-        return None, ("the agent's tools could not be read statically (options built at "
-                      "runtime, or no allowed_tools declared)")
+        return None, (
+            "the agent's tools could not be read statically (options built at "
+            "runtime, or no allowed_tools declared)"
+        )
     return names, f"AST read of {len(facts.modules)} module(s)"
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("target", nargs="?", default=".",
-                        help="the project root, or the evals/ directory")
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "target", nargs="?", default=".", help="the project root, or the evals/ directory"
+    )
     parser.add_argument("--agent-dir", help="where the agent modules live, if not the project root")
-    parser.add_argument("--strict", action="store_true",
-                        help="warnings count towards the exit code")
+    parser.add_argument(
+        "--strict", action="store_true", help="warnings count towards the exit code"
+    )
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
 
@@ -121,8 +138,10 @@ def main(argv: list[str] | None = None) -> int:
         if any((child / PROMPT_NAME).is_file() for child in target.iterdir() if child.is_dir()):
             evals = target
         else:
-            print(f"error: no evals/ directory at {evals}, and no case directories in "
-                  f"{target}", file=sys.stderr)
+            print(
+                f"error: no evals/ directory at {evals}, and no case directories in {target}",
+                file=sys.stderr,
+            )
             return EXIT_USAGE
 
     agent_dir = Path(args.agent_dir).expanduser() if args.agent_dir else project
@@ -132,7 +151,8 @@ def main(argv: list[str] | None = None) -> int:
         # `mcp__<server>__<tool>` -> `<server>`, so MCP020 ("a mock for a server
         # the agent no longer has") can fire without a second AST pass.
         agent_servers = {
-            name.split("__")[1] for name in agent_tools
+            name.split("__")[1]
+            for name in agent_tools
             if name.startswith("mcp__") and len(name.split("__")) > 2
         }
     mock_tools = mock_tool_names(evals)
@@ -142,8 +162,9 @@ def main(argv: list[str] | None = None) -> int:
     copy = inspect_runner_copy(project / "evals" / "runner")
 
     report = GapReport(subject=str(evals), skill="eval-review")
-    report.extend(validate_suite(evals, agent_tools=agent_tools,
-                                 mock_tools=mock_tools or None, config=config))
+    report.extend(
+        validate_suite(evals, agent_tools=agent_tools, mock_tools=mock_tools or None, config=config)
+    )
     report.extend(validate_mocks(evals, agent_servers=agent_servers))
     config_findings = validate_config(config, runner_copy_version=copy.version)
     config_findings.extend(stale_against_plugin(config, copy, config_findings))
@@ -164,11 +185,13 @@ def main(argv: list[str] | None = None) -> int:
     }
     if agent_tools is None:
         report.add_gap(
-            "tool-crosscheck", "the agent's tool list could not be determined",
+            "tool-crosscheck",
+            "the agent's tool list could not be determined",
             f"{tools_source}; the grader/tool cross-check (EVC020) was skipped rather than "
             "guessed, so a grader naming a tool nothing provides would not be reported here",
             "run `/agent-sdk:agent-review` (load_agent.py) to read the tools from a live "
-            "import, or pass --agent-dir if the modules are elsewhere")
+            "import, or pass --agent-dir if the modules are elsewhere",
+        )
 
     if args.json:
         print(json.dumps({**report.to_dict(), "strict": args.strict}, indent=2))

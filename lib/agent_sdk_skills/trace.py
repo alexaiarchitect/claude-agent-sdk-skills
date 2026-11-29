@@ -53,9 +53,10 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterable, Iterator, Sequence
+from typing import Any
 
 from . import RESULT_STOP_REASON_OUTCOMES, SYNTHETIC_TOOLS
 from .graders import normalize_tool_name
@@ -64,9 +65,20 @@ SCHEMA = "agent-sdk-skills.trace/1"
 
 #: Event types the schema defines. Anything else becomes `system`.
 EVENT_TYPES = (
-    "init", "user", "assistant_text", "thinking", "tool_use", "tool_result",
-    "server_tool_use", "server_tool_result", "hook", "subagent", "rate_limit",
-    "conversation_reset", "system", "result",
+    "init",
+    "user",
+    "assistant_text",
+    "thinking",
+    "tool_use",
+    "tool_result",
+    "server_tool_use",
+    "server_tool_result",
+    "hook",
+    "subagent",
+    "rate_limit",
+    "conversation_reset",
+    "system",
+    "result",
 )
 
 #: Session-JSONL line types that map onto message events; everything else is
@@ -136,8 +148,11 @@ class TraceEvent:
         out: dict[str, Any] = {"i": self.i, "type": self.type}
         if self.t is not None:
             out["t"] = self.t
-        for key, value in (("run_id", self.run_id), ("case", self.case),
-                           ("session_id", self.session_id)):
+        for key, value in (
+            ("run_id", self.run_id),
+            ("case", self.case),
+            ("session_id", self.session_id),
+        ):
             if value is not None:
                 out[key] = value
         out.update(self.data)
@@ -147,6 +162,7 @@ class TraceEvent:
 # ---------------------------------------------------------------------------
 # the runner's own trace files
 # ---------------------------------------------------------------------------
+
 
 def parse_event(raw: dict[str, Any], *, index: int) -> TraceEvent:
     """One line of a trace file into an event.
@@ -185,8 +201,13 @@ def load_trace(path: Path | str) -> list[TraceEvent]:
     try:
         text = file.read_text(encoding="utf-8")
     except OSError as exc:
-        return [TraceEvent(type="system", i=0, data={
-            "subtype": "load_error", "error": str(exc), "path": str(file)})]
+        return [
+            TraceEvent(
+                type="system",
+                i=0,
+                data={"subtype": "load_error", "error": str(exc), "path": str(file)},
+            )
+        ]
     for index, line in enumerate(text.splitlines()):
         line = line.strip()
         if not line:
@@ -194,13 +215,31 @@ def load_trace(path: Path | str) -> list[TraceEvent]:
         try:
             raw = json.loads(line)
         except json.JSONDecodeError as exc:
-            events.append(TraceEvent(type="system", i=index, data={
-                "subtype": "parse_error", "error": str(exc), "line": index + 1,
-                "raw": line[:200]}))
+            events.append(
+                TraceEvent(
+                    type="system",
+                    i=index,
+                    data={
+                        "subtype": "parse_error",
+                        "error": str(exc),
+                        "line": index + 1,
+                        "raw": line[:200],
+                    },
+                )
+            )
             continue
         if not isinstance(raw, dict):
-            events.append(TraceEvent(type="system", i=index, data={
-                "subtype": "parse_error", "error": "line is not an object", "line": index + 1}))
+            events.append(
+                TraceEvent(
+                    type="system",
+                    i=index,
+                    data={
+                        "subtype": "parse_error",
+                        "error": "line is not an object",
+                        "line": index + 1,
+                    },
+                )
+            )
             continue
         events.append(parse_event(raw, index=index))
     return events
@@ -341,8 +380,13 @@ def load_session(path: Path | str) -> list[TraceEvent]:
     try:
         text = file.read_text(encoding="utf-8")
     except OSError as exc:
-        return [TraceEvent(type="system", i=0, data={
-            "subtype": "load_error", "error": str(exc), "path": str(file)})]
+        return [
+            TraceEvent(
+                type="system",
+                i=0,
+                data={"subtype": "load_error", "error": str(exc), "path": str(file)},
+            )
+        ]
 
     lines: list[dict[str, Any]] = []
     for index, raw_line in enumerate(text.splitlines()):
@@ -354,9 +398,11 @@ def load_session(path: Path | str) -> list[TraceEvent]:
         except json.JSONDecodeError as exc:
             lines.append({"type": "_parse_error", "error": str(exc), "line": index + 1})
             continue
-        lines.append(raw if isinstance(raw, dict) else {"type": "_parse_error",
-                                                        "error": "line is not an object",
-                                                        "line": index + 1})
+        lines.append(
+            raw
+            if isinstance(raw, dict)
+            else {"type": "_parse_error", "error": "line is not an object", "line": index + 1}
+        )
 
     ordered = _order_session_lines(lines)
     events: list[TraceEvent] = []
@@ -394,10 +440,15 @@ def load_session(path: Path | str) -> list[TraceEvent]:
             continue
         # Everything else is bookkeeping: kept, never dropped. `system` lines
         # (`stop_hook_summary` and friends) land here too, as `system` events.
-        events.append(TraceEvent(
-            type="system", i=counter, t=stamp, session_id=session_id,
-            data={"subtype": line_type, "data": _summarize_bookkeeping(raw)},
-        ))
+        events.append(
+            TraceEvent(
+                type="system",
+                i=counter,
+                t=stamp,
+                session_id=session_id,
+                data={"subtype": line_type, "data": _summarize_bookkeeping(raw)},
+            )
+        )
         counter += 1
     return events
 
@@ -408,12 +459,13 @@ def _has_user_text(raw: dict[str, Any]) -> bool:
     if isinstance(content, str):
         return True
     if not isinstance(content, list):
-        return True                       # unknown shape: count it, as before
+        return True  # unknown shape: count it, as before
     return any(isinstance(block, dict) and block.get("type") == "text" for block in content)
 
 
-def _imported_result(raw: dict[str, Any], *, i: int, t: str | None,
-                     session_id: str | None) -> TraceEvent:
+def _imported_result(
+    raw: dict[str, Any], *, i: int, t: str | None, session_id: str | None
+) -> TraceEvent:
     """A `result` event synthesised from a session's `cost-state` line.
 
     An SDK-produced session (`entrypoint: "sdk-py"`) writes one `cost-state`
@@ -438,7 +490,10 @@ def _imported_result(raw: dict[str, Any], *, i: int, t: str | None,
         model_usage = {}
     model_usage = {str(k): dict(v) for k, v in model_usage.items() if isinstance(v, dict)}
     return TraceEvent(
-        type="result", i=i, t=t, session_id=session_id,
+        type="result",
+        i=i,
+        t=t,
+        session_id=session_id,
         data={
             "subtype": None,
             "is_error": False,
@@ -517,12 +572,13 @@ def _order_session_lines(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
         message = raw.get("message")
         content = message.get("content") if isinstance(message, dict) else None
         return isinstance(content, list) and any(
-            isinstance(block, dict) and block.get("type") == "tool_result" for block in content)
+            isinstance(block, dict) and block.get("type") == "tool_result" for block in content
+        )
 
     def emit(raw: dict[str, Any]) -> bool:
         marker = id(raw)
         if marker in emitted:
-            return False                  # a cycle, or a uuid reused
+            return False  # a cycle, or a uuid reused
         emitted.add(marker)
         ordered.append(raw)
         return True
@@ -536,9 +592,13 @@ def _order_session_lines(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
             if rkey is not None:
                 tip = child
                 while True:
-                    nxt = [c for c in children.get(tip.get("uuid"), [])
-                           if response_key(c) == rkey and id(c) not in emitted
-                           and not any(c is m for m in group)]
+                    nxt = [
+                        c
+                        for c in children.get(tip.get("uuid"), [])
+                        if response_key(c) == rkey
+                        and id(c) not in emitted
+                        and not any(c is m for m in group)
+                    ]
                     if not nxt:
                         break
                     tip = nxt[0]
@@ -553,10 +613,16 @@ def _order_session_lines(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
             # timestamp (stable), then whatever continues from each result.
             for member in group:
                 emit(member)
-            fringe = [c for member in group for c in children.get(member.get("uuid"), [])
-                      if not any(c is m for m in group)]
-            results = sorted((c for c in fringe if is_tool_result(c)),
-                             key=lambda c: str(c.get("timestamp") or ""))
+            fringe = [
+                c
+                for member in group
+                for c in children.get(member.get("uuid"), [])
+                if not any(c is m for m in group)
+            ]
+            results = sorted(
+                (c for c in fringe if is_tool_result(c)),
+                key=lambda c: str(c.get("timestamp") or ""),
+            )
             rest = [c for c in fringe if not is_tool_result(c)]
             emitted_results = [r for r in results if emit(r)]
             for raw in emitted_results:
@@ -608,8 +674,9 @@ def _session_init(lines: list[dict[str, Any]], *, path: str) -> TraceEvent | Non
             model = _first_model(lines)
             if model:
                 data["model"] = model
-            return TraceEvent(type="init", session_id=raw.get("sessionId"),
-                              t=raw.get("timestamp"), data=data)
+            return TraceEvent(
+                type="init", session_id=raw.get("sessionId"), t=raw.get("timestamp"), data=data
+            )
     return None
 
 
@@ -633,10 +700,18 @@ def _blocks_to_events(raw: dict[str, Any], *, role: str, turn: int) -> list[Trac
         if role == "user":
             events.append(TraceEvent(type="user", data={"text": content, "turn": turn}))
         else:
-            events.append(TraceEvent(type="assistant_text", data={
-                "text": content, "model": message.get("model"),
-                "message_id": message.get("id"), "uuid": raw.get("uuid"),
-                "stop_reason": message.get("stop_reason")}))
+            events.append(
+                TraceEvent(
+                    type="assistant_text",
+                    data={
+                        "text": content,
+                        "model": message.get("model"),
+                        "message_id": message.get("id"),
+                        "uuid": raw.get("uuid"),
+                        "stop_reason": message.get("stop_reason"),
+                    },
+                )
+            )
         return events
 
     for block in content or []:
@@ -645,26 +720,48 @@ def _blocks_to_events(raw: dict[str, Any], *, role: str, turn: int) -> list[Trac
         kind = str(block.get("type") or "")
         if kind == "text":
             if role == "user":
-                events.append(TraceEvent(type="user", data={
-                    "text": block.get("text") or "", "turn": turn}))
+                events.append(
+                    TraceEvent(type="user", data={"text": block.get("text") or "", "turn": turn})
+                )
             else:
-                events.append(TraceEvent(type="assistant_text", data={
-                    "text": block.get("text") or "", "model": message.get("model"),
-                    "message_id": message.get("id"), "uuid": raw.get("uuid"),
-                    "stop_reason": message.get("stop_reason")}))
+                events.append(
+                    TraceEvent(
+                        type="assistant_text",
+                        data={
+                            "text": block.get("text") or "",
+                            "model": message.get("model"),
+                            "message_id": message.get("id"),
+                            "uuid": raw.get("uuid"),
+                            "stop_reason": message.get("stop_reason"),
+                        },
+                    )
+                )
         elif kind == "thinking":
             thinking = block.get("thinking") or block.get("text") or ""
             events.append(TraceEvent(type="thinking", data={"chars": len(str(thinking))}))
         elif kind == "tool_use":
             tool = str(block.get("name") or "")
-            events.append(TraceEvent(type="tool_use", data={
-                "tool": tool, "id": block.get("id"), "input": block.get("input") or {},
-                "parent_tool_use_id": raw.get("parentToolUseId"),
-                "synthetic": tool in SYNTHETIC_TOOLS}))
+            events.append(
+                TraceEvent(
+                    type="tool_use",
+                    data={
+                        "tool": tool,
+                        "id": block.get("id"),
+                        "input": block.get("input") or {},
+                        "parent_tool_use_id": raw.get("parentToolUseId"),
+                        "synthetic": tool in SYNTHETIC_TOOLS,
+                    },
+                )
+            )
         elif kind == "tool_result":
             body = block.get("content")
-            text = body if isinstance(body, str) else json.dumps(body, ensure_ascii=False) \
-                if body is not None else ""
+            text = (
+                body
+                if isinstance(body, str)
+                else json.dumps(body, ensure_ascii=False)
+                if body is not None
+                else ""
+            )
             data: dict[str, Any] = {
                 "tool_use_id": block.get("tool_use_id"),
                 "is_error": block.get("is_error"),
@@ -676,9 +773,15 @@ def _blocks_to_events(raw: dict[str, Any], *, role: str, turn: int) -> list[Trac
                 data["tool_use_result"] = raw["toolUseResult"]
             events.append(TraceEvent(type="tool_result", data=data))
         else:
-            events.append(TraceEvent(type="system", data={
-                "subtype": f"content_block:{kind or 'unknown'}",
-                "data": {k: v for k, v in block.items() if k != "type"}}))
+            events.append(
+                TraceEvent(
+                    type="system",
+                    data={
+                        "subtype": f"content_block:{kind or 'unknown'}",
+                        "data": {k: v for k, v in block.items() if k != "type"},
+                    },
+                )
+            )
     return events
 
 
@@ -686,8 +789,17 @@ def _summarize_bookkeeping(raw: dict[str, Any]) -> dict[str, Any]:
     """Keep a bookkeeping line's identity without carrying 59 KB of payload."""
     keep: dict[str, Any] = {}
     for key, value in raw.items():
-        if key in ("type", "sessionId", "timestamp", "cwd", "version", "gitBranch",
-                   "userType", "entrypoint", "isSidechain"):
+        if key in (
+            "type",
+            "sessionId",
+            "timestamp",
+            "cwd",
+            "version",
+            "gitBranch",
+            "userType",
+            "entrypoint",
+            "isSidechain",
+        ):
             continue
         if key == "attachment" and isinstance(value, dict):
             keep["attachment_type"] = value.get("type")
@@ -706,12 +818,15 @@ def _summarize_bookkeeping(raw: dict[str, Any]) -> dict[str, Any]:
 # readers
 # ---------------------------------------------------------------------------
 
+
 def events_of(events: Iterable[TraceEvent], *types: str) -> list[TraceEvent]:
     wanted = set(types)
     return [event for event in events if event.type in wanted]
 
 
-def tool_calls(events: Iterable[TraceEvent], *, include_synthetic: bool = False) -> list[TraceEvent]:
+def tool_calls(
+    events: Iterable[TraceEvent], *, include_synthetic: bool = False
+) -> list[TraceEvent]:
     """Every `tool_use` event, synthetic ones excluded by default.
 
     `StructuredOutput` is fabricated by the CLI for `output_format` results, so
@@ -794,8 +909,11 @@ def result_outcome(result: TraceEvent | dict[str, Any] | None) -> str | None:
     outcome = RESULT_STOP_REASON_OUTCOMES.get(str(data.get("stop_reason") or ""))
     if outcome is not None:
         return outcome
-    if data.get("is_error") or str(data.get("terminal_reason") or "") == "api_error" \
-            or str(data.get("subtype") or "").startswith("error"):
+    if (
+        data.get("is_error")
+        or str(data.get("terminal_reason") or "") == "api_error"
+        or str(data.get("subtype") or "").startswith("error")
+    ):
         return "error"
     return "success"
 
@@ -928,7 +1046,9 @@ def to_summary(events: Sequence[TraceEvent]) -> dict[str, Any]:
             )
     else:
         summary["not_evaluated"] = [
-            "budget", "terminal", "structured_output",
+            "budget",
+            "terminal",
+            "structured_output",
         ]
         summary["not_evaluated_reason"] = (
             "no result event: imported session evidence carries no cost, num_turns or "

@@ -31,9 +31,20 @@ RUNNER_ROOT = PLUGIN_ROOT / "runner" / "agent_sdk_evals"
 RUNNER_MODULES = sorted(RUNNER_ROOT.rglob("*.py"))
 
 EXPECTED_SKILLS = {
-    "agent-sdk", "agent-create", "agent-review", "agent-debug", "agent-harness",
-    "agent-deploy", "eval-create", "eval-criteria", "eval-review", "eval-run",
-    "eval-analyze", "eval-simulation", "eval-ci", "agent-design",
+    "agent-sdk",
+    "agent-create",
+    "agent-review",
+    "agent-debug",
+    "agent-harness",
+    "agent-deploy",
+    "eval-create",
+    "eval-criteria",
+    "eval-review",
+    "eval-run",
+    "eval-analyze",
+    "eval-simulation",
+    "eval-ci",
+    "agent-design",
 }
 
 
@@ -56,6 +67,7 @@ def frontmatter(path: Path) -> dict[str, str]:
 
 # -- structure -------------------------------------------------------------
 
+
 def test_the_expected_skills_are_all_present():
     assert {p.name for p in SKILLS} == EXPECTED_SKILLS
 
@@ -66,7 +78,9 @@ def test_the_plugin_manifest_is_valid():
     assert manifest["description"]
     assert re.match(r"^\d+\.\d+\.\d+$", manifest["version"])
     assert "dependencies" not in manifest, "agent-sdk-dev is a soft reference, not a dependency"
-    assert manifest["experimental"]["evals"] == "plugin-evals", "the plugin's own suite must not share the name of projects' evals/ dirs"
+    assert manifest["experimental"]["evals"] == "plugin-evals", (
+        "the plugin's own suite must not share the name of projects' evals/ dirs"
+    )
 
 
 def test_the_marketplace_manifest_names_this_plugin():
@@ -83,6 +97,7 @@ def test_licensing_files_are_present():
 
 
 # -- SKILL.md --------------------------------------------------------------
+
 
 @pytest.mark.parametrize("skill", SKILL_FILES, ids=lambda p: p.parent.name)
 def test_every_skill_has_a_name_matching_its_directory(skill):
@@ -152,7 +167,9 @@ COMMAND_BEARING = SKILL_FILES + REFERENCES
 BARE_SKILL_DIR = re.compile(r"(?<!\{CLAUDE_)\bSKILL_DIR\b")
 
 
-@pytest.mark.parametrize("document", COMMAND_BEARING, ids=lambda p: f"{p.parent.parent.name}/{p.name}")
+@pytest.mark.parametrize(
+    "document", COMMAND_BEARING, ids=lambda p: f"{p.parent.parent.name}/{p.name}"
+)
 def test_no_bare_skill_dir_placeholder_survives(document):
     text = document.read_text(encoding="utf-8")
     offenders = [line.strip() for line in text.splitlines() if BARE_SKILL_DIR.search(line)]
@@ -160,6 +177,7 @@ def test_no_bare_skill_dir_placeholder_survives(document):
 
 
 # -- references ------------------------------------------------------------
+
 
 @pytest.mark.parametrize("reference", REFERENCES, ids=lambda p: f"{p.parent.parent.name}/{p.name}")
 def test_every_reference_cites_its_sources(reference):
@@ -194,7 +212,8 @@ def test_references_cite_the_current_docs_host(reference):
 #: (articles 26-29), cited with their trailing slash.
 ARTICLE_URL = re.compile(
     r"https?://(?:www\.)?(?:anthropic\.com/(?:research|engineering|news)/|claude\.com/|claude\.dev/)"
-    r"[^\s`>)\"']+")
+    r"[^\s`>)\"']+"
+)
 ANY_URL = re.compile(r"https?://")
 DATED_PARENTHETICAL = re.compile(r"\(.*?20\d\d-\d\d-\d\d", re.DOTALL)
 
@@ -209,13 +228,13 @@ def test_article_citations_are_dated(reference):
     for start in [m.start() for m in re.finditer(r"Sources:", text)]:
         footer = text[start:]
         heading = re.search(r"\n#", footer)
-        footer = footer[:heading.start()] if heading else footer
+        footer = footer[: heading.start()] if heading else footer
         for match in ARTICLE_URL.finditer(footer):
             following = ANY_URL.search(footer, match.end())
-            segment = footer[match.end():following.start() if following else len(footer)]
+            segment = footer[match.end() : following.start() if following else len(footer)]
             if not DATED_PARENTHETICAL.search(segment):
                 undated.append(match.group(0))
-    assert undated == [], "cite as <URL> (\"Title\", YYYY-MM-DD, what it is cited for)"
+    assert undated == [], 'cite as <URL> ("Title", YYYY-MM-DD, what it is cited for)'
 
 
 @pytest.mark.parametrize("reference", REFERENCES, ids=lambda p: f"{p.parent.parent.name}/{p.name}")
@@ -227,9 +246,12 @@ def test_article_citations_use_the_research_path(reference):
 
 # -- scripts ---------------------------------------------------------------
 
+
 @pytest.mark.parametrize("script", SCRIPTS, ids=lambda p: f"{p.parent.parent.name}/{p.name}")
 def test_every_script_has_help_and_a_docstring(script):
-    result = subprocess.run([sys.executable, str(script), "--help"], capture_output=True, text=True, timeout=60)
+    result = subprocess.run(
+        [sys.executable, str(script), "--help"], capture_output=True, text=True, timeout=60
+    )
     assert result.returncode == 0, result.stderr
     assert len(result.stdout) > 200, "the help text should explain why, not just how"
 
@@ -242,7 +264,9 @@ PASSTHROUGH_SCRIPTS: set[str] = set()
 def test_every_script_speaks_json(script):
     if script.name in PASSTHROUGH_SCRIPTS:
         pytest.skip("passes another tool's output and exit code through unchanged")
-    result = subprocess.run([sys.executable, str(script), "--help"], capture_output=True, text=True, timeout=60)
+    result = subprocess.run(
+        [sys.executable, str(script), "--help"], capture_output=True, text=True, timeout=60
+    )
     assert "--json" in result.stdout
 
 
@@ -281,8 +305,13 @@ def code_outside_strings(path: Path) -> str:
 
 
 BANNED_PLUGIN_SIDE = (
-    "claude_agent_sdk", "import anthropic", "from anthropic", "import pydantic",
-    "from pydantic", "import yaml", "import requests",
+    "claude_agent_sdk",
+    "import anthropic",
+    "from anthropic",
+    "import pydantic",
+    "from pydantic",
+    "import yaml",
+    "import requests",
 )
 
 
@@ -295,6 +324,7 @@ def test_scripts_import_no_third_party_package(script):
 
 
 # -- library ---------------------------------------------------------------
+
 
 @pytest.mark.parametrize("module", LIB_MODULES, ids=lambda p: p.name)
 def test_the_library_is_standard_library_only(module):
@@ -316,12 +346,17 @@ def test_the_library_never_executes_agent_code():
         path = PLUGIN_ROOT / "lib" / "agent_sdk_skills" / name
         if not path.is_file():
             continue
-        code = code_outside_strings(path).replace("ast . literal_eval", "").replace("ast.literal_eval", "")
+        code = (
+            code_outside_strings(path)
+            .replace("ast . literal_eval", "")
+            .replace("ast.literal_eval", "")
+        )
         for banned in ("exec(", "eval(", "importlib", "__import__", "subprocess"):
             assert banned not in code, f"{name} uses {banned}"
 
 
 # -- runner ----------------------------------------------------------------
+
 
 def test_the_runner_copy_carries_the_library_version():
     sys.path.insert(0, str(PLUGIN_ROOT / "lib"))
@@ -337,8 +372,15 @@ def test_the_runner_imports_only_the_sdk_and_stdlib(module):
     """The runner is copied into user projects; `claude_agent_sdk` is its only
     dependency, so an `anthropic` or `pydantic` import would break the copy."""
     code = code_outside_strings(module)
-    for name in ("import anthropic", "from anthropic", "import pydantic", "from pydantic",
-                 "import yaml", "import requests", "agent_sdk_skills"):
+    for name in (
+        "import anthropic",
+        "from anthropic",
+        "import pydantic",
+        "from pydantic",
+        "import yaml",
+        "import requests",
+        "agent_sdk_skills",
+    ):
         assert name not in code, f"runner {module.name} uses {name}"
 
 
@@ -347,15 +389,20 @@ def test_the_runner_imports_only_the_sdk_and_stdlib(module):
 #: Text that would indicate content copied from a source that may not be
 #: redistributed (the TypeScript SDK repository is under commercial terms) or
 #: from a phrasing this plugin retired.
-FORBIDDEN_MARKERS = (
-    "all rights reserved. use is subject to anthropic's commercial terms",
-)
+FORBIDDEN_MARKERS = ("all rights reserved. use is subject to anthropic's commercial terms",)
 
 
 def test_nothing_forbidden_was_copied_in():
     offenders: list[str] = []
     for path in PLUGIN_ROOT.rglob("*"):
-        if not path.is_file() or path.suffix not in (".md", ".py", ".json", ".yml", ".yaml", ".tmpl"):
+        if not path.is_file() or path.suffix not in (
+            ".md",
+            ".py",
+            ".json",
+            ".yml",
+            ".yaml",
+            ".tmpl",
+        ):
             continue
         if ".git" in path.parts or ".dev" in path.parts or path.name == "test_plugin_hygiene.py":
             continue
@@ -375,10 +422,15 @@ def test_no_shipped_asset_is_gitignored():
     shipped = sorted(
         str(p.relative_to(PLUGIN_ROOT))
         for pattern in ("skills/*/assets/**/*", "runner/**/*")
-        for p in PLUGIN_ROOT.glob(pattern) if p.is_file() and "__pycache__" not in p.parts
+        for p in PLUGIN_ROOT.glob(pattern)
+        if p.is_file() and "__pycache__" not in p.parts
     )
     if not shipped:
         pytest.skip("no shipped assets yet")
-    proc = subprocess.run(["git", "check-ignore", "--no-index", *shipped],
-                          cwd=PLUGIN_ROOT, capture_output=True, text=True)
+    proc = subprocess.run(
+        ["git", "check-ignore", "--no-index", *shipped],
+        cwd=PLUGIN_ROOT,
+        capture_output=True,
+        text=True,
+    )
     assert proc.stdout.strip() == "", f"ignored shipped files:\n{proc.stdout}"

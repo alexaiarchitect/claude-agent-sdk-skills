@@ -60,8 +60,12 @@ SDK_VENV_CANDIDATES = (
     os.environ.get("AGENT_SDK_TEST_PYTHON") or "",
     str(Path(__file__).resolve().parents[2] / "tmp" / "venvs" / SDK_VENV_NAME / "bin" / "python"),
     "/Users/alex/Documents/Business/adk-evanl-skills/tmp/venvs/" + SDK_VENV_NAME + "/bin/python",
-    str(Path(__file__).resolve().parents[2] / "tmp" / "venvs" / SDK_VENV_FALLBACK / "bin" / "python"),
-    "/Users/alex/Documents/Business/adk-evanl-skills/tmp/venvs/" + SDK_VENV_FALLBACK + "/bin/python",
+    str(
+        Path(__file__).resolve().parents[2] / "tmp" / "venvs" / SDK_VENV_FALLBACK / "bin" / "python"
+    ),
+    "/Users/alex/Documents/Business/adk-evanl-skills/tmp/venvs/"
+    + SDK_VENV_FALLBACK
+    + "/bin/python",
     "/tmp/casdk-venv-0.2.168/bin/python",
     "/tmp/casdk-venv-0.2.165/bin/python",
     "/tmp/casdk-venv/bin/python",
@@ -79,8 +83,12 @@ def resolve_sdk_python() -> str | None:
         if not candidate or not Path(candidate).exists():
             continue
         try:
-            proc = subprocess.run([candidate, "-c", "import claude_agent_sdk"],
-                                  capture_output=True, text=True, timeout=60)
+            proc = subprocess.run(
+                [candidate, "-c", "import claude_agent_sdk"],
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
         except (OSError, subprocess.SubprocessError):
             continue
         if proc.returncode == 0:
@@ -104,7 +112,9 @@ def sdk_python() -> str:
             "no interpreter with claude_agent_sdk installed; tried "
             + ", ".join(c for c in SDK_VENV_CANDIDATES if c)
             + ". Build one next to the repo with: python3.12 -m venv ../tmp/venvs/"
-            + SDK_VENV_NAME + " && ../tmp/venvs/" + SDK_VENV_NAME
+            + SDK_VENV_NAME
+            + " && ../tmp/venvs/"
+            + SDK_VENV_NAME
             + "/bin/pip install 'claude-agent-sdk==0.2.179' pytest"
         )
     return found
@@ -134,16 +144,21 @@ def fake_sdk(monkeypatch, fixtures: Path) -> Path:
 def run_script():
     """Run a plugin script by its path relative to the plugin root."""
 
-    def _run(relative: str, *args: str, cwd: Path | str | None = None,
-             env: dict[str, str] | None = None) -> ScriptRun:
+    def _run(
+        relative: str, *args: str, cwd: Path | str | None = None, env: dict[str, str] | None = None
+    ) -> ScriptRun:
         script = PLUGIN_ROOT / relative
         assert script.is_file(), f"no such script: {script}"
         import os
+
         merged = {**os.environ, **(env or {})}
         proc = subprocess.run(
             [sys.executable, str(script), *[str(a) for a in args]],
-            capture_output=True, text=True, cwd=str(cwd) if cwd else None,
-            timeout=300, env=merged,
+            capture_output=True,
+            text=True,
+            cwd=str(cwd) if cwd else None,
+            timeout=300,
+            env=merged,
         )
         return ScriptRun(proc.returncode, proc.stdout, proc.stderr)
 
@@ -179,10 +194,18 @@ def tmp_agent(tmp_path: Path, fixtures: Path):
 #: test about credentials deletes all of them and sets back only what it means
 #: to test, so the developer's own shell cannot change the answer.
 CREDENTIAL_ENV_KEYS = (
-    "ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_AUTH_TOKEN",
-    "ANTHROPIC_BASE_URL", "ANTHROPIC_MODEL", "CLAUDE_MODEL", "AGENT_ENTRY",
-    "CLAUDE_CONFIG_DIR", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX",
-    "CLAUDE_CODE_USE_FOUNDRY", "CLAUDE_CODE_USE_ANTHROPIC_AWS",
+    "ANTHROPIC_API_KEY",
+    "CLAUDE_CODE_OAUTH_TOKEN",
+    "ANTHROPIC_AUTH_TOKEN",
+    "ANTHROPIC_BASE_URL",
+    "ANTHROPIC_MODEL",
+    "CLAUDE_MODEL",
+    "AGENT_ENTRY",
+    "CLAUDE_CONFIG_DIR",
+    "CLAUDE_CODE_USE_BEDROCK",
+    "CLAUDE_CODE_USE_VERTEX",
+    "CLAUDE_CODE_USE_FOUNDRY",
+    "CLAUDE_CODE_USE_ANTHROPIC_AWS",
 )
 
 
@@ -212,11 +235,7 @@ def isolated_agent(tmp_path: Path, fixtures: Path, monkeypatch):
         source = fixtures / "agents" / name
         target = tmp_path / name
         shutil.copytree(source, target)
-        stray = [
-            str(folder / ".env")
-            for folder in target.parents
-            if (folder / ".env").is_file()
-        ]
+        stray = [str(folder / ".env") for folder in target.parents if (folder / ".env").is_file()]
         assert not stray, (
             "a .env above the temporary directory would still be read as this project's "
             "credential: " + ", ".join(stray)
