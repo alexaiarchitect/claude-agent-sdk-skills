@@ -87,6 +87,13 @@ inconsistent degradation. Anthropic's fixes translate directly to a CI gate:
   and the CLI it bundles, which the run's `init` event records as
   `claude_code_version`; a gate that runs a newer or older `claude` (through
   `cli_path` or `PATH`) tests something else;
+- rerun the **same scored task set, unchanged**, whenever a new Claude model
+  or a harness change is on the table, and compare before switching; a team
+  building on the Agent SDK reports using its fixed build tasks this way as
+  its regression net:
+  <https://claude.com/resources/articles/how-cresta-turned-cx-expertise-into-an-agent-builder-on-the-claude-agent-sdk>
+  ("How Cresta turned CX expertise into an agent builder on the Claude Agent
+  SDK", 2026-10-05, rerunning one fixed scored task set before a switch);
 - keep `effort` explicit in the options, since a changed default moves scores
   without a line of your code changing. The article's effort figures are April
   2026 history; current defaults are in the `model-config` docs.
@@ -126,6 +133,13 @@ Agent SDK hook callbacks as well as settings hooks, so a run whose guard is a
 hook can't use it; `claude auth login` exits 1 when it can't save the login; and
 on self-hosted runners a `CLAUDE_CODE_OAUTH_TOKEN` prefix may end `oat02-`, so
 mask the whole value rather than matching `oat01-`.
+
+From 2.1.333–2.1.334 (changelog, paraphrased; the bundled 2.1.332 has none of it): pass
+`--allowedTools`/`--tools` as one quoted, comma-joined value, since some lists
+split over several arguments now stop the launch; `claude -p` piped into a slow
+reader waits up to 30 s for it; an SDK session's background commands end once
+the host process is gone (`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` keeps them);
+and a CI step reading stream-json must skip `keep_alive` lines.
 
 Two docs points of 2026-11-17 for parallel jobs. Two `claude -p` runs (or SDK clients) that resume **the same
 session at once** write to one transcript and can lose messages: a matrix that resumes a shared session gives each
@@ -177,3 +191,4 @@ Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
 <https://code.claude.com/docs/en/headless> ("Run Claude Code programmatically", 2026-11-28, results found by type,
 `--bare` and SDK callbacks), the 2.1.332 changelog section (`claude auth login`, the `oat02-` prefix).
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
+Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs (the 2.1.333–2.1.334 changelog sections).

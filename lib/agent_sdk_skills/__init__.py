@@ -11,11 +11,11 @@ Every constant below that describes the SDK was read from the installed wheel
 named in `.dev/VERIFIED-FACTS.md` and is re-pinned at each upstream sync.
 """
 
-__version__ = "0.2.8"
+__version__ = "0.2.9"
 
 #: The runner package version this plugin ships under `runner/agent_sdk_evals/`.
 #: A project's copy carries its own `VERSION`; `runner_version.py` compares them.
-RUNNER_VERSION = "0.2.8"
+RUNNER_VERSION = "0.2.9"
 
 #: The `claude-agent-sdk` release the rules were checked against, and the
 #: oldest release the runner is known to work with (`ResultError` and the
@@ -65,6 +65,10 @@ RUNNER_VERSION = "0.2.8"
 SDK_TARGET = "0.2.189"
 SDK_MIN_SUPPORTED = "0.2.140"
 CLI_BUNDLED_WITH_TARGET = "2.1.332"
+#: Claude Code 2.1.333 (2026-11-30) and 2.1.334 (2026-12-01) are read but not
+#: bundled: no SDK release followed them (sdk `main` `c34ea6b` is two CLI-bump
+#: commits past v0.2.189, so 0.2.190 is expected to bundle 2.1.334; checked
+#: 2026-12-01). The pins stay, as they did for the docs-only 0.2.3.
 #: The Claude Code version whose documentation the references were read against
 #: (docs and changelog re-read 2026-11-04).
 #: docs re-read 2026-11-05 (lastmod 2026-11-04), no CLI release.
@@ -73,7 +77,9 @@ CLI_BUNDLED_WITH_TARGET = "2.1.332"
 #: docs re-read 2026-11-17 (47 pages changed, 1 new), CLI 2.1.326.
 #: docs re-read 2026-11-21 (53 pages changed, 0 new), CLI 2.1.330.
 #: docs re-read 2026-11-28 (54 pages changed, 0 new), CLI 2.1.332.
-DOCS_READ_AT_CLI = "2.1.332"
+#: docs re-read 2026-12-01 (46 pages changed, 0 new), CLI 2.1.334 (2.1.333 and
+#: 2.1.334 changelogs folded; no SDK release, sdk main two CLI-bump commits ahead).
+DOCS_READ_AT_CLI = "2.1.334"
 
 #: Model policy. Ids from platform.claude.com/docs/en/models/overview and
 #: .../about-claude/model-deprecations (read 2026-10-11, re-read 2026-11-14:
@@ -96,8 +102,6 @@ CURRENT_MODELS = (
 #: Deprecated ids: the retirement date is committed, not a floor. Keep the date
 #: in every message about one, because that is what makes the warning actionable.
 DEPRECATED_MODELS = {
-    "claude-sonnet-4-5-20250929": "2026-11-30",   # deprecated 2026-09-30
-    "claude-sonnet-4-5": "2026-11-30",            # the dateless alias retires with it (deprecations page, 2026-11-21)
     "claude-opus-4-5-20251101": "2027-01-22",     # deprecated 2026-11-23; replacement claude-opus-5-5 (deprecations page, 2026-11-28)
     "claude-opus-4-5": "2027-01-22",              # the dateless alias retires with it; the API then answers 404 not_found_error
 }
@@ -110,6 +114,10 @@ RETIRED_MODELS = (
     "claude-3-7-sonnet-20250219", "claude-3-5-haiku-20241022", "claude-3-haiku-20240307",
     "claude-3-5-sonnet-20241022", "claude-3-5-sonnet-20240620", "claude-3-opus-20240229",
     "claude-3-sonnet-20240229", "claude-mythos-preview",
+    # Retired 2026-11-30 on Anthropic-operated platforms (the Claude API answers
+    # with an error); still a deprecated model on Amazon Bedrock (`bedrock-runtime`).
+    # Deprecations page, read 2026-12-01; replacement claude-sonnet-5-5.
+    "claude-sonnet-4-5-20250929", "claude-sonnet-4-5",
 )
 #: Aliases the CLI resolves at run time; they never go stale but do move.
 ALIAS_MODELS = ("sonnet", "opus", "haiku", "fable", "best", "default", "opusplan")

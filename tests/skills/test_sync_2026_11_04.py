@@ -48,6 +48,7 @@ LATER_REREAD_NOTES = (
     "re-read 2026-11-17 against claude-agent-sdk 0.2.183 / claude code 2.1.326 docs",
     "re-read 2026-11-21 against claude-agent-sdk 0.2.187 / claude code 2.1.330 docs",
     "re-read 2026-11-28 against claude-agent-sdk 0.2.189 / claude code 2.1.332 docs",
+    "re-read 2026-12-01 against claude-agent-sdk 0.2.189 / claude code 2.1.334 docs",
 )
 
 
@@ -470,7 +471,7 @@ PRESENT = (  # awaits lanes B/C
     ("skills/agent-sdk/SKILL.md", ("0.2.189",)),  # follows the pin (0.2.189 from 2026-11-28)
     # the article count and the cookbooks head move each sync: 25 and 785d7a0 here;
     # 29 and ce8b262 from 2026-11-05, checked in `test_sync_2026_11_05.py`
-    ("README.md", ("documentation read at claude code 2.1.332",)),  # moved 2026-11-28
+    ("README.md", ("documentation read at claude code 2.1.334",)),  # moved 2026-11-28
     ("THIRD_PARTY_NOTICES.md",
      ("3be907edb9c86269d30d1427a77937dd788d6419", "26382c08758260c9f5deb2019d8fe851f89fa9ae")),
 )

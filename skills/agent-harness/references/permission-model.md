@@ -48,9 +48,11 @@ user-interaction tools, critical-path removals and `Dangerous rm` commands reach
 
 So `OPT001` — an allow list with no deny list — is a warning about a belief, not a syntax error: the author believed they had
 restricted the agent, and they had not. **Rules you pass add to the files' rules:** permission rules in `allowed_tools` or
-`settings` merge with those in the user, project and local settings files the session loads; for most single values
-`settings` wins, and managed policy beats most programmatic options (`agent-sdk/python`, 2026-11-21). Choose the files with
-`setting_sources`; an `allowed_tools` list never removes an allow a loaded file grants.
+`settings` merge with those in the user, project and local settings files the session loads; for most single values `settings`
+wins, and managed policy beats most programmatic options (`agent-sdk/python`, 2026-11-21). Rules from every level and the
+command line are combined (`permissions`, 2026-12-01); a deny anywhere wins, and a managed deny can't be lifted by
+`--allowedTools`. Choose the files with `setting_sources`; an `allowed_tools` list never removes an allow a loaded file grants.
+From 2.1.333 `--allowedTools`/`--tools` must be one comma-joined value (changelog 2.1.333; the Python SDK joins them).
 
 **Check the parameters Claude sends** before writing a scoped rule: run `claude -p "<a prompt that needs the tool>"
 --output-format stream-json --verbose` and read the `input` of the `tool_use` block whose `name` is that tool.
@@ -59,24 +61,22 @@ Allow rules accept a tool-name glob **only after a literal `mcp__<server>__` pre
 and `*` are ignored and approve nothing.
 
 **MCP rules name one server exactly.** `mcp__<server>__*` approves that server and no other (`mcp__a` does not allow `a__b`);
-`<server>` is the normalised name (`.` and spaces become `_`; plugin servers are `mcp__plugin_<plugin>_<server>__*`), and a
-name containing `__` or ending in `_` needs the wildcard form. As a **deny or ask** rule, `mcp__reports` also covers
-`reports__v2`.
+`<server>` is the normalised name (`.` and spaces become `_`; plugin servers are `mcp__plugin_<plugin>_<server>__*`), and a name
+containing `__` or ending in `_` needs the wildcard form. As a **deny or ask** rule, `mcp__reports` also covers `reports__v2`.
 
-**"`Write(path)`, `Glob(path)`, and `Grep(path)` rules don't match"** (the permissions page's heading, 2026-11-06). Claude
-Code checks file permissions against `Edit(path)` and `Read(path)` rules only: it accepts a rule with a path other than `*`
-for Write, NotebookEdit, legacy MultiEdit, Glob or Grep but never matches a call against it — "A `Grep(docs/**)` deny rule
-doesn't stop Grep from searching `docs`". Write `Edit(docs/**)` for the writing tools and `Read(docs/**)` for Glob and Grep (a
-bare tool name still matches every call of that tool). `Read(path)` **deny** rules are applied best-effort to Grep, Glob,
-`@file` mentions and the context a connected IDE shares; as an **ask** rule, `Read(docs/**)` prompts when Claude calls Grep or
-Glob on a matching path, but not when a search of a directory above it returns matching files. In
-`allowed_tools`/`disallowed_tools`, `//path` is an absolute path and a single `/path` is a path inside the session's working
-directory. `Edit(//secrets/**)` blocks writes under `/secrets` from Claude's file tools and, in a Bash command Claude Code can
-analyze, from `tee` and `> file` redirection, but "A script that Claude runs and that opens files itself can still write under
-`/secrets`": use the sandbox for enforcement by the operating system. **`Edit(*)` stops at the working directories** (2.1.317+,
-permissions page 2026-11-28): `Edit(*)`, `Write(*)` or `NotebookEdit(*)` pre-approves the tool only inside them, the bare name
-(`Edit`) also covers paths outside, and `Read(*)` adds nothing to Read's default (a start-up warning says so); before 2.1.317
-`(*)` meant the bare name.
+**"`Write(path)`, `Glob(path)`, and `Grep(path)` rules don't match"** (the permissions page's heading, 2026-11-06). Claude Code
+checks file permissions against `Edit(path)` and `Read(path)` rules only: it accepts a rule with a path other than `*` for
+Write, NotebookEdit, legacy MultiEdit, Glob or Grep but never matches a call against it — "A `Grep(docs/**)` deny rule doesn't
+stop Grep from searching `docs`". Write `Edit(docs/**)` for the writing tools and `Read(docs/**)` for Glob and Grep (a bare tool
+name still matches every call of that tool). `Read(path)` **deny** rules are applied best-effort to Grep, Glob, `@file` mentions
+and the context a connected IDE shares; as an **ask** rule, `Read(docs/**)` prompts when Claude calls Grep or Glob on a matching
+path, but not when a search of a directory above it returns matching files. In `allowed_tools`/`disallowed_tools`, `//path` is
+an absolute path and a single `/path` is a path inside the session's working directory. `Edit(//secrets/**)` blocks writes under
+`/secrets` from Claude's file tools and, in a Bash command Claude Code can analyze, from `tee` and `> file` redirection, but "A
+script that Claude runs and that opens files itself can still write under `/secrets`": use the sandbox for enforcement by the
+operating system. **`Edit(*)` stops at the working directories** (2.1.317+, permissions page 2026-11-28): `Edit(*)`, `Write(*)`
+or `NotebookEdit(*)` pre-approves the tool only inside them, the bare name (`Edit`) also covers paths outside, and `Read(*)`
+adds nothing to Read's default (a start-up warning says so); before 2.1.317 `(*)` meant the bare name.
 
 ## The six modes
 
@@ -115,20 +115,19 @@ server-side classifier review needs Claude Code 2.1.278+ in `-p` and VS Code ses
 sessions; an `auto` session that `set_model()`s to a model without auto mode drops to `default`; from 2.1.314 a file excluded by
 `setting_sources` no longer supplies auto-mode rules or saved permission consents.
 
-**Auto mode without feature flags (2.1.319, changelog-only).** With telemetry or flags off (gateways too) calls the server
-can't check are asked about or denied (`CLAUDE_CODE_AUTO_MODE_SERVER=0` keeps the built-in classifier); from 2.1.325 an
-unavailable `auto` starts in Manual. Bash rule fixes keep landing (2.1.319–2.1.332): keep the sandbox or `tools` as the hard
-boundary. **2.1.326 asks more, and refuses where no one can answer**: some Bash, over-long values, some `cp`/`mv`, some
+**Auto mode without feature flags (2.1.319, changelog-only).** With telemetry or flags off (gateways too) calls the server can't
+check are asked about or denied (`CLAUDE_CODE_AUTO_MODE_SERVER=0` keeps the built-in classifier); from 2.1.325 an unavailable
+`auto` starts in Manual. Bash rule fixes keep landing (2.1.319–2.1.332): keep the sandbox or `tools` as the hard boundary.
+**2.1.326 asks more, and refuses where no one can answer**: some Bash, over-long values, some `cp`/`mv`, some
 `bypassPermissions` calls, writes to `.credentials.json`; `could not fully check your permission rules` is never auto-approved.
-**2.1.327–2.1.330 (changelog, paraphrased).** 2.1.327 moved the boundary of a working directory, so some paths that passed
-before now prompt, and with `blockReadsOutsideWorkingDirectories` on Read/Edit deny rules refuse more. Auto mode drops more
-allow rules (`Bash(pnpm dlx *)`, path- and version-shaped forms) and denies Bash whose variable expansions outgrow what the
-check reads; its fallback to billed classifier requests is due to go (still only announced on 2026-11-28). 2.1.330 makes more
-`rm` at the root, home, a top-level or the working folder ask, refused where nobody answers. `claude plugin eval` no longer
-lets a plugin's permission hook override its own deny rules. `enforceAnthropicSignIn` (2.1.329, managed only) requires a
-claude.ai or Enterprise Admin Console sign-in (`secure-deployment.md`). **2.1.331–2.1.332:** PermissionRequest hooks can save
-`Skill(name:*)` allow rules outside local settings; an `Agent(model:*)` rule no longer blocks a follow-up to a subagent started
-with no model; `/permissions` refuses a rule the next start would skip (a bare `rm -rf` lacking a tool name, say) and gives the reason.
+**2.1.327–2.1.330 (changelog, paraphrased).** 2.1.327 moved the boundary of a working directory, so some paths now prompt; auto
+mode drops more allow rules (`Bash(pnpm dlx *)`, path- and version-shaped forms); its fallback to billed classifier requests is
+due to go (still only announced on 2026-11-28 and 2026-12-01); 2.1.330 makes more `rm` near the root or home ask. `claude plugin
+eval` no longer lets a plugin's permission hook override its own deny rules. `enforceAnthropicSignIn` (2.1.329, managed only)
+requires a claude.ai or Enterprise Admin Console sign-in (`secure-deployment.md`). **2.1.331–2.1.332:** PermissionRequest hooks
+can save `Skill(name:*)` allow rules outside local settings; an `Agent(model:*)` rule no longer blocks a follow-up to a subagent
+started with no model; `/permissions` refuses a rule the next start would skip (a bare `rm -rf` lacking a tool name, say) and
+gives the reason.
 
 **Subagent inheritance:** "The subagent inherits `plan`, `acceptEdits`, `auto`, or `bypassPermissions` from the main session,
 and under a `default`- or `dontAsk`-mode main session it runs in the mode you set." Rules are inherited too, so a broad
@@ -171,10 +170,11 @@ it reports a 0.4 % false-positive rate and a 17 % miss rate on real overeager ac
 run without `--permission-prompt-tool` skips the blocked action, "Claude keeps working. Claude Code doesn't stop the run."; with
 no verdict Claude Code blocks the action (2.1.314) and "can stop the turn after ten responses in a row with no verdict" (a hook
 or mod that changes input after the server's review can draw one; those don't count toward the ten). **Auto mode, 2.1.326:**
-HIPAA organizations start in auto (`-p` and SDK runs stay `default`); entering auto also drops `Bash(timeout *)`, `Bash(*
---version)` and `Bash($HOME/bin/*)`-style rules; a matching allow rule or `PreToolUse` `"allow"` lets a `SendMessage` skip
-review; server-side review covers file edits; classifier calls count toward usage on Enterprise and API/cloud accounts; and a
-managed `autoMode.environment` without `"$defaults"` replaces every built-in entry in Agent SDK apps too.
+HIPAA organizations start in auto (`-p` and SDK runs stay `default`); a matching allow rule or `PreToolUse` `"allow"` lets a
+`SendMessage` skip review; server-side review covers file edits; Claude Code's own classifier requests count toward token usage
+on Enterprise plans; and a managed `autoMode.environment` without `"$defaults"` replaces every built-in entry in Agent SDK apps
+too. **Countdown (2026-12-01, interactive only):** three blocks in a row start `Claude Code will automatically block this
+request`, a two-minute window (allowed reads in between don't reset the run); then the action is blocked.
 
 ## `can_use_tool` versus a hook
 
@@ -223,12 +223,12 @@ Python", 2026-11-21, rules merge; the 4,096-item `updated_permissions` limit), <
 ("Give Claude custom tools", 2026-11-21, `destructiveHint`; TypeScript-only `permission_policy`; `#control-tool-access`),
 <https://code.claude.com/docs/en/agent-sdk/user-input> (`can_use_tool`; "An earlier step can allow or deny a call before
 `canUseTool` runs"), <https://code.claude.com/docs/en/agent-sdk/secure-deployment>,
-<https://code.claude.com/docs/en/permission-modes> ("Choose a permission mode", 2026-11-28, `dontAsk` "Most calls", Chrome
+<https://code.claude.com/docs/en/permission-modes> ("Choose a permission mode", 2026-12-01, the countdown, classifier billing; 2026-11-28, `dontAsk` "Most calls", Chrome
 actions, the web-fetch subagent; 2026-11-21, `default`, the first-read prompt, the `dontAsk` list; "Tool calls denied in
 `claude -p` and Agent SDK runs", `#which-mode-a-non-interactive-run-starts-in`, the classifier model, critical paths, "The
 mounted drive prompt", "Time limits and denials", "Repeated-block thresholds", `acceptEdits` commands, **Recently blocked**,
 "Actions no mode auto-approves", "Server-side classifier review"), <https://code.claude.com/docs/en/permissions> ("Configure
-permissions", 2026-11-28, "Allow a file tool outside the working directories"; 2026-11-21, checking parameters, analyzable
+permissions", 2026-12-01, rules from every level combined, deny precedence; 2026-11-28, "Allow a file tool outside the working directories"; 2026-11-21, checking parameters, analyzable
 Bash; 2026-11-08, the `Write`/`Glob`/`Grep` path-rule heading and `Read(path)` deny and ask behaviour; `#bash-rule-limits`,
 `#network-paths`, `#precedence-among-rules-hooks-and-mods`, `#hook-approvals-in-plan-mode`, `#mcp`, MCP allow rules without
 a specifier (2026-11-10)), <https://code.claude.com/docs/en/settings-reference> ("All settings", 2026-11-21, `permissions.ask`,
@@ -236,7 +236,7 @@ a specifier (2026-11-10)), <https://code.claude.com/docs/en/settings-reference> 
 `#permissions-denyinsteadofprompting`, read 2026-11-14), <https://code.claude.com/docs/en/env-vars>,
 <https://code.claude.com/docs/en/sub-agents> (plan-mode parent), <https://code.claude.com/docs/en/hooks> (the `-p`
 PermissionRequest denial, 2026-11-28), <https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (versions named
-above, 2.1.319–2.1.332), <https://github.com/anthropics/claude-agent-sdk-python/releases/tag/v0.2.184>;
+above, 2.1.319–2.1.333), <https://github.com/anthropics/claude-agent-sdk-python/releases/tag/v0.2.184>;
 <https://www.anthropic.com/research/claude-code-auto-mode> ("How we built Claude Code auto mode", 2026-03-25, permission tiers,
 reasoning-blind classifier, deny-and-continue thresholds, reported error rates);
 <https://claude.com/resources/articles/enterprise-guide-to-securing-coding-agents> ("The enterprise guide to securing coding
@@ -247,4 +247,4 @@ agents", 2026-11-23, headless runs default to Manual, subagents inherit rules an
 measured on 0.2.183 (2026-11-17) and 0.2.187 (2026-11-21);
 <https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails>; the unset-mode `default` measured by
 this plugin on 2026-10-17, 2026-10-24 and 2026-11-02, the default-mode denial shape on 2026-11-28.
-Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs; re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.

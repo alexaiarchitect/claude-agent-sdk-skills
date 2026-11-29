@@ -37,8 +37,17 @@ from agent_sdk_skills.report import Finding  # noqa: E402
 try:                                     # the library owns the dates; this is a floor
     from agent_sdk_skills import DEPRECATED_MODELS  # noqa: E402
 except ImportError:                      # pragma: no cover - older library copy
-    DEPRECATED_MODELS = (("claude-sonnet-4-5-20250929", "2026-11-30"), ("claude-sonnet-4-5", "2026-11-30"),
-                         ("claude-opus-4-5-20251101", "2027-01-22"), ("claude-opus-4-5", "2027-01-22"))
+    # Sonnet 4.5 left this list on 2026-12-01: it is retired (see RETIRED_ELSEWHERE).
+    DEPRECATED_MODELS = (("claude-opus-4-5-20251101", "2027-01-22"), ("claude-opus-4-5", "2027-01-22"))
+
+#: Retired ids that one platform still serves, so the error names the exception:
+#: Sonnet 4.5 retired 2026-11-30 on Anthropic-operated platforms (the Claude API
+#: answers with an error) and stays a deprecated model on Amazon Bedrock
+#: (deprecations page, read 2026-12-01). id -> (retired on, where it is still served).
+RETIRED_ELSEWHERE = {
+    "claude-sonnet-4-5-20250929": ("2026-11-30", "Amazon Bedrock `bedrock-runtime`"),
+    "claude-sonnet-4-5": ("2026-11-30", "Amazon Bedrock `bedrock-runtime`"),
+}
 
 #: Claude Code hook events that exist only in settings files and plugins, never in
 #: the Python `HookEvent` literal; HOK020 adds the sentence to its fix.
@@ -119,6 +128,10 @@ def model_policy_note(model: str) -> tuple[str, str] | None:
     """
     grade = classify_model_id(model)
     if grade == "retired":
+        if model in RETIRED_ELSEWHERE:
+            date, where = RETIRED_ELSEWHERE[model]
+            return "error", (f"{model} is retired on the Claude API since {date} "
+                             f"(still served as deprecated on {where})")
         return "error", f"{model} is retired and no longer served"
     if grade == "deprecated":
         date = retirement_date_of(model)

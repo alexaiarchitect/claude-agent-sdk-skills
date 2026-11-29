@@ -163,14 +163,21 @@ What a word means in this plugin. Where the SDK uses the same word, the SDK's me
   (`agent-harness/references/hooks-catalog.md`).
 - **MCP skill** — a skill a server ships beside its tools, named `<server>:<skill>` (public beta, Claude Code 2.1.331+);
   not supported in the Agent SDK or `claude -p` (`agent-harness/references/mcp-patterns.md`).
-- **Web-fetch subagent** — Claude Code's built-in `web-fetch` helper (2.1.332's `init` lists it): in sessions that use
-  it, the main conversation has no `WebFetch` tool and reads pages through it (`agent-harness/references/subagent-design.md`).
+- **Web-fetch subagent** — Claude Code's built-in `web-fetch` helper: when the helper is enabled (a flag, not a CLI
+  version), the main conversation has no `WebFetch` tool and reads pages through it (`agent-harness/references/subagent-design.md`).
 - **Always-on agent, inbox** — an agent that runs indefinitely on events: every trigger lands in an inbox that is the
   source of truth, one worker drains it per run, timers write inbox events, and an outbox decides what to send
   (article #48; the SDK mapping is ours, `agent-design/references/long-running-harness.md`).
 - **Fingerprint (diff)** — a shape-only summary of where two versions' outputs first differ (step, piece, first
   differing byte, lengths), used to group failures when one recorded model output is replayed into both (article #47;
   `eval-criteria/references/grader-catalog.md`, `eval-run/references/replay.md`).
+- **`keep_alive` line** — a stream-json line type Claude Code 2.1.333 can emit in SDK sessions (changelog only); SDK 0.2.189
+  skips unknown types, and a trace reader should too.
+- **Countdown (auto mode)** — after three auto-mode blocks in a row an interactive terminal session waits two minutes for an
+  answer before blocking (`agent-harness/references/permission-model.md`); not an SDK-run behaviour.
+- **Attribution project** — the claude.ai Project a session's usage is reported under (`attributionProject`, 2.1.305+;
+  `eval-ci/references/subscription-and-secrets.md`).
+- **Retired model** — one Anthropic no longer serves; Sonnet 4.5 since 2026-11-30, except on Amazon Bedrock (`AGT012`).
 
 
 Sources: this plugin; SDK terms from `https://code.claude.com/docs/en/agent-sdk/python` (`fork_session`, `costBasis`,
@@ -226,4 +233,8 @@ supported), `https://code.claude.com/docs/en/sub-agents` ("Create custom subagen
 <https://claude.com/resources/articles/building-always-on-agents> ("Building always-on agents", 2026-11-13, inbox, timers,
 outbox; Anthropic's architecture guidance) and <https://www.anthropic.com/research/migrating-api-to-rust> ("Migrating our
 Messages API to Rust", 2026-11-25, replay into both versions and shape-only fingerprints; Anthropic's engineering practice).
+The 2026-12-01 terms follow the 2.1.333 changelog (`keep_alive`), `https://code.claude.com/docs/en/permission-modes`
+("Choose a permission mode", 2026-12-01, the countdown), `https://code.claude.com/docs/en/settings-reference` (2026-12-01,
+`attributionProject`) and `https://platform.claude.com/docs/en/about-claude/model-deprecations` (2026-12-01, Sonnet 4.5).
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
+Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.

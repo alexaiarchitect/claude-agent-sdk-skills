@@ -146,3 +146,4 @@ The 2.1.302 unset-mode rule is stated at
 <https://code.claude.com/docs/en/permission-modes#which-mode-a-non-interactive-run-starts-in>
 (and in the CHANGELOG); re-read 2026-10-24 against claude-agent-sdk 0.2.174 /
 Claude Code 2.1.310 docs.
+Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.

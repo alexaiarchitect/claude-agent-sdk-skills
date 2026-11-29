@@ -143,7 +143,12 @@ on AWS; a terminal or VS Code session switched to Sonnet 5 or 5.5 on Mantle, Age
 mode when no mode is set (`disableAutoMode: "disable"` stops it); the `sonnet`/`opus` aliases moved per provider
 (`../../agent-review/references/model-policy.md`); Bedrock subagents fall back to the model's own profile; a resumed
 conversation on a third-party provider no longer drops its last messages after a crash; `awsCredentialExport` gives up after
-10 minutes. The 2.1.332 bundled with the pinned 0.2.189 carries all of it.
+10 minutes. The 2.1.332 bundled with the pinned 0.2.189 carries all of it. **2026-11-30 to 2026-12-01:** Sonnet 4.5 is retired
+everywhere except Amazon Bedrock (`bedrock-runtime`), where it stays a deprecated model and the `sonnet` alias still resolves to
+it; Claude Managed Agents is in beta on Amazon Bedrock (release notes, 2026-12-01). From 2.1.333 a gateway's 429 for a reached
+spend limit carries `error.details.error_code: spend_limit_reached`, a timed-out `awsAuthRefresh`/`gcpAuthRefresh` no longer
+counts as a sign-in, and Bedrock's `aws login` refresh no longer loops (changelog 2.1.333). An Enterprise Admin Console OTLP
+endpoint overrides the host's OpenTelemetry variables (`observability-otel.md`).
 
 **Claude Models on Google Cloud (Anthropic managed)** — a new provider page, read 2026-11-17 — is the Claude API run by
 Anthropic and reached through your Google Cloud project, distinct from Google Cloud's Agent Platform. It needs Claude Code
@@ -240,5 +245,6 @@ predictions, a small injected top layer, consolidation; Managed Agents experimen
 <https://claude.dev/blog/claude-code-in-the-cloud/> ("Claude Code in the cloud: a field guide to cloud sessions", 2026-10-06, a
 disposable VM per task, network levels, a hostname-logging egress proxy). The $0.20/Mtok cache-read price of the bundled CLI
 2.1.294 was measured by this plugin on 2026-10-11, the $0.10/Mtok of 2.1.301 on 2026-10-17 and of 2.1.310 on 2026-10-24.
-<https://platform.claude.com/docs/en/release-notes/overview> (2026-11-12: self-hosted Managed Agents, Dreams on Fable 5.2).
-Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
+<https://platform.claude.com/docs/en/release-notes/overview> (2026-12-01: Managed Agents on Bedrock, the 2026-11-30 Sonnet 4.5
+retirement; 2026-11-12: self-hosted Managed Agents, Dreams on Fable 5.2); the 2.1.333 changelog section.
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs; re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.

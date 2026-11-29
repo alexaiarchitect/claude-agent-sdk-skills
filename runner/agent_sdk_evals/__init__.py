@@ -56,7 +56,11 @@ MODEL_ENV_VAR = "CLAUDE_MODEL"
 #: 0.2.189 (0.2.188 on 2026-11-23 and 0.2.189 on 2026-11-25 bump the bundled CLI to
 #: 2.1.331/2.1.332 and change nothing else; `types.py` identical to 0.2.187, no
 #: renumbering; checked 2026-11-28).
-DOCS_READ_AT_CLI = "2.1.332"
+#: docs re-read 2026-12-01 (46 pages changed, 0 new), CLI 2.1.334 (2.1.333 and
+#: 2.1.334 changelogs folded; no SDK release, sdk main two CLI-bump commits ahead).
+#: The pins stay at claude-agent-sdk 0.2.189 with its bundled 2.1.332; 2.1.333 and
+#: 2.1.334 are read, not bundled.
+DOCS_READ_AT_CLI = "2.1.334"
 
 #: The plugin's model policy, copied here so a run can grade a model id without
 #: the plugin's library (a test asserts the four copies are equal). `CURRENT` are
@@ -68,8 +72,6 @@ CURRENT_MODELS = (
     "claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-2", "claude-fable-5-1", "claude-haiku-5-5",
 )
 DEPRECATED_MODELS = {
-    "claude-sonnet-4-5-20250929": "2026-11-30",   # deprecated 2026-09-30
-    "claude-sonnet-4-5": "2026-11-30",            # the dateless alias retires with it (read 2026-11-21)
     "claude-opus-4-5-20251101": "2027-01-22",     # deprecated 2026-11-23; replacement claude-opus-5-5 (read 2026-11-28)
     "claude-opus-4-5": "2027-01-22",              # the dateless alias retires with it
 }
@@ -82,6 +84,10 @@ RETIRED_MODELS = (
     "claude-3-7-sonnet-20250219", "claude-3-5-haiku-20241022", "claude-3-haiku-20240307",
     "claude-3-5-sonnet-20241022", "claude-3-5-sonnet-20240620", "claude-3-opus-20240229",
     "claude-3-sonnet-20240229", "claude-mythos-preview",
+    # Retired 2026-11-30 on Anthropic-operated platforms (the Claude API answers
+    # with an error); still a deprecated model on Amazon Bedrock (`bedrock-runtime`).
+    # Deprecations page, read 2026-12-01; replacement claude-sonnet-5-5.
+    "claude-sonnet-4-5-20250929", "claude-sonnet-4-5",
 )
 
 #: `ClaudeAgentOptions` field names in declaration order (50 fields). Used to
@@ -142,6 +148,23 @@ ISOLATION_DEFAULTS = {"setting_sources": [], "strict_mcp_config": True}
 #: the folders apart; turning memory off guarantees no run reads or leaves notes
 #: (0.2.4).
 RUN_ENV_DEFAULTS = {"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
+#: Read 2026-12-01 against the Claude Code 2.1.333/2.1.334 changelogs (neither is
+#: bundled with the pinned 0.2.189, which runs 2.1.332), and left out of the
+#: defaults on purpose (runner 0.2.9 changes no code):
+#: - `--allowedTools` / `--tools` must arrive as one comma-joined value from 2.1.333;
+#:   a list split across several argv values can stop the launch. The SDK already
+#:   joins `allowed_tools` with commas, and the runner passes no such flag itself.
+#: - From 2.1.333, when the host process exits while no subagent is running, an
+#:   SDK session stops what it left running in the background (commands,
+#:   monitors, wakeups); setting `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` keeps
+#:   them. The runner reads every
+#:   result before it closes the client, so nothing it grades is cut short.
+#: - From 2.1.334 the `auto` auto-compact window is about 400K tokens on most 1M
+#:   models, `-p` and SDK runs included (rolling out; compaction near 367K). A case
+#:   that needs the full 1M can set `CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000` in its
+#:   options' `env` (the variable wins over the command, the flag and the setting),
+#:   `settings` with `modelSettings.<model>.autoCompactWindow`, or
+#:   `extra_args={"autocompact": "1M"}`. Not set by default: on 2.1.332 nothing changes.
 
 PERMISSION_MODES = ("default", "acceptEdits", "plan", "bypassPermissions", "dontAsk", "auto")
 SETTING_SOURCES = ("user", "project", "local")

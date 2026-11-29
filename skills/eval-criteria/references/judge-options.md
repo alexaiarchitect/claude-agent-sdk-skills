@@ -197,3 +197,4 @@ design and hillclimbing with Claude", 2026-09-28, the cheapest grader that fits,
 judge model other than the model under test, judge verdicts checked against
 transcripts; its prices and API claims are not cited).
 Re-read 2026-11-05 against claude-agent-sdk 0.2.178 / Claude Code 2.1.318 docs.
+Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.

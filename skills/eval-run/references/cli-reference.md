@@ -73,7 +73,7 @@ case files, before the runner is even reached.
    mode in the options or in a case's `overrides` always wins. (In `default`
    with no `can_use_tool`, a call that would prompt is denied and the run goes
    on, measured 2026-11-28 on 2.1.332, so `dontAsk` changes what is deliberate,
-   not what runs);
+   not what runs; runner 0.2.9 is unchanged here);
 3. the model: case override, then config `model` (with `${CLAUDE_MODEL:-...}`
    expansion), then the agent's own; none of these set means a refusal;
 4. the case's `overrides`, validated by name before anything starts;
@@ -106,3 +106,4 @@ the session arithmetic re-checked 2026-10-13 against `cli.py`; re-read
 Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
 `https://code.claude.com/docs/en/hooks` (the `-p` PermissionRequest denial, read 2026-11-28).
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
+Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.

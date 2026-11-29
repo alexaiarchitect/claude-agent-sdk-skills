@@ -76,6 +76,15 @@ full disk) instead of reporting success, so a CI step that logs in can trust its
 Skills shipped by MCP servers are not supported in GitHub Actions, the Agent SDK or `claude -p`, nor behind `apiKeyHelper`,
 `ANTHROPIC_AUTH_TOKEN` or a custom `ANTHROPIC_BASE_URL` (`mcp`, 2026-11-28): an eval job never sees them.
 
+Two settings from the 2026-12-01 docs. **`claude mcp add --web`** (2.1.330+) adds a connector that lives on claude.ai and
+needs "a claude.ai login on a Pro, Max, or Ultra plan" (`mcp`, 2026-12-01); Team and Enterprise get `--web isn't available
+yet`, it needs flag fetching (so not on a third-party provider or the apps gateway), and `claude mcp remove` can't remove
+it — an API-key CI job has no use for it. **Usage attribution:** `attributionProject` (2.1.305+, any settings file; `chan_`
+ids from 2.1.318) names the claude.ai Project usage is reported under, the launch variable `CLAUDE_CODE_ATTRIBUTION_PROJECT`
+beats it and the organization's default, and managed `attributionProjectPolicy` governs whether it may be set. A `-p` or
+SDK run prints no startup line for it and reads it from repository settings only once the workspace is trusted, so a CI
+job that must bill to one Project sets the variable in the job's environment.
+
 ## The one-person caveat
 
 An OAuth token authenticates *as the person who minted it*. Every eval run in CI
@@ -180,5 +189,8 @@ Enterprise Admin Console sign-in, a `/login`-saved API key and `CI`), <https://c
 <https://code.claude.com/docs/en/env-vars> ("Environment variables", 2026-11-21, `CLAUDE_CODE_FULL_SIGN_IN_LINK`),
 <https://code.claude.com/docs/en/settings-reference> ("All settings", 2026-11-21, `enforceAnthropicSignIn`), the
 2.1.327 and 2.1.330 changelog sections; <https://code.claude.com/docs/en/mcp> ("Connect Claude Code to tools via MCP",
-2026-11-28, where MCP skills aren't supported), the 2.1.332 changelog section (`claude auth login`, `oat02-`).
+2026-11-28, where MCP skills aren't supported; 2026-12-01, `claude mcp add --web`), the 2.1.332 changelog section (`claude
+auth login`, `oat02-`); <https://code.claude.com/docs/en/settings-reference> and <https://code.claude.com/docs/en/env-vars>
+(2026-12-01, `attributionProject`, `attributionProjectPolicy`, `CLAUDE_CODE_ATTRIBUTION_PROJECT`).
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
+Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.

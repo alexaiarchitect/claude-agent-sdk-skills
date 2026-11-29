@@ -42,6 +42,7 @@ LATER_REREAD_NOTES = (
     "re-read 2026-11-17 against claude-agent-sdk 0.2.183 / claude code 2.1.326 docs",
     "re-read 2026-11-21 against claude-agent-sdk 0.2.187 / claude code 2.1.330 docs",
     "re-read 2026-11-28 against claude-agent-sdk 0.2.189 / claude code 2.1.332 docs",
+    "re-read 2026-12-01 against claude-agent-sdk 0.2.189 / claude code 2.1.334 docs",
 )
 
 
@@ -336,7 +337,7 @@ LANE_PRESENT = (
       "programmatic tool calling",
       "headershelper")),  # "no `claudeagentoptions` field in 0.2.176" moves with the pin
     ("skills/agent-review/references/model-policy.md",
-     ("fast mode on opus 4.8 is deprecated",
+     ("fast mode on opus 4.8** (deprecated 2026-10-30 in 2.1.316) was removed",
       "removed on **2026-11-30**",
       "does **not** fall back to standard opus 4.8",
       "invalid effort level",

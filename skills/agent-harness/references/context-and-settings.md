@@ -64,13 +64,12 @@ ClaudeAgentOptions(
 **absolute** path: `env={"CLAUDE_CONFIG_DIR": str(Path.home() / ".cache" / tenant)}`.
 
 **What the subprocess does not inherit.** `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` governs a published list: `ANTHROPIC_API_KEY`,
-`AWS_SECRET_ACCESS_KEY`, `CLAUDE_CONFIG_DIR` and anything matching the credential name/value patterns are removed from
-commands Claude runs, while `GITHUB_TOKEN`, `GH_TOKEN`, `GH_ENTERPRISE_TOKEN`, `GITHUB_ENTERPRISE_TOKEN`,
-`HTTP_PROXY`/`HTTPS_PROXY` and `GIT_CONFIG_*` are kept. A hook or a test that needs the key has to be given it explicitly.
+`AWS_SECRET_ACCESS_KEY`, `CLAUDE_CONFIG_DIR` and anything matching the credential name/value patterns are removed from commands
+Claude runs, while `GITHUB_TOKEN`, `GH_TOKEN`, `GH_ENTERPRISE_TOKEN`, `GITHUB_ENTERPRISE_TOKEN`, `HTTP_PROXY`/`HTTPS_PROXY` and
+`GIT_CONFIG_*` are kept. A hook or test that needs the key must get it explicitly.
 
-**A version trap.** In **Python SDK 0.1.59 and earlier**, an empty list was treated the same as omitting the option, so `setting_sources=[]` did
-not disable anything. The isolation silently did not happen and the run cost 17x more than it looked like it should. `OPT021`
-warns when a project pins an SDK at or below that version while passing `[]`.
+**A version trap.** In **Python SDK 0.1.59 and earlier** `setting_sources=[]` meant the same as omitting it, so nothing was
+isolated; `OPT021` warns when a project pins such an SDK while passing `[]`.
 
 ## `settings` is a different option
 
@@ -83,17 +82,20 @@ project, and local settings files"; for most single values yours win, and only m
 `setting_sources=[]`. In `-p` and SDK sessions `fileCheckpointing` in settings is ignored unless managed settings set it to
 `false`, which keeps checkpointing off (2.1.331+, settings page 2026-11-28); otherwise `enable_file_checkpointing` decides.
 
-Compaction keys are a common reason to pass `settings`, so know their reach. `idleCompaction` (default `true`) compacts a 200K+
-token conversation left idle about an hour — but only in an **interactive terminal session**, the VS Code chat panel or the
-desktop app, with feature flags fetched, so an SDK run never idle-compacts. `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS` moves the
-200000 threshold (floor 100000), and `DISABLE_AUTO_COMPACT=1` turns off idle compaction along with auto-compaction.
+Compaction keys are a common reason to pass `settings`, `idleCompaction` (default `true`) compacts a 200K+ token conversation
+left idle about an hour — only in an **interactive** terminal, VS Code or desktop session with flags fetched, so an SDK run
+never idle-compacts. `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS` moves the 200000 threshold (floor 100000), and
+`DISABLE_AUTO_COMPACT=1` turns off idle compaction along with auto-compaction.
 
-**`CLAUDE_CODE_AUTO_COMPACT_WINDOW`** sets how full the context gets before compaction: a token count of `100000` or more (docs
-2026-11-21; the upper bound is gone, the model's context window still caps it). From 2.1.304 it takes `k`/`M` suffixes and warns
-on a value it can't use; after a compaction Claude is sent the skill list again. From **2.1.311** a standard-context session
-whose request runs over 200K tokens compacts and continues instead of stopping with "Usage credits required for 1M context";
-from 2.1.327 a compaction right after an output-limit cut keeps that reply's tool call, and 2.1.328 rebuilds the system prompt
-at auto compaction.
+**`CLAUDE_CODE_AUTO_COMPACT_WINDOW`** sets how full the context gets before compaction: a token count of `100000` or more,
+`k`/`M` suffixes allowed (docs 2026-11-21; the model's window caps it; the skill list is sent again after a compaction). **A 1M
+model no longer means a 1M window:** from 2.1.334 (rolling out; on already with third-party providers or telemetry off) `auto`
+is 400K on most current 1M models (Fable, Sonnet 5+, Haiku 5.5, Opus 4.7+), so compaction runs near 367K (`model-config`,
+2026-12-01), and per the changelog that includes `-p` and SDK runs; the bundled 2.1.332 is unaffected. To keep 1M pass
+`env={"CLAUDE_CODE_AUTO_COMPACT_WINDOW": "1000000"}` (it beats `/autocompact`, `--autocompact` and settings),
+`modelSettings.<model>.autoCompactWindow: 1000000` in `settings`, or `extra_args={"autocompact": "1M"}` (documented, not
+measured). From **2.1.311** a standard-context session over 200K tokens compacts instead of stopping with "Usage credits
+required for 1M context"; from 2.1.333 compaction no longer re-attaches uploads, downloads or saved tool results.
 
 ## Context is a budget: compaction, notes, just-in-time loading
 
@@ -109,11 +111,10 @@ map onto SDK knobs:
 
 Tool-result clearing and the memory tool the article names are Messages API features, not `ClaudeAgentOptions` fields (design
 review: `/agent-sdk:agent-design`). **Message threads are a Messages API fact, not an SDK option** (article of 2026-11-02):
-later requests carry only the new messages plus the previous response's id, a thread expires 5 minutes after its last request,
-and billed tokens do not change, so it is a latency lever, not a cost lever (median time to first token about 35 % lower on
-500K–1M-token requests in Claude Code); nothing says whether an SDK session uses them. `sandbox.allowNestedUserNamespaces`
-(2.1.305+, user or managed scope) lets sandboxed Linux/WSL2 commands create user namespaces, and "you turn off a security
-boundary" (`secure-deployment.md`); `sshHostCommands` is Desktop-only.
+later requests send only the new messages and the previous response's id, a thread expires 5 minutes after its last request and
+billing is unchanged: a latency lever, not a cost lever (median time to first token about 35 % lower on 500K–1M-token requests
+in Claude Code); nothing says whether an SDK session uses them. `sandbox.allowNestedUserNamespaces` is in
+`secure-deployment.md`; `sshHostCommands` is Desktop-only.
 
 ## What this means for each situation
 
@@ -150,19 +151,18 @@ requests only) or `ANTHROPIC_API_KEY` in the SDK's `env`. The OAuth variables ar
 `env` block. From 2.1.317 a `claude -p` started inside a cloud or self-hosted runner session gets its own session id and
 transcript (`CLAUDE_CODE_DISABLE_NESTED_SESSION_ID=1` restores the shared one).
 
-**Resuming** (`sessions`, read 2026-11-21): Claude Code doesn't restore `--mcp-config`, `--plugin-dir`, `--add-dir`, `--settings`,
-`--fallback-model` or the tool flags `--tools`/`--allowedTools`/`--disallowedTools` on `--continue`/`--resume` — an SDK app passes
-the same options again. From 2.1.327 the file `/export <file>` names can't already exist. Two `claude -p` runs (or two SDK
-clients) resuming one session at once write to one transcript and can lose messages: give each its own copy with
-`fork_session=True`. `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME=1` (2.1.328, launch environment only; ignored in a settings `env`)
-skips a deferred tool call on a `-p` resume — Claude can still repeat it. 2.1.330 keeps a `SessionStart` hook's environment
-variables across `claude -p --continue`; 2.1.327 stopped headless sessions losing stored messages on resume after a killed run
-re-sent a message with the same uuid (this plugin's runner never reuses one).
-**Run ends and start-up (changelog, paraphrased).** From 2.1.328 a `-p` or SDK session downloads any managed-settings plugin kept in its own git repository in the background, for the next session, so a brief run can finish **as much as 30 seconds after** its result. A `claude -p` whose output file sat on a full disk exits 1 with an error from 2.1.330 (it exited 0 in silence).
-From 2.1.327 a bare `host:port` in `https_proxy` no longer stops a session started without a terminal (SDK, cron);
-`CLAUDE_CODE_DISABLE_PROXY_SCHEME_REPAIR=1` restores the refusal, and `claude -p` no longer hangs on a stalled model-settings
-fetch (it waits 10 s). Behind a proxy that truncates compressed replies, `CLAUDE_CODE_DISABLE_RESPONSE_COMPRESSION=1` (2.1.331;
-ignored in project and local settings) asks for uncompressed ones.
+**Resuming** (`sessions`, read 2026-11-21): Claude Code doesn't restore `--mcp-config`, `--plugin-dir`, `--add-dir`,
+`--settings`, `--fallback-model` or the tool flags `--tools`/`--allowedTools`/`--disallowedTools` on `--continue`/`--resume` —
+an SDK app passes the same options again. From 2.1.327 the file `/export <file>` names can't already exist. Two `claude -p` runs
+(or two SDK clients) resuming one session at once write to one transcript and can lose messages: give each its own copy with
+`fork_session=True`. `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME=1` (2.1.328, launch environment only; ignored in a settings
+`env`) skips a deferred tool call on a `-p` resume — Claude can still repeat it. **Run ends and start-up (changelog,
+paraphrased).** From 2.1.328 a `-p` or SDK session downloads any managed-settings plugin kept in its own git repository in the
+background, for the next session, so a brief run can finish **as much as 30 seconds after** its result. From 2.1.333 `claude -p`
+waits up to 30 s for a slow reader of piped output, and a stalled `git status` holds a run for at most 30 s, not 10 minutes.
+From 2.1.327 a bare `host:port` in `https_proxy` no longer stops a session started without a terminal
+(`CLAUDE_CODE_DISABLE_PROXY_SCHEME_REPAIR=1` restores the refusal). Behind a proxy that truncates compressed replies,
+`CLAUDE_CODE_DISABLE_RESPONSE_COMPRESSION=1` (2.1.331; ignored in project and local settings) asks for uncompressed ones.
 
 ## Streaming input and matching results
 
@@ -190,12 +190,13 @@ mine = uid == result.user_message_uuid or uid in (result.user_message_uuids or [
 
 Measured 2026-11-17 on CLI 2.1.326 and 2.1.327, and 2026-11-21 on 2.1.330: the uuid comes back verbatim in `user_message_uuid`
 and as `user_message_uuids == [uid]` on the `ResultMessage` and the first `AssistantMessage` (`init` lists it too; again on
-2.1.332, 2026-11-28); a plain-string prompt gets `None` for both. Per the docstrings it is set on error results too (check
-`is_error` before treating the prompt as answered), the list holds at most 64, and an interrupted turn's list can be empty. This
-plugin's runner stamps every prompt this way and keeps reading past results of injected turns (0.2.6), and from 0.2.7 its
-`.result.json` `result` block carries the `user_message_uuid`/`user_message_uuids` it matched on. Set `max_buffer_size`
-(characters; `64 * 1024 * 1024`) before an agent reads PDFs or screenshots, or one oversized message ends the stream with
-`CLIJSONDecodeError` (`agent-review/references/options-reference.md`).
+2.1.332, 2026-11-28, and 2.1.333, 2026-12-01); a plain-string prompt gets `None` for both. Per the docstrings it is set on error
+results too (check `is_error` before treating the prompt as answered), the list holds at most 64, and an interrupted turn's list
+can be empty. This plugin's runner stamps every prompt this way and keeps reading past results of injected turns (0.2.6), and
+from 0.2.7 its `.result.json` `result` block carries the `user_message_uuid`/`user_message_uuids` it matched on. Set
+`max_buffer_size` (characters; `64 * 1024 * 1024`) before an agent reads PDFs or screenshots, or one oversized message ends the
+stream with `CLIJSONDecodeError`; reconnect with `resume` and the stored session id (troubleshooting, 2026-12-01;
+`continue_conversation=True` only for one conversation at a time). A `"uuid": null` input counts as no uuid (changelog 2.1.334).
 
 ## Hooks and subagents from the filesystem
 
@@ -203,48 +204,47 @@ plugin's runner stamps every prompt this way and keeps reading past results of i
 do not load (`HOK030`, `SUB010`), and `--bare` skips even the SDK's own hook callbacks (`headless`, 2026-11-28). That is usually correct; if they are genuinely part of the agent, move them into the `hooks`
 and `agents` options, where they travel with the code and an eval can see them.
 
-**Plugins and skills.** A plugin passed in `plugins` loads at session start. To apply a change to its skills, commands, agents or
-hooks without a new session, the TypeScript SDK has `reloadPlugins()`; "The Python SDK doesn't expose an equivalent method; send
-`/reload-plugins` as a prompt in the session instead" (`agent-sdk/plugins`, read 2026-11-08). A plugin that only a project's
-`.claude/settings.json` enables is **not installed** by that file: each clone runs `claude plugin install <name>@<marketplace>
---scope project` (or `CLAUDE_CODE_SYNC_PLUGIN_INSTALL=1` for one `-p` run). A skill's `paths` globs stay relative to the primary
-working directory after a `cd` into one of its subdirectories (skills page, 2026-11-21), and its `model` frontmatter applies only
-to a `/name` run: "When Claude runs the skill, the session keeps its model" (skills page, 2026-11-28). Anthropic's notes on how
-the Claude Code team uses skills (2026-06-03, Claude Code material) carry over to skills an SDK agent loads: write the description
-for when to trigger the skill, and grow a gotchas section from observed failures.
+**Plugins and skills.** A plugin passed in `plugins` loads at session start. To apply a change to its skills, commands, agents
+or hooks without a new session, the TypeScript SDK has `reloadPlugins()`; "The Python SDK doesn't expose an equivalent method;
+send `/reload-plugins` as a prompt in the session instead" (`agent-sdk/plugins`, read 2026-11-08). A plugin that only a
+project's `.claude/settings.json` enables is **not installed** by that file: each clone runs `claude plugin install
+<name>@<marketplace> --scope project` (or `CLAUDE_CODE_SYNC_PLUGIN_INSTALL=1` for one `-p` run); a marketplace plugin with no
+`enabledPlugins` entry at any scope stays off (settings page, 2026-12-01). `attributionProject` (2.1.305+) and its variable are
+in `eval-ci/references/subscription-and-secrets.md`. A skill's `paths` globs stay relative to the primary working directory
+after a `cd` into one of its subdirectories (skills page, 2026-11-21), and its `model` frontmatter applies only to a `/name`
+run: "When Claude runs the skill, the session keeps its model" (skills page, 2026-11-28). Anthropic's notes on how the Claude
+Code team uses skills (2026-06-03, Claude Code material) carry over to skills an SDK agent loads: write the description for when
+to trigger the skill, and grow a gotchas section from observed failures.
 
-Sources: <https://code.claude.com/docs/en/agent-sdk/claude-code-features> ("Use Claude Code features in the SDK", 2026-11-28, what
-`settingSources: []` still reads; `#control-filesystem-settings-with-settingsources` and its "What settingSources does not
-control" table, `settings.local.json` from the repository root, auto memory regardless of `settingSources`),
-<https://code.claude.com/docs/en/agent-sdk/configuration> ("Configure your agent", 2026-11-28, max-turns reset; 2026-11-21, lists
-merge; `#load-settings-files`), <https://code.claude.com/docs/en/headless> (2026-11-28, results found by type, `--bare` and SDK
-callbacks), <https://code.claude.com/docs/en/skills> (2026-11-28, `model` frontmatter),
+Sources: <https://code.claude.com/docs/en/agent-sdk/claude-code-features> ("Use Claude Code features in the SDK", 2026-11-28,
+what `settingSources: []` still reads; `#control-filesystem-settings-with-settingsources`, `settings.local.json` from the
+repository root, auto memory), <https://code.claude.com/docs/en/agent-sdk/configuration> ("Configure your agent", 2026-11-28,
+max-turns reset; 2026-11-21, lists merge), <https://code.claude.com/docs/en/headless> (2026-11-28, results by type, `--bare`),
+<https://code.claude.com/docs/en/skills> (2026-11-28, `model` frontmatter),
 <https://code.claude.com/docs/en/agent-sdk/hosting#multi-tenant-isolation>,
-<https://code.claude.com/docs/en/agent-sdk/session-storage> (`CLAUDE_CONFIG_DIR` temp directory and its credentials),
-<https://code.claude.com/docs/en/model-config> (effort resolution order and defaults; values and warnings for
-`CLAUDE_CODE_AUTO_COMPACT_WINDOW`), <https://code.claude.com/docs/en/agent-sdk/migration-guide> (the 0.1.59 empty-list behaviour),
+<https://code.claude.com/docs/en/agent-sdk/session-storage> (`CLAUDE_CONFIG_DIR` and credentials),
+<https://code.claude.com/docs/en/agent-sdk/troubleshooting> (2026-12-01, resume after a buffer overflow),
+<https://code.claude.com/docs/en/model-config> (2026-12-01, "Compaction near 400K on a 1M model"; effort order;
+`CLAUDE_CODE_AUTO_COMPACT_WINDOW`), <https://code.claude.com/docs/en/agent-sdk/migration-guide> (0.1.59),
 <https://code.claude.com/docs/en/memory>; <https://code.claude.com/docs/en/env-vars> ("Environment variables", 2026-11-28,
-`CLAUDE_CODE_DISABLE_RESPONSE_COMPRESSION`; 2026-11-21, `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME`,
-`CLAUDE_CODE_DISABLE_PROXY_SCHEME_REPAIR`, the auto-compact window; the scrub table, unexpanded `env` values,
-`DISABLE_AUTO_COMPACT`, `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS`), <https://code.claude.com/docs/en/settings>,
-<https://code.claude.com/docs/en/settings-reference> (2026-11-28, `fileCheckpointing`; `#idlecompaction`,
-`#variables-claude-code-ignores-in-env`, `permissions.blockWritesOutsideWorkingDirectories` and what stays writable),
-<https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.304–2.1.317 entries as dated above; 2.1.326 settings
-and errors; 2.1.327–2.1.332 run-end, resume, proxy, compression, `isSynthetic` and compaction items);
+`CLAUDE_CODE_DISABLE_RESPONSE_COMPRESSION`; 2026-11-21, deferred-tool, proxy and compaction variables, the scrub table,
+unexpanded `env` values), <https://code.claude.com/docs/en/settings>, <https://code.claude.com/docs/en/settings-reference>
+(2026-12-01, `enabledPlugins`; 2026-11-28, `fileCheckpointing`; `#idlecompaction`, `#variables-claude-code-ignores-in-env`),
+<https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.304–2.1.334 entries as dated above);
 <https://code.claude.com/docs/en/agent-sdk/plugins> ("Reload plugins in a running session", read 2026-11-08);
 <https://claude.com/resources/articles/message-threads> ("Make long-running agents faster with message threads", 2026-11-02,
 threads, 5-minute expiry, unchanged billing, the ~35 % TTFT figure);
-<https://platform.claude.com/docs/en/build-with-claude/message-threads> (beta header, expiry and deletion, ZDR);
+<https://platform.claude.com/docs/en/build-with-claude/message-threads> (beta header, expiry, ZDR);
 <https://www.anthropic.com/research/effective-context-engineering-for-ai-agents> ("Effective context engineering for AI agents",
-2025-09-29, context as a finite resource, compaction tuned for recall then precision, note-taking, just-in-time retrieval);
+2025-09-29, context as a finite resource, compaction, note-taking, just-in-time retrieval);
 <https://claude.dev/blog/lessons-from-building-claude-code-how-we-use-skills/> ("Lessons from building Claude Code: How we use
-skills", 2026-06-03, descriptions written for triggering, gotchas); <https://code.claude.com/docs/en/plugins/loading> ("Enabled in
-project settings but not installed", read 2026-11-14); <https://code.claude.com/docs/en/agent-sdk/streaming-vs-single-mode> (read
-each response, interrupt, messages sent during tool calls; read 2026-11-17), <https://code.claude.com/docs/en/sessions> ("Manage
-sessions", 2026-11-28, `/export`; 2026-11-21, flags to pass again incl. the tool flags, concurrent resumes); `claude-agent-sdk`
-0.2.189 `types.py:2759` (`setting_sources`), `:2564` (`settings`), `:2477` (`strict_mcp_config`), `:2555` (`cwd`), `:1397-1411`
-(`MessageOrigin`), `:1451-1460` (`AssistantMessage.user_message_uuid(s)`), `:1766-1824` (`ResultMessage`, the uuid fields at
-`:1805-1824`); the uuid echo measured by this plugin on 2026-11-17 (0.2.183, CLI 2.1.326 and 2.1.327), 2026-11-21 (0.2.187, CLI
-2.1.330) and 2026-11-28 (0.2.189, CLI 2.1.332). The 17x cost figure and the list of what still loaded under `setting_sources=[]`
-were measured by this plugin on 2026-09-30. Re-read 2026-10-11 and 2026-10-24 (0.2.165 / 2.1.296, 0.2.174 / 2.1.310).
-Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
+skills", 2026-06-03, descriptions written for triggering, gotchas); <https://code.claude.com/docs/en/plugins/loading> (read
+2026-11-14); <https://code.claude.com/docs/en/agent-sdk/streaming-vs-single-mode> (read 2026-11-17),
+<https://code.claude.com/docs/en/sessions> ("Manage sessions", 2026-11-28, `/export`; 2026-11-21, flags to pass again,
+concurrent resumes); `claude-agent-sdk` 0.2.189 `types.py:2759` (`setting_sources`), `:2564` (`settings`), `:2477`
+(`strict_mcp_config`), `:2555` (`cwd`), `:1397-1411` (`MessageOrigin`), `:1451-1460` (`AssistantMessage.user_message_uuid(s)`),
+`:1766-1824` (`ResultMessage`, the uuid fields at `:1805-1824`); the uuid echo measured by this plugin on 2026-11-17 (0.2.183,
+CLI 2.1.326 and 2.1.327), 2026-11-21 (0.2.187, CLI 2.1.330), 2026-11-28 (0.2.189, CLI 2.1.332) and 2026-12-01 (CLI 2.1.333). The
+17x cost figure and the list of what still loaded under `setting_sources=[]` were measured by this plugin on 2026-09-30. Re-read
+2026-10-11 and 2026-10-24 (0.2.165 / 2.1.296, 0.2.174 / 2.1.310).
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs; re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.

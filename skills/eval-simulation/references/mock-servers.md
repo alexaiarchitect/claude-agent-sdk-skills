@@ -183,3 +183,4 @@ dialect, the shared agent-mock call budget, the `_server.md` guard rule),
 list). Re-read 2026-10-11 against claude-agent-sdk 0.2.165 / Claude Code 2.1.296
 docs.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
+Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs (the permission-modes page changed; nothing here moved).

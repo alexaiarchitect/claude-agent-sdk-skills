@@ -33,7 +33,8 @@ def lint(run_script, agent_dir):
 
 @pytest.mark.parametrize("fixture,expected", [
     ("good", set()),
-    ("drift", {"AGT003", "AGT010", "AGT011", "AGT020", "AGT030", "AGT031",
+    # `drift` pins claude-sonnet-4-5, retired 2026-11-30: AGT012 (error), no longer AGT011.
+    ("drift", {"AGT003", "AGT010", "AGT012", "AGT020", "AGT030", "AGT031",
                "OPT001", "OPT002", "OPT010", "OPT011", "HOK001"}),
     ("inline_main", {"AGT003", "OPT020"}),
     ("entry_env", {"OPT004"}),
@@ -206,17 +207,23 @@ def test_a_pin_below_0_2_177_suppresses_the_warning(run_script, tmp_agent, pin, 
     assert bool(hok011(run_script(LINT, str(project), "--json"))) is fires
 
 
-def test_the_dateless_sonnet_4_5_alias_carries_its_retirement_date(run_script, tmp_path):
-    """The deprecations page (read 2026-11-21): `claude-sonnet-4-5` retires with
-    `claude-sonnet-4-5-20250929` on 2026-11-30, so AGT011 names the date for both."""
+@pytest.mark.parametrize("model", ("claude-sonnet-4-5-20250929", "claude-sonnet-4-5"))
+def test_sonnet_4_5_is_retired_except_on_bedrock(run_script, tmp_path, model):
+    """The deprecations page (read 2026-12-01): Sonnet 4.5, dated and dateless,
+    retired on 2026-11-30 on Anthropic-operated platforms and is still served as a
+    deprecated model on Amazon Bedrock, so AGT012 is an error that names both."""
     (tmp_path / "agent.py").write_text(
         "from claude_agent_sdk import ClaudeAgentOptions\n\n\n"
         "def build_options():\n"
-        "    return ClaudeAgentOptions(model=\"claude-sonnet-4-5\")\n"
+        f"    return ClaudeAgentOptions(model=\"{model}\")\n"
     )
     findings = json.loads(run_script(LINT, str(tmp_path), "--json").stdout)["findings"]
-    agt011 = [f for f in findings if f["id"] == "AGT011"]
-    assert agt011 and "retires 2026-11-30" in agt011[0]["message"], findings
+    assert not [f for f in findings if f["id"] == "AGT011"], findings
+    agt012 = [f for f in findings if f["id"] == "AGT012"]
+    assert agt012 and agt012[0]["severity"] == "error", findings
+    message = agt012[0]["message"]
+    assert "retired on the Claude API since 2026-11-30" in message
+    assert "still served as deprecated on Amazon Bedrock `bedrock-runtime`" in message
 
 
 @pytest.mark.parametrize("model", ("claude-opus-4-5-20251101", "claude-opus-4-5"))

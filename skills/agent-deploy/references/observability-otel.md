@@ -2,11 +2,9 @@
 
 ## Where the telemetry comes from
 
-The SDK produces **no telemetry of its own**. The Claude Code CLI it spawns is
-instrumented — spans around each model request and tool execution, metrics for
-token and cost counters, structured log events for prompts and tool results —
-and it exports **directly to your collector**. The SDK's job is to pass
-configuration through.
+The SDK produces **no telemetry of its own**. The Claude Code CLI it spawns is instrumented — spans around each
+model request and tool execution, metrics for token and cost counters, structured log events for prompts and
+tool results — and it exports **directly to your collector**. The SDK's job is to pass configuration through.
 
 That configuration is environment variables, which you can set in two places:
 
@@ -17,9 +15,8 @@ That configuration is environment variables, which you can set in two places:
 
 ## Turning it on
 
-Three independent signals, each with its own switch and exporter. Nothing is
-exported until `CLAUDE_CODE_ENABLE_TELEMETRY=1` — **exporters alone do
-nothing**, which is `HST030`'s warning case.
+Three independent signals, each with its own switch and exporter. Nothing is exported until
+`CLAUDE_CODE_ENABLE_TELEMETRY=1` — **exporters alone do nothing**, which is `HST030`'s warning case.
 
 | Signal | Contains | Enable with |
 |---|---|---|
@@ -43,13 +40,11 @@ telemetry disabled, a third-party provider, a gateway token — is exactly the s
 in Manual mode"). So a deployment that turns telemetry off also passes `permission_mode` explicitly; and from
 2.1.328 an Agent SDK session in that state ends the turn when it is closed with a question still open.
 
-Two cost fields worth exporting beside the token counters: every `model_usage`
-row carries `costBasis` (`list` | `managed` | `unknown`, Claude Code 2.1.246+)
-and `thinkingTokens`, neither of which is on the 0.2.189 `ModelUsage` TypedDict
-— read both with `.get()`. A dashboard that charts cost without the basis
-cannot tell a list-price estimate from a negotiated one, and `model_usage`
-routinely holds more than one model (measured 2026-10-11: the agent's Sonnet 5.5
-plus the CLI's background `claude-haiku-5-5`), so aggregate per model rather
+Two cost fields worth exporting beside the token counters: every `model_usage` row carries `costBasis` (`list` |
+`managed` | `unknown`, Claude Code 2.1.246+) and `thinkingTokens`, neither of which is on the 0.2.189
+`ModelUsage` TypedDict — read both with `.get()`. A dashboard that charts cost without the basis cannot tell a
+list-price estimate from a negotiated one, and `model_usage` routinely holds more than one model (measured
+2026-10-11: the agent's Sonnet 5.5 plus the CLI's background `claude-haiku-5-5`), so aggregate per model rather
 than taking the first row.
 
 Event fields added recently, worth a column in the collector (from the changelog;
@@ -68,15 +63,13 @@ the monitoring page now documents the `tool_decision` ones and those from 2.1.31
 | every event | `agent_id` (the subagent that raised it) and `parent_agent_id` (the agent that spawned or last resumed it; absent when that is the main session) | 2.1.310 |
 | subagent finished | `total_tool_uses`, which excludes `SubagentHandback` calls (as the SDK's `totalToolUseCount`) | documented 2026-11-21 |
 
-**Alert on `claude_code.tool_decision`.** Its `decision` (`accept`, `reject`,
-`cancelled`) and `source` say who settled each call; two `source` values matter
-to an unattended agent: **`"config"`**, which Claude Code "also reports … when
-the permission prompt request itself fails" — a `can_use_tool` callback or
-`--permission-prompt-tool` returning an invalid result, or the input stream
-closing while the request is pending — and **`"user_abort"`**, which in Agent
-SDK and `-p` sessions "includes interrupting the turn while a `canUseTool` or
-`--permission-prompt-tool` permission request is pending" (treated as a
-reject). With `OTEL_LOG_TOOL_DETAILS=1` the event carries the command.
+**Alert on `claude_code.tool_decision`.** Its `decision` (`accept`, `reject`, `cancelled`) and `source` say who
+settled each call; two `source` values matter to an unattended agent: **`"config"`**, which Claude Code "also
+reports … when the permission prompt request itself fails" — a `can_use_tool` callback or
+`--permission-prompt-tool` returning an invalid result, or the input stream closing while the request is pending
+— and **`"user_abort"`**, which in Agent SDK and `-p` sessions "includes interrupting the turn while a
+`canUseTool` or `--permission-prompt-tool` permission request is pending" (treated as a reject). With
+`OTEL_LOG_TOOL_DETAILS=1` the event carries the command.
 
 **`claude_code.safety_event` is withdrawn: sent 2.1.307–2.1.311, never from 2.1.312.** The monitoring page now
 says so (2026-11-12) and points refused-call audits at `tool_decision` (`decision: "reject"`, `source: "hook"`
@@ -98,22 +91,25 @@ resource attributes of its own; and exports behind a proxy that never answers no
 seconds (`OTEL_EXPORTER_OTLP_TIMEOUT`, up to 30 seconds) instead of hanging. The docs call the cost
 metrics approximations and send billing questions to `costs#manage-costs-for-your-organization`.
 
-**2.1.319 (changelog-only):** `claude_code.session.count` ("Count of sessions started") no longer counts Agent
-SDK `prewarm()` processes that were never claimed. `prewarm()` is a TypeScript SDK API — the Python SDK has
-none. **Docs read 2026-11-14:** the `OTEL_METRICS_INCLUDE_*` switches now govern metric **and event**
-attributes; `app.entrypoint` (`OTEL_METRICS_INCLUDE_ENTRYPOINT=true`) distinguishes `sdk-py`, `sdk-ts`,
-`sdk-cli`, `cli`, `claude-desktop`, `claude-desktop-3p` and `remote*`, and counting distinct
-`user.account_uuid` per entrypoint on `user_prompt` events is the documented active-user recipe;
-`query_source` adds `plugin_model_complete`/`plugin_model_classify` for a mod's own model calls, which
-`/cost`, `--max-budget-usd` and the cost metrics now count (2.1.321); `OTEL_EXPORTER_OTLP_PROTOCOL` defaults
-to `http/protobuf` for an `http(s)://` endpoint from 2.1.323 (set `grpc` for a 4317 endpoint); non-interactive
-sessions leave two built-in hooks out of `hook_execution_complete`'s `num_hooks` (2.1.321). **2.1.326 and the
-docs read 2026-11-17:** a `PreToolUse` hook in **managed** settings that refuses a call now leaves a
-`tool_decision` event and a `permission_denials` entry; `api_request` from a third-party mod's `$.model` call
-carries `marketplace.name`, redacted to `"third-party"` unless `OTEL_LOG_TOOL_DETAILS=1`; a Cowork cloud
-session holds export until its first turn. **2.1.327–2.1.330** (changelog, paraphrased): `/status` and `claude
-doctor` say when an OTel exporter has no endpoint (2.1.328); one malformed `OTEL_RESOURCE_ATTRIBUTES` entry no
-longer drops the rest (2.1.328); Code Mode runs with OTel events or metrics on (2.1.329).
+**Docs read 2026-11-14:** the `OTEL_METRICS_INCLUDE_*` switches now govern metric **and event** attributes;
+`app.entrypoint` (`OTEL_METRICS_INCLUDE_ENTRYPOINT=true`) distinguishes `sdk-py`, `sdk-ts`, `sdk-cli`, `cli`,
+`claude-desktop`, `claude-desktop-3p` and `remote*`, and counting distinct `user.account_uuid` per entrypoint
+on `user_prompt` events is the documented active-user recipe; `query_source` adds
+`plugin_model_complete`/`plugin_model_classify` for a mod's own model calls, which `/cost`, `--max-budget-usd`
+and the cost metrics now count (2.1.321); `OTEL_EXPORTER_OTLP_PROTOCOL` defaults to `http/protobuf` for an
+`http(s)://` endpoint from 2.1.323 (set `grpc` for a 4317 endpoint); **2.1.326 and the docs read 2026-11-17:**
+a `PreToolUse` hook in **managed** settings that refuses a call now leaves a `tool_decision` event and a
+`permission_denials` entry; `api_request` from a third-party mod's `$.model` call carries `marketplace.name`,
+redacted to `"third-party"` unless `OTEL_LOG_TOOL_DETAILS=1`; a Cowork cloud session holds export until its
+first turn. **2.1.327–2.1.330** (changelog, paraphrased): `/status` and `claude doctor` say when an OTel
+exporter has no endpoint (2.1.328); one malformed `OTEL_RESOURCE_ATTRIBUTES` entry no longer drops the rest
+(2.1.328); Code Mode runs with OTel events or metrics on (2.1.329). **Docs 2026-12-01 and 2.1.333:** a
+collector set in the Enterprise Admin Console overrides the endpoint, protocol and gRPC-certificate variables,
+even a managed `OTEL_EXPORTER_OTLP_ENDPOINT` (it uses the `http/*` variables; trust a private CA with
+`NODE_EXTRA_CA_CERTS`); from 2.1.331 such sessions show a **Telemetry** row in `/status`, and one starting
+`not sent to` isn't exporting; Code Mode calls nest under the `REPL` tool span, and `new_context` is absent
+for `REPL`/`Poll`. 2.1.333 runs Code Mode with tracing on (a span per tool call its code makes) and lets mods
+send `claude_code.plugin_event` records (changelog 2.1.333).
 
 **`OTEL_RESOURCE_INCLUDE_HOST=1`** (2.1.326+, documented 2026-11-21) adds `host.name` and `host.id` to the
 **resource block** of metrics, events and traces — not to metric datapoints (Prometheus shows them as labels
@@ -140,13 +136,11 @@ pages) picks another, so a classifier's tokens can show up under a model the age
 | `claude_code.tool` | one tool invocation, with children `claude_code.tool.blocked_on_user` (the permission wait) and `claude_code.tool.execution` |
 | `claude_code.hook` | one hook execution. Needs detailed beta tracing (`ENABLE_BETA_TRACING_DETAILED=1` and `BETA_TRACING_ENDPOINT`), which also changes where logs and traces go; the docs (2026-11-04) say to set it only for debugging, not in production (high export volume, content attributes outside the stable span schema) |
 
-`llm_request`, `tool` and `hook` nest under the enclosing `interaction`. When
-the agent spawns a subagent, the subagent's spans nest under the parent's
-`claude_code.tool` span, so a whole delegation chain is one trace — which is the
-single most useful thing this gives you for a multi-agent deployment.
+`llm_request`, `tool` and `hook` nest under the enclosing `interaction`. When the agent spawns a subagent, the
+subagent's spans nest under the parent's `claude_code.tool` span, so a whole delegation chain is one trace —
+which is the single most useful thing this gives you for a multi-agent deployment.
 
-Spans carry `session.id` by default, so several `query()` calls against one
-session filter into a timeline.
+Spans carry `session.id` by default, so several `query()` calls against one session filter into a timeline.
 
 ## Linking to your application
 
@@ -170,10 +164,9 @@ env={
 }
 ```
 
-The CLI's identity attributes describe **your service's credential**, not the
-end user the agent acted for. To attribute per request, add the user and tenant
-as resource attributes on each `query()` call, percent-encoding the values —
-`OTEL_RESOURCE_ATTRIBUTES` reserves commas, spaces and equals signs.
+The CLI's identity attributes describe **your service's credential**, not the end user the agent acted for. To
+attribute per request, add the user and tenant as resource attributes on each `query()` call, percent-encoding
+the values — `OTEL_RESOURCE_ATTRIBUTES` reserves commas, spaces and equals signs.
 
 The same variable carries cost-centre tags (`department=engineering,cost_center=eng-123`):
 Anthropic's guide to Claude Code costs on Google Cloud (2026-10-27) tags every metric and event that
@@ -193,18 +186,16 @@ returned usage. **Content is not recorded by default.** Four opt-in variables ad
 | `OTEL_LOG_TOOL_CONTENT=1` | a `tool.output` span event with file contents, Bash output and MCP/WebFetch/WebSearch results, truncated at 60 KB (`CLAUDE_CODE_OTEL_CONTENT_MAX_LENGTH`). Requires tracing |
 | `OTEL_LOG_RAW_API_BODIES` | full Messages API request and response JSON, including the entire conversation history. `1` for inline, `file:<dir>` for untruncated on disk. Enabling it implies consent to everything the three above reveal |
 
-Leave all four unset unless the pipeline is approved to store what the agent
-handles. For an agent that reads customer data, the debugging value is real and
-the exposure is total; decide once, in writing.
+Leave all four unset unless the pipeline is approved to store what the agent handles. For an agent that reads
+customer data, the debugging value is real and the exposure is total; decide once, in writing.
 
 ## When OpenTelemetry is not the right answer
 
 For an LLM-shaped view — prompts, completions, tool calls as first-class objects rather than spans —
-**OpenInference** publishes `openinference-instrumentation-claude-agent-sdk` (Arize). It instruments
-the SDK from your side of the process boundary rather than reading the CLI's export, so it sees what
-your code sees and nothing the subprocess does internally. The two are complementary: OTEL for
-operational health, OpenInference (or Braintrust, Langfuse, LangSmith, MLflow) for trace inspection
-and eval tooling.
+**OpenInference** publishes `openinference-instrumentation-claude-agent-sdk` (Arize). It instruments the SDK
+from your side of the process boundary rather than reading the CLI's export, so it sees what your code sees and
+nothing the subprocess does internally. The two are complementary: OTEL for operational health, OpenInference
+(or Braintrust, Langfuse, LangSmith, MLflow) for trace inspection and eval tooling.
 
 An agent that calls the Claude API or Managed Agents directly, rather than through the Agent SDK's
 CLI, is traced differently: the `anthropic` package emits its own spans and the API can deliver
@@ -232,7 +223,7 @@ reference, traces beta, `claude_code.safety_event` withdrawn, `app.entrypoint` v
 <https://code.claude.com/docs/en/env-vars>; <https://github.com/Arize-ai/openinference> (package
 `openinference-instrumentation-claude-agent-sdk`); `anthropics/claude-cookbooks` `observability/opentelemetry_tracing.ipynb` at
 `a162e01` (Claude API and Managed Agents tracing); <https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md>
-(2.1.300–2.1.332 as dated above); <https://code.claude.com/docs/en/permission-modes#which-mode-a-non-interactive-run-starts-in>
+(2.1.300–2.1.333 as dated above); <https://code.claude.com/docs/en/permission-modes#which-mode-a-non-interactive-run-starts-in>
 (why telemetry-off sessions could start in `auto` before v2.1.302; "Default classifier model"),
 <https://code.claude.com/docs/en/agent-sdk/cost-tracking>;
 <https://claude.com/resources/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud> ("Manage costs
@@ -240,11 +231,13 @@ and demonstrate ROI for Claude Code on Google Cloud", 2026-10-27, cost-centre ta
 plugin, agent and MCP server); the 2.1.326 changelog (host attributes, managed-hook `tool_decision`, Cowork hold) and the
 monitoring page read 2026-11-17 (`marketplace.name` on mod calls); <https://code.claude.com/docs/en/monitoring-usage>
 ("Monitoring", 2026-11-21, `OTEL_RESOURCE_INCLUDE_HOST` and its troubleshooting and privacy notes, `classifier_category`
-policies, `total_tool_uses`; 2026-11-28, `assistant_response` with `tool_use_id`, Code Mode `request_id`); the 2.1.327–2.1.332
-changelog sections (2.1.331 `gen_ai.*` span attributes and 2.1.332 Desktop `service.name`, neither on the monitoring page); <https://claude.dev/blog/chaos-loop-claude-docs-launch/>
-("Using a "chaos loop" to harden the Claude Docs launch: 60 server errors across billions of requests", 2026-11-17, telemetry
-the agent reads and extends, queries reporting rows scanned against returned); `claude-agent-sdk` 0.2.189
-`_internal/transport/subprocess_cli.py` (env merge and trace-context injection), `types.py:1740` (`ModelUsage`). The two-model
-`model_usage` and `costBasis: "list"` were measured by this plugin on 2026-10-11 against SDK 0.2.165 with bundled CLI 2.1.294;
-`safety_stops` on 2026-10-24 on CLI 2.1.310. Re-read 2026-10-11 and 2026-10-24 (0.2.165 / 2.1.296, 0.2.174 / 2.1.310).
-Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
+policies, `total_tool_uses`; 2026-11-28, `assistant_response` with `tool_use_id`, Code Mode `request_id`; 2026-12-01, the Admin
+Console collector, `/status` Telemetry row, `REPL` spans); the 2.1.327–2.1.332 changelog sections (2.1.331 `gen_ai.*` span
+attributes and 2.1.332 Desktop `service.name`, neither on the monitoring page);
+<https://claude.dev/blog/chaos-loop-claude-docs-launch/> ("Using a "chaos loop" to harden the Claude Docs launch: 60 server
+errors across billions of requests", 2026-11-17, telemetry the agent reads and extends, queries reporting rows scanned against
+returned); `claude-agent-sdk` 0.2.189 `_internal/transport/subprocess_cli.py` (env merge and trace-context injection),
+`types.py:1740` (`ModelUsage`). The two-model `model_usage` and `costBasis: "list"` were measured by this plugin on 2026-10-11
+against SDK 0.2.165 with bundled CLI 2.1.294; `safety_stops` on 2026-10-24 on CLI 2.1.310. Re-read 2026-10-11 and 2026-10-24
+(0.2.165 / 2.1.296, 0.2.174 / 2.1.310). Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs; re-read
+2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.

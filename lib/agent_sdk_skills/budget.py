@@ -40,6 +40,18 @@ Two more, measured on 0.2.165 / CLI 2.1.294 (2026-10-11) and still so on
   TypedDict declares. So the readers below loop over every entry and use
   `.get()`: see :func:`models_billed` and :func:`cost_basis_is_list`.
 
+One more, read 2026-12-01 and not measured (Claude Code 2.1.334 changelog; the pinned
+0.2.189 bundles 2.1.332): from 2.1.334 the `auto` auto-compact window on most 1M
+models is about 400K tokens for `-p` and SDK runs too (rolling out), so a long case
+can compact near 367K where it used to run on. A compaction changes turns, tokens and
+cost, so compare efficiency only between runs on the same CLI; the opt-outs are
+`CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000` in `env` (it wins over the other routes),
+`modelSettings.<model>.autoCompactWindow` in `settings`, or
+`extra_args={"autocompact": "1M"}`. Two smaller 2.1.333 changes reach the same runs:
+`--allowedTools`/`--tools` take one comma-joined value (the SDK already joins
+`allowed_tools`), and background work stops when the SDK host exits (setting
+`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` keeps it).
+
 The efficiency table is deliberately lower-is-better and deliberately separate
 from pass/fail. A cheaper agent that fails is not better; but between two agents
 that both pass, the one using half the turns is the one to keep, and nothing in a

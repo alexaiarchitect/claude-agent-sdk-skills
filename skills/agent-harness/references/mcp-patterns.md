@@ -135,30 +135,24 @@ once without the token and deletes the rejected one. In a `claude -p` or SDK run
 token could not be read fails with a stored-credentials error. A plugin's `stdio` server also gets `CLAUDE_PROJECT_DIR`
 substituted, beside `CLAUDE_PLUGIN_ROOT` and `CLAUDE_PLUGIN_DATA`.
 
-Fixes that an SDK agent can feel (Claude Code 2.1.305–2.1.332):
+Fixes that an SDK agent can feel (Claude Code 2.1.305–2.1.333):
 
 - **2.1.327–2.1.330** (changelog, paraphrased): `claude mcp add-json <name> -` takes the JSON on stdin, so tokens stay off the
-  command line (run it outside a session); `claude mcp add`/`remove --scope project` keep the other keys of `.mcp.json` and stop
-  on a file that lists servers at the top level (`Can't add to .mcp.json: it lists servers at the top level`); 2.1.328 leaves
-  out a tool whose schema can't be sent and tells Claude, now also with flag fetching off; 2.1.329 no longer keeps a removed
-  plugin's server connected in a headless session after `reload_plugins` and tells Claude when a server's tools failed to load
-  under tool search; 2.1.330 fixes the "JSON schema is invalid" turn failures and the session-file growth seen when many tools
-  carry schemas the API refuses, and a server a subagent declares being shut down early;
-- **2.1.326**: parallel MCP tool calls no longer read another call's saved result; a call to a server the SDK host just
-  removed is refused; a root `anyOf`/`oneOf` input schema is sent with every branch merged; with `claude -p` an
-  `@server:resource` mention stays plain text; a mid-session `managed-mcp.json` may apply at the next check;
+  command line; `claude mcp add`/`remove --scope project` keep `.mcp.json`'s other keys and stop on a file that lists servers
+  at the top level (`Can't add to .mcp.json: it lists servers at the top level`); 2.1.328 leaves out a tool whose schema can't
+  be sent and tells Claude; 2.1.330 fixes the "JSON schema is invalid" turn failures. **2.1.333**: a remote tool no longer runs
+  twice when a session is backgrounded during a background subagent's wait, and an HTTP server without a GET stream
+  no longer hangs up to 5 minutes after its response stream closes;
+- **2.1.326**: parallel MCP tool calls no longer read another call's saved result; a root `anyOf`/`oneOf` input schema is
+  sent with every branch merged; with `claude -p` an `@server:resource` mention stays plain text;
 - a server passed with the SDK's `setMcpServers` (TypeScript; the Python client has no such call at 0.2.189) is no longer
   replaced by a same-named server from the user's settings (2.1.305);
 - an HTTP MCP tool call is no longer sent twice when the connection closes mid-call: only read-only or idempotent tools are
   retried (2.1.307), so mark a tool's annotations honestly; and a turn no longer starts without an SDK MCP server's latest tools
   while a background task runs (2.1.307);
-- a call that times out in a non-interactive session while the server's elicitation goes unanswered now tells Claude "that no
-  answer came and not to repeat the call" (2.1.310) — an unattended agent cannot answer elicitations, so mock such a tool rather
-  than wait;
-- subagents can use MCP tools from servers that finish connecting after they started (2.1.311); a plugin server's
-  `headersHelper` no longer gets a corrupted `CLAUDE_PLUGIN_ROOT` and URL when a credential-named variable is set to `1`
-  (2.1.316); an MCP tool called before it is loaded returns an error carrying its input schema (2.1.318), so Claude can retry
-  with the right arguments;
+- a non-interactive call that times out on an unanswered elicitation tells Claude not to repeat it (2.1.310): mock such a tool;
+- a plugin server's `headersHelper` no longer gets a corrupted `CLAUDE_PLUGIN_ROOT` (2.1.316); an MCP tool called before it is
+  loaded returns an error carrying its input schema (2.1.318), so Claude can retry with the right arguments;
 - a malformed reply from a local or WebSocket server no longer leaves a call hanging up to 30 minutes (2.1.331); an SSE server
   whose stream moved or died is reconnected instead of refusing calls, and task ids up to 1,024 characters work (2.1.332).
 
@@ -191,8 +185,8 @@ a headless run has nobody to answer, so keep elicitation out of such servers. Si
 `lastUpdatedAt` or `ttlMs`. A `claude -p` run does not wait for MCP work in the background when it ends: a remote MCP task goes
 on, and the result of a call that automatic backgrounding moved is lost.
 
-**TypeScript diverges, Python doesn't follow (0.2.189).** The TS SDK 0.3.326 can send `mcpServers` in the initialize request
-(`mcpServersDelivery: 'initialize'`); Python 0.2.189 still passes servers as `--mcp-config` JSON on the command line
+**TypeScript diverges, Python doesn't follow (0.2.189).** The TS SDK sends `mcpServers` in the initialize request by default
+from 0.3.333 (`mcpServersDelivery: 'initialize'`, breaking; `'argv'` for a CLI older than 2.1.326); Python 0.2.189 still passes servers as `--mcp-config` JSON on the command line
 (`_internal/transport/subprocess_cli.py:635-641`, checked 2026-11-21), so a very large inline config still lands in argv. TS
 0.3.327 deprecates `createSdkMcpServer()` servers in an agent's `mcpServers` (ignored with a warning; move them to the top
 level); `archiveSession()` and `matchDeniedModels()` are TS-only too.
@@ -216,12 +210,15 @@ runner's `list-tools` subcommand asks the server.
 
 The `SystemMessage(subtype="init")` event lists the session's tools, including `mcp__` names, but only for servers that
 connected in time or had a cached tool list. A server that has not connected is simply absent from that list — read
-`get_mcp_status()` rather than concluding the tools do not exist.
+`get_mcp_status()` rather than concluding the tools do not exist. From a shell the errors page (2026-12-01) checks the same way:
+run `claude -p … --output-format stream-json --verbose` and look for the server as `connected` in `init`'s `mcp_servers`.
+`claude mcp add --web` (2.1.330+, a claude.ai login on Pro, Max or Ultra; `mcp`, 2026-12-01) adds a connector that lives on
+claude.ai, so `claude mcp remove` can't remove it and it needs flag fetching — not a route for an API-key SDK host.
 
 Sources: <https://code.claude.com/docs/en/agent-sdk/mcp> (naming, transports, allowing tools, connection timing, error
 handling), <https://code.claude.com/docs/en/agent-sdk/custom-tools> (the `@tool` contract, content types, error handling,
 annotations, TypeScript-only `permission_policy` and `destructiveHint`), <https://code.claude.com/docs/en/mcp> ("Connect
-Claude Code to tools via MCP", 2026-11-28, "Use skills from MCP servers" and where they aren't supported, task conditions and
+Claude Code to tools via MCP", 2026-12-01, `claude mcp add --web`; 2026-11-28, "Use skills from MCP servers" and where they aren't supported, task conditions and
 poll clamps, connector ranking; 2026-11-21, day-long retries, `add-json -`, `ttlMs`/`pollIntervalMs`, cloud-session tasks,
 connector `ask` tools in `-p`, invalid schemas; 2026-11-17, `anyOf`/`oneOf`, resource mentions in `-p`; 2026-11-08, task answer
 fields, the 7-day negotiation skip; output limits, `mcp_server_errors`, tool search through a gateway, 401 reconnects,
@@ -230,11 +227,11 @@ stored-credentials error), <https://code.claude.com/docs/en/settings-reference> 
 <https://code.claude.com/docs/en/plugins/manifest-reference#mcpservers> (`requestTimeout`, `CLAUDE_PROJECT_DIR` for `stdio`),
 <https://code.claude.com/docs/en/permission-modes> (`dontAsk`'s always-denied list), <https://code.claude.com/docs/en/permissions#mcp>
 (rule syntax, `_` normalisation, plugin form), <https://code.claude.com/docs/en/env-vars> (`CLAUDE_CODE_MAX_MCP_DESCRIPTION_LENGTH`,
-`CLAUDE_CODE_CONFIG_LOCK_WAIT_MS`, `MCP_PROTOCOL_NEGOTIATION`), <https://code.claude.com/docs/en/errors> (the config-lock error),
+`CLAUDE_CODE_CONFIG_LOCK_WAIT_MS`, `MCP_PROTOCOL_NEGOTIATION`), <https://code.claude.com/docs/en/errors> (the config-lock error; the `init` MCP check, 2026-12-01),
 <https://code.claude.com/docs/en/agent-sdk/python> (`task_type` values incl. `mcp_task`, read 2026-11-14),
 <https://code.claude.com/docs/en/agent-sdk/tool-search> (on by default, `ENABLE_TOOL_SEARCH`, the 10 % threshold),
-<https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.299–2.1.332 MCP entries as dated above), the TypeScript
-SDK `CHANGELOG.md` 0.3.325–0.3.327 (TS-only items); <https://claude.com/resources/articles/skills-over-mcp-tasks-and-more> ("MCP
+<https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.299–2.1.333 MCP entries as dated above), the TypeScript
+SDK `CHANGELOG.md` 0.3.325–0.3.333 (TS-only items); <https://claude.com/resources/articles/skills-over-mcp-tasks-and-more> ("MCP
 servers can now ship skills, run tasks, and more with Claude", 2026-11-24, skills shipped by servers, tasks and elicitation
 in the apps); <https://www.anthropic.com/research/writing-tools-for-agents> ("Writing effective tools for AI agents",
 2025-09-11, search over list, consolidation, namespacing, `response_format`, truncation, actionable errors, parameter names);
@@ -248,3 +245,4 @@ advanced tool use for Claude", 2025-11-24, the Tool Search Tool thresholds, Tool
 2026-10-11 against claude-agent-sdk 0.2.165 / Claude Code 2.1.296 docs; re-read 2026-10-24 against claude-agent-sdk 0.2.174
 / Claude Code 2.1.310 docs (`__init__.py` unchanged through 0.2.189).
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
+Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.

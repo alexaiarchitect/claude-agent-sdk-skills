@@ -27,8 +27,8 @@ branch on them and a test may assert them.
 | Id | Severity | Trigger | Why |
 |---|---|---|---|
 | `AGT010` | warn | a model id written as a literal in the options | dated ids are retired and the agent stops working on a date nobody wrote down. `os.getenv("CLAUDE_MODEL", "...")` is **not** a finding: the default is graded, the pattern is not |
-| `AGT011` | warn | a **deprecated** id (a committed retirement date) or a retirement-eligible one | there is a clock on it, and for a deprecated id the message carries the date — `claude-sonnet-4-5-20250929` was deprecated 2026-09-30 and retires **2026-11-30**; `claude-opus-4-5-20251101` and the dateless `claude-opus-4-5` (deprecated 2026-11-23) retire **2027-01-22**. See [model-policy.md](model-policy.md) for whose clock |
-| `AGT012` | **error** | a retired id | requests fail outright |
+| `AGT011` | warn | a **deprecated** id (a committed retirement date) or a retirement-eligible one | there is a clock on it, and for a deprecated id the message carries the date — `claude-opus-4-5-20251101` and the dateless `claude-opus-4-5` (deprecated 2026-11-23) retire **2027-01-22**. See [model-policy.md](model-policy.md) for whose clock |
+| `AGT012` | **error** | a retired id | requests fail outright. Since 2026-11-30 that includes `claude-sonnet-4-5-20250929` and `claude-sonnet-4-5`, retired on the Claude API that day; the message adds that Amazon Bedrock (`bedrock-runtime`) still serves them as deprecated |
 | `OPT012` | warn | no `model` and no `fallback_model` | the session starts on Claude Code's default. Measured on the build machine: the CLI default (`claude-fable-5-1`) cost about 4x what Sonnet cost for the same trivial prompt, and a model that can change under you makes results incomparable |
 | `SUB002` | warn / **error** | an `AgentDefinition` pins a retiring / retired id | same clock, one level down |
 
@@ -185,3 +185,4 @@ securing coding agents", 2026-11-23, allow rules that run arbitrary code, human 
 <https://code.claude.com/docs/en/hooks#json-output> (`continue` and `PreToolUse`); <https://code.claude.com/docs/en/agent-sdk/hooks>
 ("Intercept and control agent behavior with hooks", 2026-11-21, `{}` as no decision).
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
+Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs (Sonnet 4.5 retired 2026-11-30 except on Bedrock).

@@ -36,20 +36,20 @@ context to fall back on.
 | `effort`, `permissionMode`, `initialPrompt` | no | a `permissionMode` of `"auto"` is applied only when auto mode is available to that subagent |
 
 The **Agent tool itself** also takes an `effort` input (Claude Code **2.1.292+**), so Claude can ask for a cheaper or
-harder-thinking subagent per call without the definition changing; effort carries over across a model fallback. **Which
-level a subagent runs at** (`sub-agents`, 2026-11-21; not forks, forked skills or teammates): the first that applies of
-`CLAUDE_CODE_EFFORT_LEVEL`, the `effort` of the subagent that spawned it or a level set for the current turn only (a
-skill's `effort`), then `CLAUDE_CODE_SUBAGENT_EFFORT` (2.1.316; the env-vars page read 2026-11-04 still does not list it, the one read 2026-11-21 does); with none, a subagent on the main
-conversation's model runs at the session's level, and on another model that level does not apply (from 2.1.317 it uses
-that model's saved level or default). So set `effort` in the definition when it matters. An Agent-call `model` parameter
-"takes a model alias: `sonnet`, `opus`, `haiku`, or `fable`" — not a full id or `inherit`; the definition's `model`
-field still can. **`inherit` means the spawning agent's model** (docs 2026-11-14): the model order is per-call alias,
-definition `model`, `CLAUDE_CODE_SUBAGENT_MODEL`, then the parent's model. **The built-in Explore subagent runs on the
-parent conversation's model** (Fable → Opus on the API; stays Fable on Bedrock, Vertex, Foundry and gateways) — define
-your own `Explore` with `model: haiku` to keep exploration cheap, and keep small models on work where a mistake is cheap
-to spot (finding files, running tests, reading logs), never on edits or judgment calls (Osmani, 2026-11-09, article
-#42). From 2.1.325 a subagent with its own model stays off the plan-mode model, and from 2.1.330 a skill's `model`
-leaves subagents on the session model and a subagent's model fallback carries over.
+harder-thinking subagent per call without the definition changing; effort carries over across a model fallback (from 2.1.333
+hooks see the subagent's own level after one). **Which level a subagent runs at** (`sub-agents`, 2026-11-21; not forks, forked
+skills or teammates): the first that applies of `CLAUDE_CODE_EFFORT_LEVEL`, the `effort` of the subagent that spawned it or a
+level set for the current turn only (a skill's `effort`), then `CLAUDE_CODE_SUBAGENT_EFFORT` (2.1.316; the env-vars page read
+2026-11-04 still does not list it, the one read 2026-11-21 does); with none, a subagent on the main conversation's model runs at
+the session's level, and on another model that level does not apply (from 2.1.317 it uses that model's saved level or default).
+So set `effort` in the definition when it matters. An Agent-call `model` parameter "takes a model alias: `sonnet`, `opus`,
+`haiku`, or `fable`" — not a full id or `inherit`; the definition's `model` field still can. **`inherit` means the spawning
+agent's model** (docs 2026-11-14): the model order is per-call alias, definition `model`, `CLAUDE_CODE_SUBAGENT_MODEL`, then the
+parent's model. **The built-in Explore subagent runs on the parent conversation's model** (Fable → Opus on the API; stays Fable
+on Bedrock, Vertex, Foundry and gateways) — define your own `Explore` with `model: haiku` to keep exploration cheap, and keep
+small models on work where a mistake is cheap to spot (finding files, running tests, reading logs), never on edits or judgment
+calls (Osmani, 2026-11-09, article #42). From 2.1.325 a subagent with its own model stays off the plan-mode model, and from
+2.1.330 a skill's `model` leaves subagents on the session model and a subagent's model fallback carries over.
 
 In Python the multi-word names keep their **camelCase** spelling (`disallowedTools`, `mcpServers`, `maxTurns`) to
 match the wire format. This catches people out constantly; a `max_turns=` keyword on an `AgentDefinition` is not the
@@ -79,7 +79,7 @@ a tree.
 |---|---|---|---|
 | depth | `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` in `env` | 3 layers (`1` stops your subagents from spawning any) | the bottom layer does the work itself |
 | background check-ins | `CLAUDE_CODE_WORKER_CHECKIN_SCHEDULE` in `env` | none | comma-separated whole seconds, `1`–`86400` (e.g. `600,1800,3600`), the last value repeating. Plain digits only, or it reads as unset. It **replaces** `CLAUDE_CODE_AUTO_BACKGROUND_WORKER_CHECKIN_SECONDS`, removed in 2.1.283 |
-| concurrency | `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` in `env` | 20 at once | refuses to spawn, returning `Concurrent subagent limit reached` as the tool result |
+| concurrency | `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` in `env` | at least 20 at once (docs 2026-12-01; ultracode sessions exempt) | refuses to spawn, returning `Concurrent subagent limit reached` as the tool result |
 | spend | `max_budget_usd` (a query option) | none | refuses new subagents, stops running background ones, ends the query with `error_max_budget_usd` |
 
 In Python, `env` is **merged** into the inherited environment (in TypeScript it replaces it). The parent's `max_turns`
@@ -105,49 +105,50 @@ set of `subagent_type` values sees `fork`. Deny forks only with `disallowed_tool
 still run); turn fork mode off entirely with `CLAUDE_CODE_FORK_SUBAGENT=0` in `env`. From 2.1.307 forks launched
 together are each told which launch is theirs, so they rarely start each other's work.
 
-**The built-in `web-fetch` subagent** (`sub-agents`, 2026-11-28). In sessions that use it Claude reads web pages through this
-helper (Haiku, or the starting model when Haiku isn't available): the main conversation, forks and teammates have no
-`WebFetch` tool of their own, while other Agent-tool subagents still call it. On 2.1.332 the `init` `tools` list drops
-`WebFetch` and `agents` gains `web-fetch` (measured 2026-11-28). It skips CLAUDE.md like Explore and Plan, is exempt from the
-`availableModels` fallback, starts in `dontAsk` when `WebFetch(domain:…)` allow rules cover every URL, and runs only managed
-`SubagentStart`/`SubagentStop` hooks. A grader expecting a main-thread `WebFetch` call now sees an Agent call.
+**The built-in `web-fetch` subagent** (`sub-agents`, 2026-11-28). When the helper is enabled (a flag, not a version) Claude
+reads web pages through it (Haiku, or the starting model when Haiku isn't available): the main conversation, forks and
+teammates have no `WebFetch` tool of their own, while other Agent-tool subagents still call it. The `init` lists follow the
+flag, not the CLI: on 2.1.332 they dropped `WebFetch` and added `web-fetch` on 2026-11-28, and on the same binary showed the
+reverse on 2026-12-01, so never pin them. It skips CLAUDE.md like Explore and Plan, is exempt from the `availableModels`
+fallback, starts in `dontAsk` when `WebFetch(domain:…)` allow rules cover every URL, and runs only managed
+`SubagentStart`/`SubagentStop` hooks. A grader expecting a main-thread `WebFetch` call may see an Agent call.
 
 **Who waits.** With `run_in_background` omitted, "your main agent's call runs the new agent in the background, and a
 subagent's call waits for it": from the main agent the Agent tool result has `status: "async_launched"` and the report
-arrives in a later turn (Claude still waits, `status: "completed"`, when its next step needs it); from a subagent the
-call blocks unless the definition sets `background=True`. In `-p` and SDK runs the spawning subagent waits only for a
+arrives in a later turn (Claude still waits, `status: "completed"`, when its next step needs it); from a subagent the call
+blocks unless the definition sets `background=True`. In `-p` and SDK runs the spawning subagent waits only for a
 **foreground** nested subagent; a background one reports to the main conversation if it outlasts its spawner. From
 **2.1.328** subagents also wait for their own subagents by default with `CLAUDE_CODE_FORK_SUBAGENT=0`, and `-p` counts a
-chain of background subagents against one 10-minute wait (`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS`). "Before Python SDK
-v0.2.169, agents that your subagents started also ran in the background by default." With
-`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` in `env`, "Claude waits for subagents to finish before it continues".
-**Background subagents keep fewer tools:** every MCP tool, `SubagentHandback` if they report through it, and a fixed
-built-in list; "Don't rely on other built-in tools in a background subagent" — Claude Code removes them whether
-inherited or listed, silently unless `tools` resolves to nothing. Every subagent loses `AskUserQuestion`,
+chain of background subagents against one 10-minute wait (`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS`). From 2.1.333 an SDK
+session ends background commands, monitors and wakeups once its host process is gone and no subagent is running
+(`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` keeps them), and stream-json output can carry `keep_alive` lines, which 0.2.189
+skips as an unknown type (changelog 2.1.333). "Before Python SDK v0.2.169, agents that your subagents started also ran in
+the background by default." With `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` in `env`, "Claude waits for subagents to finish
+before it continues". **Background subagents keep fewer tools:** every MCP tool, `SubagentHandback` if they report through
+it, and a fixed built-in list; "Don't rely on other built-in tools in a background subagent" — Claude Code removes them
+whether inherited or listed, silently unless `tools` resolves to nothing. Every subagent loses `AskUserQuestion`,
 `EnterPlanMode` and `propose_skills`. The built-in Explore and Plan agents can finish without an agent ID, so resume a
 custom or `general-purpose` one.
 
-Since 2.1.299 an agent's `tools:` list that names an MCP server takes only **that server's** tools. From 2.1.304 a
-plugin can't keep a headless run going past `--max-turns` by spawning subagents; from 2.1.311 subagents can use MCP tools from servers that finish connecting after the subagent started; from 2.1.314 the
-parent of a long SDK turn no longer keeps each subagent's tool results until the turn ends; from 2.1.318 background
-subagents move a shell command to the background after 3 minutes on all providers; from 2.1.321 `-p` can exit 0 before a subagent's backgrounded
-command finishes (raise `BASH_DEFAULT_TIMEOUT_MS`); from 2.1.326 `isolation: worktree` refuses branch-rewriting git
-commands. **2.1.327–2.1.330** (changelog, paraphrased): a subagent resumed by a sibling follows the session's permission
-settings (it may ask, or be refused) and no longer takes the sibling's model and effort; the main conversation now hears
-when a background agent finished after its spawner ended unread; an SDK session no longer waits on a background agent
-stopped just as it finished; the first subagent waits up to 1.5 s (10 s in `-p`) for model settings; of two agent files
-with one name, the pick no longer depends on search order. **2.1.331–2.1.332:** Claude is told when Agent-tool permission
-rules dropped a message to an ended subagent; Bedrock subagents fall back to the model's own profile when the parent's region
-has none; Code Mode subagents no longer stall after 10 minutes. The docs (2026-11-28) add that a `tools` list without Edit or
-Write still lets a subagent change files through Bash, that Claude Code can remove an `isolation: worktree` worktree the
-subagent left unchanged, and that inline `mcpServers` disconnect when the last agent using them finishes. **Naming a subagent
-asks, it doesn't force:** "mention it by name" asks and an @-mention "tells Claude to run" it — so an eval that needs a
-subagent asserts its `parent_tool_use_id`.
+Since 2.1.299 an agent's `tools:` list that names an MCP server takes only **that server's** tools. From 2.1.304 a plugin can't
+keep a headless run going past `--max-turns` by spawning subagents; from 2.1.311 subagents can use MCP tools from servers that
+finish connecting after the subagent started; from 2.1.314 the parent of a long SDK turn no longer keeps each subagent's tool
+results until the turn ends; from 2.1.318 background subagents move a shell command to the background after 3 minutes on all
+providers; from 2.1.321 `-p` can exit 0 before a subagent's backgrounded command finishes (raise `BASH_DEFAULT_TIMEOUT_MS`);
+from 2.1.326 `isolation: worktree` refuses branch-rewriting git commands. **2.1.327–2.1.330** (changelog, paraphrased): a
+subagent resumed by a sibling follows the session's permission settings and no longer takes the sibling's model and effort; an
+SDK session no longer waits on a background agent stopped just as it finished. **2.1.331–2.1.332:** Claude is told when
+Agent-tool permission rules dropped a message to an ended subagent; Bedrock subagents fall back to the model's own profile when
+the parent's region has none; Code Mode subagents no longer stall after 10 minutes. **2.1.333:** a subagent's MCP server no
+longer gets the tool descriptions of a same-named server. The docs (2026-11-28) add that a `tools` list without Edit or Write
+still lets a subagent change files through Bash, that Claude Code can remove an `isolation: worktree` worktree the subagent left
+unchanged, and that inline `mcpServers` disconnect when the last agent using them finishes. **Naming a subagent asks, it doesn't
+force:** "mention it by name" asks and an @-mention "tells Claude to run" it — so an eval that needs a subagent asserts its
+`parent_tool_use_id`.
 
-Opus 5 delegates more readily than earlier models, so these matter most there. With the `claude_code` system-prompt
-preset, Claude Code adds a line telling Claude not to call the Agent tool unless asked; with a custom prompt or no
-system prompt, it does not, and you have to add that instruction yourself. Both only steer — the limits are what
-enforce.
+Opus 5 delegates more readily than earlier models, so these matter most there. With the `claude_code` system-prompt preset,
+Claude Code adds a line telling Claude not to call the Agent tool unless asked; with a custom prompt or no system prompt, it
+does not, and you have to add that instruction yourself. Both only steer — the limits are what enforce.
 
 ## Filesystem subagents
 
@@ -166,13 +167,12 @@ There is no `SubagentStartMessage`. Subagent activity arrives as:
   when `include_hook_events=True` **and** a hook is registered;
 - `AssistantMessage` / `UserMessage` whose `parent_tool_use_id` is the spawning tool-use id.
 
-The **TypeScript** Agent SDK additionally puts `agent_id` on a subagent's assistant and user messages from v0.3.292,
-equal to the `task_id` of that subagent's task events, which is the reliable way to attribute interleaved parallel
-subagents. **Python has no such field** on `AssistantMessage` or `UserMessage` at 0.2.189 — `parent_tool_use_id` is
-what a Python reader correlates on. (From 0.2.166, `agent_id` does appear on the four tool-lifecycle *hook inputs*;
-that is a 0.2.166+ fact and a different surface.) Subagent transcripts record real token usage and stop reasons for
-streamed responses from 2.1.307 (before, placeholders and an empty stop reason), which matters to anyone pricing or
-grading from the session files.
+The **TypeScript** Agent SDK additionally puts `agent_id` on a subagent's assistant and user messages from v0.3.292, equal
+to the `task_id` of that subagent's task events, which is the reliable way to attribute interleaved parallel subagents.
+**Python has no such field** on `AssistantMessage` or `UserMessage` at 0.2.189 — `parent_tool_use_id` is what a Python
+reader correlates on. (From 0.2.166, `agent_id` does appear on the four tool-lifecycle *hook inputs*; that is a 0.2.166+
+fact and a different surface.) Subagent transcripts record real token usage and stop reasons for streamed responses from
+2.1.307 (before, placeholders and an empty stop reason), which matters to anyone pricing or grading from the session files.
 
 Since v2.1.210 Claude Code scans a subagent's final message for instruction-shaped patterns and neutralises them in
 place (sometimes prepending a `[harness: ...]` line), which an exact-match grader on that message should know.
@@ -208,27 +208,26 @@ convention, not something the SDK provides; the SDK's own subagents are orchestr
 its Messages API (2026-11-25) woke a coordinator only for new kinds of records, one worker per kind (`subagent-decisions.md`).
 
 **A harness written per task.** Claude Code's dynamic workflows (Shihipar, Bidasaria, 2026-06-02) let Claude write a
-multi-agent harness for the task in front of it, as a script run by Claude Code's Workflow tool outside the
-conversation context, to counter three failure modes of one long context: declaring done after partial progress,
-preferring its own findings when judging, and drifting from the goal. The Workflow tool is Claude Code's, not an SDK
-API (it appears in the SDK `init` tool list, but no SDK page documents it), and the article calls an SDK harness
-"static". In an SDK app its patterns — classify-and-act, fan-out-and-synthesize, adversarial verification,
-generate-and-filter, tournament, loop until done — are built from `agents` and the Agent tool or from several
-`query()` calls; keep agents that read untrusted content away from high-privilege tools, and keep the fold rules
-above: "most traditional coding tasks do not need a panel of 5 reviewers".
+multi-agent harness for the task in front of it, as a script run by Claude Code's Workflow tool outside the conversation
+context, to counter three failure modes of one long context: declaring done after partial progress, preferring its own
+findings when judging, and drifting from the goal. The Workflow tool is Claude Code's, not an SDK API (it appears in the SDK
+`init` tool list, but no SDK page documents it), and the article calls an SDK harness "static". In an SDK app its patterns —
+classify-and-act, fan-out-and-synthesize, adversarial verification, generate-and-filter, tournament, loop until done — are
+built from `agents` and the Agent tool or from several `query()` calls; keep agents that read untrusted content away from
+high-privilege tools, and keep the fold rules above: "most traditional coding tasks do not need a panel of 5 reviewers".
 
 Sources: <https://code.claude.com/docs/en/agent-sdk/subagents> ("Subagents in the SDK", 2026-11-21, `tools` not pre-approving,
 `memory` tools, Explore/Plan IDs, `autoCompactWindow`; AgentDefinition configuration, what subagents inherit, tool
 restrictions, caps, Opus 5, output scanning, `#explicit-invocation` read 2026-11-17), <https://code.claude.com/docs/en/sub-agents>
 ("Create custom subagents", 2026-11-28, the `web-fetch` helper, Bash without Edit/Write, worktree removal, inline MCP
-disconnects; 2026-11-21, effort precedence, background tools, the `-p`/SDK waiting rule, `propose_skills`; 2026-11-17,
+disconnects; 2026-12-01, "at least 20"; 2026-11-21, effort precedence, background tools, the `-p`/SDK waiting rule, `propose_skills`; 2026-11-17,
 "@-mention" and worktree isolation; 2026-11-14, "Which model a nested subagent runs on"; filesystem definitions, available
 tools, the concurrent limit, Agent-call `model` aliases, "Forked subagents", "Choose whether Claude waits for subagents",
 `#subagent-auto-compact-window`), <https://code.claude.com/docs/en/agent-sdk/permissions#available-modes> (subagent mode
 inheritance), <https://code.claude.com/docs/en/agent-sdk/python> (Agent tool `run_in_background`, `Task` alias, `TaskStop`),
 <https://code.claude.com/docs/en/env-vars> (`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS`), <https://code.claude.com/docs/en/model-config>
 (effort after a fallback, "Effort level of subagents and teammates", per-model `autoCompactWindow`, "Subagents switch or fail
-without asking"), <https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.299–2.1.332 as named above);
+without asking"), <https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.299–2.1.334 as named above);
 <https://www.anthropic.com/research/building-c-compiler> ("Building a C compiler with parallel Claudes", 2026-02-05, lock-file
 task claiming without an orchestrator, tests as a near-perfect oracle, containers);
 <https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop> ("Building
@@ -245,5 +244,5 @@ team does code review", 2026-10-15, a fresh-context reviewer subagent); <https:/
 ("Migrating our Messages API to Rust", 2026-11-25, a coordinator woken for new record kinds, one worker per kind);
 `claude-agent-sdk` 0.2.189 `types.py:2753` (`agents`), `:2669-2679` (`parent_tool_use_id` and subagent text), `:1923`
 (`HookEventMessage`). The `Task` / `Agent` naming difference was measured by this plugin on 2026-09-30 from the CLI's own
-`init.tools` list, the `web-fetch` agent on 2026-11-28 (2.1.332).
-Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
+`init.tools` list, the `web-fetch` agent on 2026-11-28 (2.1.332). Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
+Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.

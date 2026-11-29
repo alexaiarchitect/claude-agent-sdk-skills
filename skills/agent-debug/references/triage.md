@@ -54,6 +54,9 @@ measure of success is pass@1 going up, not one green run.
 | a message Claude Code printed: `returned updatedInput that…`, `Classifier unavailable`, `Warning: this sign-in`, `…not supported in restricted mode`, a timeout naming a variable | the layer the message names | see "messages Claude Code prints" in `failure-shapes.md` (errors page, 2026-11-21) |
 | a `-p` run that exits 1 on a full disk, or ends up to 30 s after its result | harness (CLI 2.1.330 / 2.1.328) | free the disk; treat the late exit as plugin fetching, not a hang |
 | another turn after the result (a task notification started it), or a retry loop that stops on a spend limit | harness / quota | find results by type and uuid; the watchdog stops on spend limits and `CLAUDE_CODE_MAX_RETRIES` caps at 15 (docs 2026-11-28) |
+| every request fails on a `claude-sonnet-4-5…` model (`There's an issue with the selected model`, 404) | options | Sonnet 4.5 retired 2026-11-30 except on Amazon Bedrock: move to `claude-sonnet-5-5` |
+| a background command, monitor or wakeup stopped when the SDK host exited, or check-ins (`Background command "<description>" is still running`) keep adding turns | harness (CLI 2.1.333) | keep the host alive or set `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`; stop an unwanted command from `/tasks` |
+| compaction near 367K tokens on a 1M model | harness (CLI 2.1.334) | the new 400K `auto` window; set `CLAUDE_CODE_AUTO_COMPACT_WINDOW` if the run needs 1M (`agent-harness/references/context-and-settings.md`) |
 
 ## Step 4 — close the loop
 
@@ -74,3 +77,4 @@ shapes per `failure-shapes.md`. Re-read 2026-11-04 against claude-agent-sdk
 <https://code.claude.com/docs/en/errors> ("Error reference", 2026-11-28, the message rows, retry cap and watchdog),
 <https://code.claude.com/docs/en/headless> (2026-11-28, a turn after a result); the default-mode denial measured 2026-11-28.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
+Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.

@@ -54,6 +54,12 @@ frontmatter winning. It also says `allowed_tools` pre-approves the read-only too
 out of `allowed_tools` doesn't stop Claude calling it (name it in `disallowed_tools`), and that `Read(//data/**)` grants
 reads under another path. No case here uses `disallowed_tools` yet.
 
+On 2026-12-01 the local `claude` is **2.1.334** (npm `latest` = `next`, published 2026-12-01), two releases past the
+2.1.332 that claude-agent-sdk 0.2.189 bundles; the `plugin-evals` page did not change, nothing in 2.1.333–2.1.334 changes
+`plugin eval`, and cases were not re-run. `claude plugin validate` gains a `Runs` list (changelog 2.1.333). The
+`agent-review-drift` case's fixture pins Sonnet 4.5, which is graded retired (`AGT012`, an error) from plugin 0.2.9; its
+rubric names the retired model accordingly.
+
 **Run from a folder whose ancestors can all be examined (measured 2026-10-24).**
 On 2.1.310 `--scaffold` stats every ancestor of the suite first and refuses the
 whole suite if one fails: `✗ /Users/alex/Documents: Documents could not be

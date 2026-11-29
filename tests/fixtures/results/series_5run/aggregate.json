@@ -37,7 +37,7 @@
     "duration_ms": 116115
   },
   "exit_code": 1,
-  "runner_version": "0.2.8",
+  "runner_version": "0.2.9",
   "sdk_version": "0.2.189",
   "cli_version": "2.1.332",
   "credential": {

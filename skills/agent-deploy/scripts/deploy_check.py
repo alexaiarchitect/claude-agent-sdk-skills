@@ -206,7 +206,8 @@ def main(argv: list[str] | None = None) -> int:
                        f"{len(facts.agents)} subagent(s) are defined and neither the depth "
                        "nor the concurrency cap is set",
                        path=primary.path, locator=f"line {primary.lineno}",
-                       fix="defaults are 3 layers of nesting and 20 concurrent subagents. "
+                       fix="defaults are 3 layers of nesting and at least 20 concurrent "
+                           "subagents (docs read 2026-12-01). "
                            "Set CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH and "
                            "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS in the `env` option; in "
                            "Python `env` merges into the inherited environment.",

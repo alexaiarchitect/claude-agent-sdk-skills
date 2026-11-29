@@ -71,6 +71,11 @@ total covers the turn that answered the case's prompt; runner 0.2.7 also writes 
 result on CLI 2.1.328+ (managed-settings plugins fetching), which costs wall time, not tokens. The runner 0.2.8 drain
 also tolerates the extra turn the 2026-11-28 headless docs describe (a task notification after a result). Claude Code's
 own `/cost` line now reads `Estimated cost` (`costs`, 2026-11-28): every figure here is an estimate too, not a bill.
+Runner 0.2.9 changes no code; two Claude Code changes move a case's cost without a change of yours. A background
+command still running sends check-ins (`Background command "<description>" is still running`, `costs` 2026-12-01), each
+a turn; and from 2.1.334 most 1M models compact near 367K tokens by default, `-p` and SDK runs included per the
+changelog (`agent-harness/references/context-and-settings.md`), so a long case resends less context but may compact
+where it didn't before. The bundled 2.1.332 doesn't have the 400K default yet; record the CLI beside the cost.
 `model_usage` also lists models the agent never asked for: measured 2026-10-11
 on SDK 0.2.165 with bundled CLI 2.1.294, the extra row was **`claude-haiku-5-5`**
 (1192 in / 26 out, $0.0001322 — exactly $0.10 and $0.50 per Mtok), where the
@@ -132,3 +137,4 @@ Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs (
 <https://code.claude.com/docs/en/costs> ("Manage costs effectively", 2026-11-28, `Estimated cost`), <https://code.claude.com/docs/en/headless>
 ("Run Claude Code programmatically", 2026-11-28, a turn after a result).
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
+Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.

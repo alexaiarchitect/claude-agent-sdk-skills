@@ -42,6 +42,21 @@ first `ResultMessage`, the uuid match decides whether that result is ours, and a
 turn opened afterwards is either drained as foreign (at most `MAX_FOREIGN_RESULTS`)
 or left unread when the client closes.
 
+Claude Code 2.1.333 (changelog, 2026-11-30; read 2026-12-01, not bundled with the
+pinned 0.2.189) adds two things a run could meet once a later SDK bundles it, and
+runner 0.2.9 changes no code for either. Its stream-json output may carry
+`{"type": "keep_alive"}` lines: claude-agent-sdk 0.2.189 `parse_message` returns
+`None` for an unknown type and both clients skip it, so the capture never sees one
+(and :func:`agent_sdk_skills.trace.load_trace` keeps such a line as a `system` event
+rather than raising). And when the host process exits while no subagent is
+running, an SDK session now stops what it left running in the background
+(commands, monitors, wakeups); setting `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`
+keeps them. The runner reads every result
+before it closes the client, so nothing it grades was still running in the
+background. 2.1.333 and 2.1.334 also put an undeclared `written_at` timestamp on
+`init` and `result`: `ResultMessage` ignores it (measured 2026-12-01 on 2.1.333) and
+the capture copies no undeclared key.
+
 A scripted multi-turn case loops `query()` on the *same* client, which is why
 `total_cost_usd` has to be diffed rather than summed — it is a session running
 total.

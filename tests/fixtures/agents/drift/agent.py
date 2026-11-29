@@ -1,7 +1,8 @@
 """Library reservations agent with one defect per review rule.
 
 Do not "fix" this file. Each line below exists so a check has something to
-find: the retired package name and options class, a hard-coded retiring model,
+find: the retired package name and options class, a hard-coded retired model
+(Sonnet 4.5, retired 2026-11-30 except on Amazon Bedrock: AGT012),
 a permission mode that skips every prompt, an allow list with no deny list, a
 synchronous hook, a deprecated option, a key literal, and options built inline
 so nothing outside main() can obtain them.

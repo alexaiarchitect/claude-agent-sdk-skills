@@ -53,7 +53,7 @@ runner-owned: a case that sets it breaks isolation or is not serialisable.
 | `max_budget_usd` | `float \| None` | `None` | O | client-side estimate; counts subagent spend; ends the query with `error_max_budget_usd`. A **soft** cap: the estimate can pass the value, so leave headroom |
 | `task_budget` | `TaskBudget \| None` | `None` | O | |
 | `load_timeout_ms` | `int` | `60000` | O | |
-| `max_buffer_size` | `int \| None` | `None` | O | longest single message the SDK accepts from the CLI, **in characters** (the docs; the SDK's error text says bytes); `None` = 1,048,576; longer raises `CLIJSONDecodeError … exceeded maximum buffer size`. A Read of a PDF of ~393 KB or a screenshot holds base64 twice and can reach it: set `64 * 1024 * 1024`. After the error `disconnect()` the client (Claude Code keeps running) and start a new one with the larger limit and `continue_conversation=True` or `resume` (docs 2026-11-17) |
+| `max_buffer_size` | `int \| None` | `None` | O | longest single message the SDK accepts from the CLI, **in characters** (the docs; the SDK's error text says bytes); `None` = 1,048,576; longer raises `CLIJSONDecodeError … exceeded maximum buffer size`. A Read of a PDF of ~393 KB or a screenshot holds base64 twice and can reach it: set `64 * 1024 * 1024`. After the error `disconnect()` the client (Claude Code keeps running) and start a new one with the larger limit and `resume` set to the stored `session_id` (troubleshooting, 2026-12-01: "keep each user's session ID and resume with it"); `continue_conversation=True` only when the app runs one conversation at a time |
 
 ## Where it runs and what it loads
 
@@ -191,7 +191,7 @@ fields. Guard those names on 0.2.140–0.2.165. **`SystemInitData`** types
 `mcp_servers`, `model`, `permissionMode`, `apiKeySource`, `skills`, `plugins`,
 `fast_mode_state?` (`off`/`cooldown`/`on`), `fast_mode_disabled_reason?`
 (`sdk_opt_in_required` measured) and `capabilities?`, among others. Use `capabilities` to **feature-detect instead of
-comparing versions**, ignoring unknown strings: CLI 2.1.332 sends 23 (`mcp_call_soft_error_result_v1` added, measured 2026-11-28); CLI 2.1.330 sends 22 (`get_usage_detached_v1` and `withdrawn_tools_v1` added, measured 2026-11-21), 2.1.326 and 2.1.327 send 20 (`silent_resend_files_v1` added, measured 2026-11-17), 2.1.325 sends 19 (2.1.319 and 2.1.321 send 15), adding the undocumented
+comparing versions**, ignoring unknown strings: CLI 2.1.334 sends 24 (the undocumented `lifecycle_idle_v1` added, measured 2026-12-01; 2.1.333 still 23); CLI 2.1.332 sends 23 (`mcp_call_soft_error_result_v1` added, measured 2026-11-28); CLI 2.1.330 sends 22 (`get_usage_detached_v1` and `withdrawn_tools_v1` added, measured 2026-11-21), 2.1.326 and 2.1.327 send 20 (`silent_resend_files_v1` added, measured 2026-11-17), 2.1.325 sends 19 (2.1.319 and 2.1.321 send 15), adding the undocumented
 `mcp_call_check_permissions_v1` (recorded, never required) to the 14 that 2.1.316 and 2.1.318 sent (the `interrupt_*_v1` four, `msg_lifecycle_v1`,
 `request_marker_lists_v1`, `ask_user_question_unanswered_v1`,
 `lifecycle_wakeup_source_v1`, `sdk_mcp_tools_list_changed`, `sdk_mcp_manifests`,
@@ -199,8 +199,9 @@ comparing versions**, ignoring unknown strings: CLI 2.1.332 sends 23 (`mcp_call_
 `mcp_call_result_not_for_model_v1`); 2.1.310 sent 13. Read every key with
 `.get()`: CLIs also send undeclared keys (`original_cwd`, `memory_paths`,
 `view_mode`, `ultrathink_available` from 2.1.316, `ultrathink_typed_raises` from
-2.1.318, `additional_directories` and, after a uuid-stamped prompt, `user_message_uuids` on 2.1.326, `served_by_anthropic` on 2.1.330, `sandbox_enabled` on 2.1.332). On 2.1.332 `tools` no longer lists
-`WebFetch` and `agents` gains `web-fetch` (`agent-harness/references/subagent-design.md`).
+2.1.318, `additional_directories` and, after a uuid-stamped prompt, `user_message_uuids` on 2.1.326, `served_by_anthropic` on 2.1.330, `sandbox_enabled` on 2.1.332, and from 2.1.333 an ISO `written_at` timestamp on `init` and
+`result`). Don't pin `tools`, `agents` or `plugins`: they are flag-gated, and on the same 2.1.332 binary `WebFetch` and a
+`web-fetch` agent came and went between 2026-11-28 and 2026-12-01 (`agent-harness/references/subagent-design.md`).
 
 ---
 
@@ -238,3 +239,4 @@ declaration order), `:25` `PermissionMode`, `:30` `SdkBeta`, `:33`
 the `-p` JSON keys); the CHANGELOG 2.1.318 (`credential_expires_at`). Re-read 2026-10-11 against claude-agent-sdk 0.2.165 / Claude Code 2.1.296 docs; re-read 2026-10-24 against claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs (line numbers re-pinned); `max_turns=1` re-measured 2026-10-29; `[1m]` from the 2.1.311 changelog.
 Line numbers re-pinned to 0.2.178 on 2026-11-04, 0.2.182 on 2026-11-14, 0.2.183 on 2026-11-17 and 0.2.187 on 2026-11-21 (identical in 0.2.189); 15 capabilities measured on 2.1.319 (2026-11-08) and 2.1.321, 19 on 2.1.325 (2026-11-14), 20 on 2.1.326/2.1.327 (2026-11-17), 22 on 2.1.330 (2026-11-21), 23 on 2.1.332 and the default-mode denial (2026-11-28); the `PermissionUpdate` dicts measured on 0.2.183 (2026-11-17) and 0.2.187 (2026-11-21), <https://github.com/anthropics/claude-agent-sdk-python/releases/tag/v0.2.184>; <https://code.claude.com/docs/en/agent-sdk/python> ("Agent SDK reference - Python", 2026-11-21, `skills`, rules merge, `dontAsk`), <https://code.claude.com/docs/en/agent-sdk/skills> ("Extend agents with skills", 2026-11-21), <https://code.claude.com/docs/en/agent-sdk/hooks> ("Intercept and control agent behavior with hooks", 2026-11-21, `{}`), <https://code.claude.com/docs/en/sessions> ("Manage sessions", 2026-11-21), <https://code.claude.com/docs/en/env-vars> ("Environment variables", 2026-11-21, `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME`); <https://code.claude.com/docs/en/agent-sdk/troubleshooting#large-tool-calls-and-results> (`max_buffer_size`).
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
+Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs (troubleshooting resume advice; init 24 capabilities on 2.1.334).

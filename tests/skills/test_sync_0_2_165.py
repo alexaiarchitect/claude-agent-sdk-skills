@@ -41,8 +41,10 @@ GEN_PERSONA = PLUGIN_ROOT / "skills" / "eval-simulation" / "scripts" / "gen_pers
 VALIDATE_SIM = PLUGIN_ROOT / "skills" / "eval-simulation" / "scripts" / "validate_sim.py"
 
 #: Deprecated 2026-09-30, retires 2026-11-30. The one id with a committed date.
-DEPRECATED_ID = "claude-sonnet-4-5-20250929"
-RETIREMENT_DATE = "2026-11-30"
+# Sonnet 4.5 (this sync's example) retired on 2026-11-30 (deprecations page, read
+# 2026-12-01), so the deprecated-with-a-date behaviour is now pinned on Opus 4.5.
+DEPRECATED_ID = "claude-opus-4-5-20251101"
+RETIREMENT_DATE = "2027-01-22"
 LINT_AGENT = PLUGIN_ROOT / "skills" / "agent-review" / "scripts" / "lint_agent.py"
 LINT_HARNESS = PLUGIN_ROOT / "skills" / "agent-harness" / "scripts" / "lint_harness.py"
 FIXTURES = PLUGIN_ROOT / "tests" / "fixtures" / "agents"
@@ -62,6 +64,7 @@ LATER_REREAD_NOTES = (
     "re-read 2026-11-17 against claude-agent-sdk 0.2.183 / claude code 2.1.326 docs",
     "re-read 2026-11-21 against claude-agent-sdk 0.2.187 / claude code 2.1.330 docs",
     "re-read 2026-11-28 against claude-agent-sdk 0.2.189 / claude code 2.1.332 docs",
+    "re-read 2026-12-01 against claude-agent-sdk 0.2.189 / claude code 2.1.334 docs",
 )
 
 
@@ -144,18 +147,38 @@ def test_opt013_does_not_change_the_exit_code_on_its_own():
 
 # -- model policy ----------------------------------------------------------
 
-def test_a_deprecated_model_is_reported_with_its_committed_date():
-    """`drift` pins `claude-sonnet-4-5-20250929`, deprecated 2026-09-30."""
-    matches = by_id(findings(LINT_AGENT, "drift"), "AGT011")
+def _agent_pinning(tmp_path: Path, model: str) -> str:
+    (tmp_path / "agent.py").write_text(
+        "from claude_agent_sdk import ClaudeAgentOptions\n\n\n"
+        "def build_options():\n"
+        f"    return ClaudeAgentOptions(model=\"{model}\")\n", encoding="utf-8")
+    return str(tmp_path)
+
+
+def test_a_deprecated_model_is_reported_with_its_committed_date(tmp_path):
+    """Written for `drift`'s `claude-sonnet-4-5-20250929` (deprecated 2026-09-30); that id
+    retired on 2026-11-30, so the deprecated case is now Opus 4.5 (retires 2027-01-22)."""
+    matches = by_id(findings(LINT_AGENT, _agent_pinning(tmp_path, DEPRECATED_ID)), "AGT011")
     assert matches, "the deprecated id has to be reported"
     message = matches[0]["message"]
     assert "deprecated" in message
-    assert "2026-11-30" in message, "the committed retirement date belongs in the message"
+    assert RETIREMENT_DATE in message, "the committed retirement date belongs in the message"
     assert matches[0]["severity"] == "warn", "deprecated is graded like retiring"
 
 
+def test_drift_now_pins_a_retired_model():
+    """Re-read 2026-12-01: Sonnet 4.5 is retired except on Amazon Bedrock, so `drift`
+    gets AGT012 (error) and the message names the exception."""
+    found = findings(LINT_AGENT, "drift")
+    assert not by_id(found, "AGT011")
+    matches = by_id(found, "AGT012")
+    assert matches and matches[0]["severity"] == "error"
+    assert "retired on the Claude API since 2026-11-30" in matches[0]["message"]
+    assert "Amazon Bedrock" in matches[0]["message"]
+
+
 def test_the_fix_for_a_dead_model_names_current_ids_including_haiku_5_5():
-    fix = by_id(findings(LINT_AGENT, "drift"), "AGT011")[0]["fix"]
+    fix = by_id(findings(LINT_AGENT, "drift"), "AGT012")[0]["fix"]
     for current in ("claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5"):
         assert current in fix, f"{current} is current and should be offered"
 
@@ -171,7 +194,8 @@ def test_the_checks_module_falls_back_when_the_library_has_no_dates():
     sys.path.insert(0, str(LINT_AGENT.parent))
     import _checks
 
-    assert _checks.retirement_date_of("claude-sonnet-4-5-20250929") == "2026-11-30"
+    assert _checks.retirement_date_of(DEPRECATED_ID) == RETIREMENT_DATE
+    assert _checks.retirement_date_of("claude-sonnet-4-5-20250929") is None, "retired 2026-11-30"
     assert _checks.retirement_date_of("claude-sonnet-5-5") is None
 
     original = _checks.DEPRECATED_MODELS

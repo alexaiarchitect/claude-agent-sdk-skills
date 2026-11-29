@@ -92,6 +92,12 @@ rules are dropped; the agent should
 pass `permission_mode="dontAsk"`, and the runner forces it when the options do
 not.
 
+A step that calls `claude -p` itself (a smoke test beside the suite) gives
+`--allowedTools` and `--tools` one comma-joined value each: from Claude Code
+2.1.333 the CLI can refuse to start when such a list is split across several
+arguments (changelog 2.1.333). The Python SDK already passes `allowed_tools` as
+one joined value, so the suite's own runs are unaffected.
+
 `--max-cost-usd` and the agent's `max_budget_usd` are both **soft**: the
 estimate they compare against can pass the value before the run or the query
 stops, so leave headroom in the number the workflow passes rather than setting
@@ -185,3 +191,6 @@ Claude Code 2.1.310 docs.
 an unattended PR watch runs whatever the base branch contains, its commits skip git hooks so required checks live in CI,
 the configurations it refuses; the Claude Code team's practice, methods only).
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
+<https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.333, read 2026-12-01, a split
+`--allowedTools` or `--tools` list can stop the CLI from starting).
+Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.

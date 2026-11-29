@@ -69,14 +69,15 @@ def _paragraphs(text: str):
 # -- 1. pins and version ----------------------------------------------------------
 
 def test_the_pins_moved_to_0_2_179_and_2_1_319():
+    # Moved forward on 2026-12-01 (docs read at 2.1.334, pins unchanged, release 0.2.9).
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     # 0.2.179 / 2.1.319 at this sync; the pins only move forward (0.2.182 / 2.1.325 from
     # 2026-11-14, 0.2.183 / 2.1.326 from 2026-11-17, 0.2.187 / 2.1.330 from 2026-11-21).
     import agent_sdk_skills as plugin
     assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.189", "2.1.332")
-    assert plugin.DOCS_READ_AT_CLI == "2.1.332"
+    assert plugin.DOCS_READ_AT_CLI == "2.1.334"
     assert plugin.SDK_MIN_SUPPORTED == "0.2.140", "the minimum does not move with the pin"
-    assert 'DOCS_READ_AT_CLI = "2.1.332"' in read("runner/agent_sdk_evals/__init__.py")
+    assert 'DOCS_READ_AT_CLI = "2.1.334"' in read("runner/agent_sdk_evals/__init__.py")
 
 
 def test_the_docs_re_read_is_dated_next_to_the_constant():
@@ -92,28 +93,30 @@ def test_the_library_says_types_py_did_not_change():
 
 
 def test_the_release_is_0_2_4_everywhere_lane_a_owns():
+    # Moved forward on 2026-12-01 (docs read at 2.1.334, pins unchanged, release 0.2.9).
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     import agent_sdk_skills as plugin
     # 0.2.4 at this sync; the release follows the current constants (0.2.5 from 2026-11-14,
     # 0.2.6 from 2026-11-17, 0.2.7 from 2026-11-21).
-    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.8"
-    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.8"
-    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.8"
-    assert 'version = "0.2.8"' in read("pyproject.toml")
-    assert read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip() == "0.2.8"
+    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.9"
+    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.9"
+    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.9"
+    assert 'version = "0.2.9"' in read("pyproject.toml")
+    assert read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip() == "0.2.9"
 
 
 def test_the_fixtures_carry_0_2_4_and_the_new_pins():
     """Synthetic fixtures follow the pin; the measured `init_2_1_3xx` traces are history."""
+    # Moved forward on 2026-12-01 (docs read at 2.1.334, pins unchanged, release 0.2.9).
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     for aggregate in (PLUGIN_ROOT / "tests" / "fixtures" / "results").glob("*/aggregate.json"):
         payload = json.loads(aggregate.read_text(encoding="utf-8"))
         assert (payload["runner_version"], payload["sdk_version"], payload["cli_version"]) \
-            == ("0.2.8", "0.2.189", "2.1.332"), aggregate
+            == ("0.2.9", "0.2.189", "2.1.332"), aggregate
     for config in (PLUGIN_ROOT / "tests").rglob("eval_config.json"):
         if "stale_runner" in config.parts:
             continue                       # stale on purpose (0.0.1)
-        assert json.loads(config.read_text(encoding="utf-8"))["runner_version"] == "0.2.8", config
+        assert json.loads(config.read_text(encoding="utf-8"))["runner_version"] == "0.2.9", config
     assert "claude-agent-sdk==0.2.189" in read("tests/fixtures/agents/ci_ready/requirements.txt")
 
 

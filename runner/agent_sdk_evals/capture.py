@@ -272,7 +272,8 @@ class Capture:
             # fast-mode pair is declared on `SystemInitData` from SDK 0.2.166. Undeclared
             # keys the CLI also sends (`original_cwd`, `memory_paths`, `view_mode`,
             # `additional_directories`, `user_message_uuids` (2.1.326, when the first prompt carried a uuid),
-            # `served_by_anthropic` (2.1.330), `sandbox_enabled` (2.1.332),
+            # `served_by_anthropic` (2.1.330), `sandbox_enabled` (2.1.332), `written_at` (2.1.333,
+            # also on `result`; 24 capabilities on 2.1.334 with `lifecycle_idle_v1`, read 2026-12-01),
             # `ultrathink_available` from 2.1.316, `ultrathink_typed_raises` from 2.1.318, ...) are ignored, and `plugins[]` entries are copied as they come
             # (2.1.301 and 2.1.310 send `source`, not `version`).
             extras: dict[str, Any] = {}

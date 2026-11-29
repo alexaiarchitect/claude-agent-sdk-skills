@@ -17,8 +17,8 @@ of eight grades. The grade decides the finding, not the string.
 | `unknown` | anything else: a string that is not a Claude id at all — a typo, or another provider's name | none, but the review says it could not grade it |
 
 The lists live in `lib/agent_sdk_skills/__init__.py` and are re-pinned at each upstream sync from the
-deprecations page. **As of 2026-11-28** (models overview unchanged since 2026-11-14; the deprecations page
-marks Opus 4.5 deprecated on 2026-11-23 and drops its Claude Code paragraphs): Claude Fable 5.2 launched on 2026-11-09
+deprecations page. **As of 2026-12-01** (the deprecations page marks Sonnet 4.5 retired on 2026-11-30 and Opus 4.5
+deprecated on 2026-11-23, and tells cloud-platform users to check which dates apply to them): Claude Fable 5.2 launched on 2026-11-09
 and joins the list; Fable 5.1 is a **legacy** model ("still available", retirement not sooner than 2027-09-01), so
 it stays `current`. The dates are the Claude API's (Claude Code uses it even on a Claude plan); on another platform
 or a gateway they are that platform's. After a retirement the Messages API answers 404 `not_found_error`.
@@ -32,7 +32,7 @@ for the 5.5 family (next section):
 | `claude-fable-5-2` | current (launched 2026-11-09). $8 / $40, cache reads $0.20, 1M, 128k output, API default effort `high` (Claude Code: `medium`); needs Claude Code **2.1.321+**; what the `fable` alias resolves to from 2.1.321 (Fable 5 in Claude apps gateway sessions); fast mode on the Anthropic API; retirement not sooner than 2027-11-09 |
 | `claude-fable-5-1` | current but **legacy** (still available): $10 / $50, 1M, `high`; retirement not sooner than 2027-09-01. A `claude-fable-5-1` saved in user settings moves to the `fable` alias on Pro, Max and Ultra at the first run of 2.1.321+; project, local and managed settings keep it |
 | `claude-haiku-5-5` | current, and the **cheap judge option**. From $0.10 / from $0.50, 1M by default on every plan (no `[1m]` suffix), default effort `medium`, adaptive reasoning that cannot be turned off. The `haiku` alias resolves to it on the Anthropic API from Claude Code **2.1.293** (Bedrock, Vertex, Foundry and Claude Platform on AWS still get Haiku 4.5). "From" is literal: **it costs more per token once a prompt passes 100K tokens** |
-| `claude-sonnet-4-5-20250929`, `claude-sonnet-4-5` | **deprecated 2026-09-30, retires 2026-11-30** (two days after this read), replacement `claude-sonnet-5-5` → `deprecated`; "This retirement includes `claude-sonnet-4-5`", the dateless id (2026-11-21). After it, Claude Code on the Claude API shows an error starting `There's an issue with the selected model`. It retires on Agent Platform and Foundry the same day, and before 2.1.332 the `sonnet` alias (and Foundry's default) still resolves to Sonnet 4.5 there: set `ANTHROPIC_DEFAULT_SONNET_MODEL` (`model-config`, 2026-11-28) |
+| `claude-sonnet-4-5-20250929`, `claude-sonnet-4-5` | **retired 2026-11-30** on Anthropic-operated platforms (deprecated 2026-09-30; the dateless id is included), replacement `claude-sonnet-5-5` → `retired` (`AGT012` error; its message gives the 2026-11-30 date and the Amazon Bedrock `bedrock-runtime` exception). The Claude API returns an error for every request (release notes, 2026-11-30); Claude Code shows one starting `There's an issue with the selected model`, background tasks included. The deprecations page: "It is available as a deprecated model on Amazon Bedrock (`bedrock-runtime`)", where the `sonnet` alias still resolves to it. Agent Platform, Foundry, Claude Platform on AWS and Claude Models on Google Cloud retired it too; before 2.1.332 the `sonnet` alias (and Foundry's default) still resolved to Sonnet 4.5 on Agent Platform and Foundry — history now (`model-config`, 2026-12-01) |
 | `claude-haiku-4-5-20251001` | retirement "not sooner than" 2026-10-15 → `retiring`. The date passed on 2026-10-15 with no announcement: the deprecations page still lists it **Active** with that date, so it stays `retiring` rather than `retired` until the page says otherwise |
 | `claude-opus-4-5-20251101`, `claude-opus-4-5` | **deprecated 2026-11-23, retires 2027-01-22** ("This retirement includes `claude-opus-4-5`", the dateless id), replacement `claude-opus-5-5` → `deprecated` (the dated id is also within this plugin's 60-day `retiring` window) |
 | every `claude-3-*`, `claude-opus-4-*` (4.0/4.1), `claude-sonnet-4-20250514` | `retired`. Claude Code on the Anthropic API now runs an Opus 4 or 4.1 id on the model `opus` resolves to (`model-config`, 2026-11-17), so such a pin silently changes model rather than failing |
@@ -54,25 +54,24 @@ session's level on the session's model, otherwise that model's saved level or de
 (`agent-harness/references/subagent-design.md`). Set `effort` on an `AgentDefinition` whose `model` differs.
 `CLAUDE_CODE_DISABLE_ULTRATHINK=1` (2.1.316+) turns the `ultrathink` keyword off.
 
-**2.1.327–2.1.332 (changelog, paraphrased).** The automatic retry for a `max_tokens` over a model's or gateway's limit
-(added 2.1.326) was taken out in 2.1.329 (behind such a gateway set `CLAUDE_CODE_MAX_OUTPUT_TOKENS`) and put back in
-2.1.330. Unrecognised names containing "sonnet" or "haiku" get the shorter system prompt
-(`CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT=0` restores the full prompt for all models); a skill's `model` (not `context: fork`)
-leaves subagents, forks and compaction on the session's model. 2.1.332 makes `--model default` step down to an older
-model that is available instead of stopping, and moves third-party aliases: `opus` is Opus 5.5 everywhere; `sonnet` is
-Sonnet 5.5 on Agent Platform and Foundry, Sonnet 5 on Bedrock Mantle, still Sonnet 4.5 on Bedrock (`model-config` alias
-table, 2026-11-28; `VERTEX_REGION_CLAUDE_5_5_SONNET` for its region). A prefix `availableModels` entry `claude-sonnet-5`
-lets an unpinned `sonnet` run Sonnet 5.5. The errors page (2026-11-28): "An alias resolves to a default model that can
-change over time"; on a third-party provider pin a version.
+**2.1.327–2.1.332 (changelog, paraphrased).** The `max_tokens` over-limit retry, dropped in 2.1.329, was put back in 2.1.330
+(behind such a gateway set `CLAUDE_CODE_MAX_OUTPUT_TOKENS`); unrecognised "sonnet"/"haiku" names get the shorter system
+prompt (`CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT=0` restores the full prompt for all models); a skill's `model` (not `context: fork`) leaves subagents, forks and
+compaction on the session's model. 2.1.332 makes `--model default` step down to an available older model, and moves
+third-party aliases: `opus` is Opus 5.5 everywhere; `sonnet` is Sonnet 5.5 on Agent Platform and Foundry, Sonnet 5 on
+Bedrock Mantle, still Sonnet 4.5 on Bedrock (alias table unchanged on 2026-12-01). A prefix `availableModels` entry
+`claude-sonnet-5` lets an unpinned `sonnet` run Sonnet 5.5; a Team plan's `availableModels` also limits Cowork, which
+answers `Your organization's settings don't allow this model here`. The errors page (2026-11-28): "An alias resolves to a
+default model that can change over time"; on a third-party provider pin a version.
 **Retries and consent.** `CLAUDE_CODE_MAX_RETRIES` is capped at 15; the retry watchdog stops on a spend-limit 429,
 exhausted usage credits or `x-should-retry: false` (`errors`, 2026-11-28). A Fable consent prompt mid-session ends the
 turn or continues on the default model; an SDK app must answer before the `dialogExpiry` deadline or the turn ends.
 
-**Fast mode on Opus 4.8 is deprecated** (as of 2026-10-30; Claude Code `CHANGELOG.md` 2.1.316; the settings reference lists
-Fable 5.2, Opus 5.5, Opus 5 and Opus 4.8 for fast mode on the Anthropic API, and 2.1.322 added it on Vertex):
-removed on **2026-11-30**; after that a fast-mode request on Opus 4.8 returns an error and does **not** fall
-back to standard Opus 4.8. Migrate to Opus 5.5 to keep the speedup; an agent that pins Opus 4.8 with fast mode
-on (`fast_mode_state` in the init message) breaks on that date. Plan lists in the docs include the **Ultra** plan (Pro, Max, Ultra, Team, Enterprise); nothing in this policy differs by plan. From 2.1.330 `claude -p` on Agent Platform
+**Fast mode on Opus 4.8** (deprecated 2026-10-30 in 2.1.316) was removed on **2026-11-30** (release notes): a
+`speed: "fast"` request to `claude-opus-4-8` now returns an error and does **not** fall back to standard Opus 4.8, which
+itself stays available. The settings reference (2026-12-01) lists fast mode on the Anthropic API for Fable 5.2, Opus 5.5
+and Opus 5 (pricing adds Mythos 5.2; 2.1.322 added it on Vertex). Migrate to Opus 5.5 to keep the speedup; an agent that
+pins Opus 4.8 with fast mode on (`fast_mode_state` in the init message) is already broken. Plan lists in the docs include the **Ultra** plan (Pro, Max, Ultra, Team, Enterprise); nothing in this policy differs by plan. From 2.1.330 `claude -p` on Agent Platform
 honours a `fastMode` setting when `ANTHROPIC_MODEL` or a settings file supplies the model, and bills it.
 
 **Aliases moved in 2.1.321** (`model-config` version table, read 2026-11-14): `fable` resolves to Fable
@@ -242,6 +241,9 @@ against claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs; line numbers re-pin
 Agent Platform and Foundry, `availableModels` prefixes, the Fable consent prompt; 2026-11-21, organisation effort limits,
 `400 Invalid effort level`), <https://code.claude.com/docs/en/errors> (2026-11-28, retry cap and watchdog, alias advice),
 <https://code.claude.com/docs/en/sub-agents> ("Create custom subagents", 2026-11-21, subagent effort order), the
-2.1.327–2.1.332 changelog sections.
-Model ids and prices unchanged on 2026-11-08, 2026-11-17, 2026-11-21 (the dateless Sonnet 4.5 id added) and 2026-11-28 (Opus 4.5 dates); Fable 5.2 added and the default-model row re-measured with an API key (2.1.322) on 2026-11-10.
+2.1.327–2.1.332 changelog sections; <https://platform.claude.com/docs/en/release-notes/overview> (2026-12-01: the
+2026-11-30 entries, Sonnet 4.5 retired on the Claude API and fast mode removed for Opus 4.8); the deprecations page,
+`model-config` (Cowork allowlist) and the settings reference (`fastMode`) re-read 2026-12-01.
+Model ids and prices unchanged on 2026-11-08, 2026-11-17, 2026-11-21 (the dateless Sonnet 4.5 id added), 2026-11-28 (Opus 4.5 dates) and 2026-12-01 (Sonnet 4.5 retired except on Bedrock); Fable 5.2 added and the default-model row re-measured with an API key (2.1.322) on 2026-11-10.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
+Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.

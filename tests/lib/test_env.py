@@ -65,8 +65,10 @@ def test_model_policy_grades():
     assert classify_model_id(DEFAULT_MODEL) == "current"
     assert classify_model_id("claude-haiku-5-5") == "current", "Haiku 5.5 joined the current ids"
     assert classify_model_id("claude-sonnet-5-5-20260401") == "pinned", "a dated snapshot is not in the list"
-    assert classify_model_id("claude-sonnet-4-5-20250929") == "deprecated", "retires 2026-11-30"
-    assert classify_model_id("claude-sonnet-4-5") == "deprecated", "the dateless alias retires with it"
+    # Retired 2026-11-30 on Anthropic-operated platforms (deprecations page, read 2026-12-01);
+    # Amazon Bedrock still serves it as deprecated, which the AGT012 message says.
+    assert classify_model_id("claude-sonnet-4-5-20250929") == "retired", "retired 2026-11-30"
+    assert classify_model_id("claude-sonnet-4-5") == "retired", "the dateless alias retired with it"
     assert classify_model_id("claude-haiku-4-5-20251001") == "retiring"
     assert classify_model_id("claude-opus-4-5-20251101") == "deprecated", "deprecated 2026-11-23, retires 2027-01-22"
     assert classify_model_id("claude-opus-4-5") == "deprecated", "the dateless alias retires with it"
@@ -78,8 +80,9 @@ def test_model_policy_grades():
 
 def test_only_a_deprecated_id_reports_a_committed_retirement_date():
     """A `retiring` id has a floor, not a promise, so it reports no date."""
-    assert model_retirement_date("claude-sonnet-4-5-20250929") == "2026-11-30"
-    assert model_retirement_date("claude-sonnet-4-5") == "2026-11-30", "deprecations page, read 2026-11-21"
+    # Sonnet 4.5 is retired (2026-11-30, read 2026-12-01), so it has no date left to promise.
+    assert model_retirement_date("claude-sonnet-4-5-20250929") is None
+    assert model_retirement_date("claude-sonnet-4-5") is None
     assert model_retirement_date("claude-opus-4-5-20251101") == "2027-01-22", "deprecations page, read 2026-11-28"
     assert model_retirement_date("claude-opus-4-5") == "2027-01-22"
     assert model_retirement_date("claude-haiku-4-5-20251001") is None

@@ -38,6 +38,20 @@ Prefer the cheapest grader that can fail for the right reason. A judge call to
 check that a number appears in the reply is a judge call wasted, and its
 verdict is less stable than the regex would have been.
 
+**Four axes, not pass/fail alone.** A team building on the Agent SDK reports
+scoring every task in a fixed set of build tasks on four axes, since "Finishing
+the task is not the only bar." Our mapping onto the graders above: the
+**outcome** (`file_exists`, `structured_output`, `regex`), the **execution
+path** (`tool_used`, `tool_order`, `trajectory`), **quality against a curated
+reference** (`final_text`, or an `llm` grader handed the reference) and
+**resource use** (`budget`), one grader per axis on the same case. Rerun
+unchanged on each new model or harness change, that set plays the part of
+article #26's held-out (test) set (`/agent-sdk:eval-analyze`, `reliability.md`):
+https://claude.com/resources/articles/how-cresta-turned-cx-expertise-into-an-agent-builder-on-the-claude-agent-sdk
+("How Cresta turned CX expertise into an agent builder on the Claude Agent SDK", 2026-10-05,
+four scoring axes per task and one fixed task set as the regression net; a customer case
+study, cited for the method only).
+
 When an `llm` grader really is the right answer, the cheap judge as of
 2026-10-11 is **`claude-haiku-5-5`** ($0.10 / $0.50 per Mtok, 1M context by
 default, needs Claude Code 2.1.293+). Name it on the grader; the suite default
@@ -210,3 +224,4 @@ Re-read 2026-11-04 against claude-agent-sdk 0.2.178 / Claude Code 2.1.318 docs.
 Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
 Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
+Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.

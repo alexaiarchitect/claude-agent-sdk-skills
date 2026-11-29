@@ -74,12 +74,13 @@ def _runner():
 # -- 1. pins and version ----------------------------------------------------------
 
 def test_the_pins_moved_to_0_2_189_and_2_1_332():
+    # Moved forward on 2026-12-01 (docs read at 2.1.334, pins unchanged, release 0.2.9).
     import agent_sdk_skills as plugin
     assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.189", "2.1.332")
-    assert plugin.DOCS_READ_AT_CLI == "2.1.332"
+    assert plugin.DOCS_READ_AT_CLI == "2.1.334"
     assert plugin.SDK_MIN_SUPPORTED == "0.2.140", "the minimum does not move with the pin"
-    assert 'DOCS_READ_AT_CLI = "2.1.332"' in read("runner/agent_sdk_evals/__init__.py")
-    assert _runner().DOCS_READ_AT_CLI == "2.1.332"
+    assert 'DOCS_READ_AT_CLI = "2.1.334"' in read("runner/agent_sdk_evals/__init__.py")
+    assert _runner().DOCS_READ_AT_CLI == "2.1.334"
 
 
 def test_the_docs_re_read_is_dated_next_to_the_constant():
@@ -101,22 +102,24 @@ def test_the_library_records_the_cli_only_releases():
 
 
 def test_the_release_is_0_2_8_everywhere_lane_a_owns():
+    # Moved forward on 2026-12-01 (docs read at 2.1.334, pins unchanged, release 0.2.9).
     import agent_sdk_skills as plugin
-    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.8"
-    assert _runner().RUNNER_VERSION == "0.2.8"
-    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.8"
-    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.8"
-    assert 'version = "0.2.8"' in read("pyproject.toml")
-    assert read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip() == "0.2.8"
-    assert 'return "0.2.8"' in read("tests/fixtures/bin/fake_sdk.py")
+    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.9"
+    assert _runner().RUNNER_VERSION == "0.2.9"
+    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.9"
+    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.9"
+    assert 'version = "0.2.9"' in read("pyproject.toml")
+    assert read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip() == "0.2.9"
+    assert 'return "0.2.9"' in read("tests/fixtures/bin/fake_sdk.py")
 
 
 def test_the_fixtures_carry_0_2_8_and_the_new_pins():
     """Synthetic fixtures follow the pin; the measured `init_2_1_3xx` traces are history."""
+    # Moved forward on 2026-12-01 (docs read at 2.1.334, pins unchanged, release 0.2.9).
     for aggregate in (PLUGIN_ROOT / "tests" / "fixtures" / "results").glob("*/aggregate.json"):
         payload = json.loads(aggregate.read_text(encoding="utf-8"))
         assert (payload["runner_version"], payload["sdk_version"], payload["cli_version"]) \
-            == ("0.2.8", "0.2.189", "2.1.332"), aggregate
+            == ("0.2.9", "0.2.189", "2.1.332"), aggregate
     configs = list((PLUGIN_ROOT / "tests").rglob("eval_config.json"))
     configs += list((PLUGIN_ROOT / "tests" / "fixtures" / "eval_configs").glob("*.json"))
     for config in configs:
@@ -128,7 +131,7 @@ def test_the_fixtures_carry_0_2_8_and_the_new_pins():
             continue                       # a deliberately malformed config
         if not isinstance(payload, dict) or payload.get("runner_version") in (None, "0.0.1"):
             continue
-        assert payload["runner_version"] == "0.2.8", config
+        assert payload["runner_version"] == "0.2.9", config
     assert "claude-agent-sdk==0.2.189" in read("tests/fixtures/agents/ci_ready/requirements.txt")
 
 
@@ -162,7 +165,8 @@ def test_the_surface_test_measured_the_new_pin():
 
 
 def test_the_runner_stale_rubric_names_0_2_8():  # awaits lane B
-    assert "0.2.8" in read("plugin-evals/runner-stale/graders/criteria.md")
+    # Moved forward on 2026-12-01 (docs read at 2.1.334, pins unchanged, release 0.2.9).
+    assert "0.2.9" in read("plugin-evals/runner-stale/graders/criteria.md")
 
 
 def test_the_source_labels_name_the_new_wheel():
@@ -218,7 +222,8 @@ def test_opus_4_5_retires_on_2027_01_22_in_every_copy():
     runner = _runner()
     for copy in (plugin.DEPRECATED_MODELS, runner.DEPRECATED_MODELS):
         assert all(copy[model] == "2027-01-22" for model in OPUS_4_5), copy
-        assert copy["claude-sonnet-4-5"] == "2026-11-30", "Sonnet 4.5 keeps its date"
+        # Moved forward on 2026-12-01: Sonnet 4.5 retired on 2026-11-30 and left this list.
+        assert "claude-sonnet-4-5" not in copy, "Sonnet 4.5 is retired"
     assert dict(runner.DEPRECATED_MODELS) == dict(plugin.DEPRECATED_MODELS)
     for model in OPUS_4_5:
         assert classify_model_id(model) == "deprecated"
@@ -495,7 +500,7 @@ def test_mcp_skills_carry_the_not_in_the_agent_sdk_clause():  # awaits lane B
 def test_the_readme_states_the_new_pins_and_read_date():  # awaits lane B
     text = flat(read("README.md"))
     assert "0.2.189" in text and "2.1.332" in text and "2026-11-28" in text
-    assert "51 published anthropic articles" in text
+    assert "52 published anthropic articles" in text
 
 
 # -- 8. lane needles --------------------------------------------------------------
@@ -560,7 +565,7 @@ LANE_PRESENT: tuple[tuple[str, tuple[str, ...]], ...] = (
     ('skills/agent-review/references/options-reference.md',
      ('`claude-agent-sdk` 0.2.189 (`ClaudeAgentOptions`, `types.py:2430-2902`', '0.2.188 and 0.2.189 left `types.py` byte-identical', 'CLI 2.1.332 sends 23 (`mcp_call_soft_error_result_v1` added', '`sandbox_enabled` on 2.1.332', '**Without it** (and without `--permission-prompt-tool`)', "keeps the parent's groups and environment, `HOME` included", '**Monitor** adds `keptInSandboxByCheck`', '`PreSkillShellCommand` (2.1.332) is a settings-file event', 'which then keeps checkpointing off whatever this says',)),
     ('skills/agent-review/references/model-policy.md',
-     ('**As of 2026-11-28**', '`claude-opus-4-5-20251101`, `claude-opus-4-5`', '**deprecated 2026-11-23, retires 2027-01-22**', 'replacement `claude-opus-5-5` → `deprecated`', 'the Messages API answers 404 `not_found_error`', '(two days after this read)', "before 2.1.332 the `sonnet` alias (and Foundry's default)", '`CLAUDE_CODE_MAX_RETRIES` is capped at 15', '"An alias resolves to a default model that', 'an SDK app must answer before the `dialogExpiry`',)),
+     ('**As of 2026-12-01**', '`claude-opus-4-5-20251101`, `claude-opus-4-5`', '**deprecated 2026-11-23, retires 2027-01-22**', 'replacement `claude-opus-5-5` → `deprecated`', 'the Messages API answers 404 `not_found_error`', "before 2.1.332 the `sonnet` alias (and Foundry's default)", '`CLAUDE_CODE_MAX_RETRIES` is capped at 15', '"An alias resolves to a default model that', 'an SDK app must answer before the `dialogExpiry`',)),
     ('skills/agent-review/references/review-checklist.md',
      ('an allow rule broad enough to run arbitrary', 'require human approval — in the SDK a', 'retire **2027-01-22**',)),
     ('skills/agent-review/references/load-check.md',
@@ -600,11 +605,11 @@ LANE_PRESENT: tuple[tuple[str, tuple[str, ...]], ...] = (
     ('plugin-evals/README.md',
      ('On 2026-11-28 the local `claude` is **2.1.332**', 'a `case.yaml` list **combine**', "leaving `Agent` out of `allowed_tools` doesn't stop Claude",)),
     ('plugin-evals/runner-stale/graders/criteria.md',
-     ('`0.2.8` for the other side of the mismatch',)),
+     ('`0.2.9` for the other side of the mismatch',)),
     ('README.md',
-     ('Release 0.2.8, checked against `claude-agent-sdk` 0.2.189', 'documentation read at Claude Code 2.1.332 (2026-11-28)', '51 published Anthropic articles',)),
+     ('Release 0.2.9, checked against `claude-agent-sdk` 0.2.189', 'documentation read at Claude Code 2.1.334 (2026-12-01)', '52 published Anthropic articles',)),
     ('THIRD_PARTY_NOTICES.md',
-     ('Snapshot: `6c1b03f` (tag `v0.2.189`', 'Snapshot: `0853251` (`main` on 2026-11-28; tag `v2.1.332` =', 'and articles 47–51 on 2026-11-28', '| 47 | "Migrating our Messages API to', '| 48 | "Building always-on agents"', '| 49 | "The enterprise guide to securing', '| 50 | "A practical guide to shipping', '| 51 | "MCP servers can now ship', 'and on **2026-11-28** at Claude Code **2.1.332**', '**0.2.189 wheel (bundled CLI 2.1.332)** on 2026-11-28',)),
+     ('Snapshot: `c34ea6b` (`main` on 2026-12-01', 'Snapshot: `7b7ce75` (`main` on 2026-12-01 = tag `v2.1.334`', 'and articles 47–51 on 2026-11-28', '| 47 | "Migrating our Messages API to', '| 48 | "Building always-on agents"', '| 49 | "The enterprise guide to securing', '| 50 | "A practical guide to shipping', '| 51 | "MCP servers can now ship', 'and on **2026-11-28** at Claude Code **2.1.332**', '**0.2.189 wheel (bundled CLI 2.1.332)** on 2026-11-28',)),
     ('skills/eval-simulation/references/mock-servers.md',
      ('Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code',)),
     ('skills/eval-simulation/references/personas.md',

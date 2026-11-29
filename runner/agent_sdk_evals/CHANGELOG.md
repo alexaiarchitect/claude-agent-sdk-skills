@@ -3,6 +3,71 @@
 The runner is versioned separately from the plugin that ships it; `VERSION` is
 what a project's copy carries and what the plugin's staleness check compares.
 
+## 0.2.9 — 2026-11-29
+
+A docs-only release. The pins stay at `claude-agent-sdk` 0.2.189 with its bundled
+CLI 2.1.332 (minimum supported SDK 0.2.140); the documentation was re-read on
+2026-12-01 at Claude Code 2.1.334 (46 pages changed, none new), and the 2.1.333
+(2026-11-30) and 2.1.334 (2026-12-01) changelogs are folded in. There is no SDK
+release after 0.2.189: the sdk `main` branch is two commits ahead (`c34ea6b`),
+both of which only move `_cli_version.py`, to 2.1.333 and then 2.1.334, so
+0.2.190 is expected to bundle 2.1.334. `types.py` did not change and no citation
+moved. Options (50), modes (6), Python hook events (10), exports (159) and
+`ResultMessage` fields (21) are unchanged. **No runner code changed**; a project
+copy at 0.2.8 is reported as older (`DEP001`) only because the version moved.
+
+- **Sonnet 4.5 is retired.** `claude-sonnet-4-5-20250929` and the dateless
+  `claude-sonnet-4-5` retired on 2026-11-30 on Anthropic-operated platforms
+  (requests to the Claude API now fail); Amazon Bedrock (`bedrock-runtime`) still
+  serves the model as deprecated. Both ids move from `DEPRECATED_MODELS` to
+  `RETIRED_MODELS`, in the library, the runner and the review scripts' fallback.
+  A case, judge or persona that names one is graded `retired` (an error) rather
+  than `deprecated` (a warning), and the review's AGT012 message reads "retired on
+  the Claude API since 2026-11-30 (still served as deprecated on Amazon Bedrock
+  `bedrock-runtime`)". Opus 4.5 stays `deprecated` and retires on 2027-01-22.
+- **Fast mode no longer covers Opus 4.8** (removed 2026-11-30: `speed: "fast"` on
+  `claude-opus-4-8` now errors, while the model itself stays available). On the
+  Anthropic API, Fable 5.2, Opus 5.5 and Opus 5 support it. The runner sets no
+  fast mode, and it still records `fast_mode_state` from `init` when it is present.
+- **Subagent concurrency defaults to at least 20**
+  (`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`). The deploy scripts' hints now say so.
+- **What a 0.2.8 copy should know** (Claude Code 2.1.333 and 2.1.334 changelogs
+  and the docs read on 2026-12-01, paraphrased; neither CLI is bundled yet):
+  - Stream-json output may now include `{"type": "keep_alive"}` lines (2.1.333).
+    The Python SDK's message parser skips any type it does not know, so the
+    capture never sees them. The trace loaders keep such a line as a `system`
+    event and do not raise, and a test covers that.
+  - When the host process exits and no subagent is running, an SDK session now
+    stops the commands, monitors and wakeups it left in the background (2.1.333);
+    setting `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` keeps them. The runner collects
+    every result before it closes the client.
+  - `--allowedTools` and `--tools` take a single comma-joined value (2.1.333).
+    The SDK already joins `allowed_tools`.
+  - `init` and `result` gain an undeclared `written_at` timestamp (2.1.333, measured
+    2026-12-01). `ResultMessage` ignores it, and the capture copies no undeclared
+    key. On 2.1.334, `init` lists 24 capabilities, adding `lifecycle_idle_v1`,
+    which is not yet documented. The built-in tool, agent and plugin lists in
+    `init` depend on server-side flags and changed on the same 2.1.332 binary
+    between 2026-11-28 and 2026-12-01, so no fixture pins them.
+  - From 2.1.334, most 1M-context models default to an `auto` compaction window of
+    about 400K tokens (compaction near 367K), and that includes `-p` and SDK runs
+    (still rolling out). To keep the full 1M, set
+    `CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000` in the options' `env` (it overrides
+    the command, the flag and the setting). The other routes are
+    `modelSettings.<model>.autoCompactWindow` in `settings` and
+    `extra_args={"autocompact": "1M"}`. The runner sets none of these.
+  - 2.1.334: on stream-json input, `"uuid": null` on a user message now counts
+    as no uuid at all (the runner always sends a fresh uuid string).
+    `CLAUDE_CODE_DISABLE_REPLAYED_THINKING_PROBE=1` disables the retries after a
+    gateway-rewritten 400 or 422. A managed `PostToolUse` rewrite that the tool
+    cannot accept now reaches Claude as an error instead of being dropped
+    without notice. `modelPricing` gains the `cacheWrite5m`, `cacheWrite1h` and
+    `longPrompt` keys.
+  - Auto mode's fallback to billed classifier requests is still announced for
+    removal and has not shipped.
+- `DOCS_READ_AT_CLI = "2.1.334"`; `SDK_TARGET` and `CLI_BUNDLED_WITH_TARGET` are
+  unchanged.
+
 ## 0.2.8 — 2026-11-22
 
 Re-pinned to `claude-agent-sdk` 0.2.189 with its bundled CLI 2.1.332 (docs

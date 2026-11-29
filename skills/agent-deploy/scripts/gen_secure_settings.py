@@ -76,7 +76,8 @@ CLAUDE_CODE_DISABLE_AUTO_MEMORY=1
 CLAUDE_CONFIG_DIR=/work/.claude
 
 # --- subagent ceilings ------------------------------------------------------
-# Defaults are 3 layers of nesting and 20 concurrent subagents.
+# Defaults are 3 layers of nesting and at least 20 concurrent subagents
+# (docs read 2026-12-01).
 CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1
 CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=5
 

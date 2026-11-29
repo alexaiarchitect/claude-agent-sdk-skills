@@ -62,12 +62,13 @@ def _load(relative: str, name: str):
 # -- 1. pins and version ----------------------------------------------------------
 
 def test_the_pins_moved_to_0_2_183_and_2_1_326():
+    # Moved forward on 2026-12-01 (docs read at 2.1.334, pins unchanged, release 0.2.9).
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     import agent_sdk_skills as plugin
     assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.189", "2.1.332")
-    assert plugin.DOCS_READ_AT_CLI == "2.1.332"
+    assert plugin.DOCS_READ_AT_CLI == "2.1.334"
     assert plugin.SDK_MIN_SUPPORTED == "0.2.140", "the minimum does not move with the pin"
-    assert 'DOCS_READ_AT_CLI = "2.1.332"' in read("runner/agent_sdk_evals/__init__.py")
+    assert 'DOCS_READ_AT_CLI = "2.1.334"' in read("runner/agent_sdk_evals/__init__.py")
 
 
 def test_the_docs_re_read_is_dated_next_to_the_constant():
@@ -91,27 +92,29 @@ def test_the_library_records_the_0_2_183_shift_and_the_unreleased_fix():
 
 
 def test_the_release_is_0_2_6_everywhere_lane_a_owns():
+    # Moved forward on 2026-12-01 (docs read at 2.1.334, pins unchanged, release 0.2.9).
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     import agent_sdk_skills as plugin
-    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.8"
-    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.8"
-    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.8"
-    assert 'version = "0.2.8"' in read("pyproject.toml")
-    assert read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip() == "0.2.8"
-    assert 'return "0.2.8"' in read("tests/fixtures/bin/fake_sdk.py")
+    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.9"
+    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.9"
+    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.9"
+    assert 'version = "0.2.9"' in read("pyproject.toml")
+    assert read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip() == "0.2.9"
+    assert 'return "0.2.9"' in read("tests/fixtures/bin/fake_sdk.py")
 
 
 def test_the_fixtures_carry_0_2_6_and_the_new_pins():
     """Synthetic fixtures follow the pin; the measured `init_2_1_3xx` traces are history."""
+    # Moved forward on 2026-12-01 (docs read at 2.1.334, pins unchanged, release 0.2.9).
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     for aggregate in (PLUGIN_ROOT / "tests" / "fixtures" / "results").glob("*/aggregate.json"):
         payload = json.loads(aggregate.read_text(encoding="utf-8"))
         assert (payload["runner_version"], payload["sdk_version"], payload["cli_version"]) \
-            == ("0.2.8", "0.2.189", "2.1.332"), aggregate
+            == ("0.2.9", "0.2.189", "2.1.332"), aggregate
     for config in (PLUGIN_ROOT / "tests").rglob("eval_config.json"):
         if "stale_runner" in config.parts:
             continue                       # stale on purpose (0.0.1)
-        assert json.loads(config.read_text(encoding="utf-8"))["runner_version"] == "0.2.8", config
+        assert json.loads(config.read_text(encoding="utf-8"))["runner_version"] == "0.2.9", config
     assert "claude-agent-sdk==0.2.189" in read("tests/fixtures/agents/ci_ready/requirements.txt")
 
 
@@ -402,7 +405,7 @@ LANE_PRESENT: tuple[tuple[str, tuple[str, ...]], ...] = (
     ('skills/agent-review/references/options-reference.md',
      ("**in characters** (the docs; the sdk's error text says bytes)", "goes out as `\"rulecontent\": null`", "except in an anthropic-hosted environment")),
     ('skills/agent-review/references/model-policy.md',
-     ("as of 2026-11-28", "skips fallback entries auto mode doesn't support")),  # date moves each sync
+     ("as of 2026-12-01", "skips fallback entries auto mode doesn't support")),  # date moves each sync
     ('skills/agent-review/references/review-checklist.md',
      ("`continue_: false` alone does **not** block a `pretooluse` call",)),
     ('skills/agent-deploy/references/hosting-options.md',
@@ -414,7 +417,7 @@ LANE_PRESENT: tuple[tuple[str, tuple[str, ...]], ...] = (
     ('skills/agent-debug/references/failure-shapes.md',
      ("## result for another prompt", "## transport stops", "prompt stream failed; closing stdin")),
     ('skills/agent-sdk/references/environment.md',
-     ("**2.1.326 and 2.1.327 send 20**", "the natively installed `claude` on the build machine is **2.1.332**")),  # local claude moved 2026-11-21 and 2026-11-28
+     ("**2.1.326 and 2.1.327 send 20**", "the natively installed `claude` on the build machine is **2.1.334**")),  # local claude moved 2026-11-21 and 2026-11-28
     ('skills/agent-sdk/references/glossary.md',
      ("**injected turn**", "**user message uuid**", "**observe mode**")),
     ('skills/eval-run/references/running-in-ci.md',
@@ -424,9 +427,9 @@ LANE_PRESENT: tuple[tuple[str, tuple[str, ...]], ...] = (
     ('plugin-evals/README.md',
      ("shell grants refused on a managed machine", "the local `claude` is **2.1.327**")),
     ('README.md',
-     ("51 published anthropic articles", "documentation read at claude code 2.1.332 (2026-11-28)", "**every prompt is matched to its result.**")),  # moved 2026-11-21 and 2026-11-28
+     ("52 published anthropic articles", "documentation read at claude code 2.1.334 (2026-12-01)", "**every prompt is matched to its result.**")),  # moved 2026-11-21 and 2026-11-28
     ('THIRD_PARTY_NOTICES.md',
-     ("snapshot: `6c1b03f`", "snapshot: `0853251`", "snapshot: `e4bb5d9`", "and article 45 on 2026-11-17")),  # heads moved 2026-11-21 and 2026-11-28
+     ("snapshot: `c34ea6b`", "snapshot: `7b7ce75`", "snapshot: `e4bb5d9`", "and article 45 on 2026-11-17")),  # heads moved 2026-11-21 and 2026-11-28
     # lane C
     ('skills/agent-design/references/agent-loop.md',
      ("**Verify before you stop.**", "codifies how to start and drive the app in a `verify` skill", "\"If a check is still failing after", "count fix rounds in your own code", "https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/")),

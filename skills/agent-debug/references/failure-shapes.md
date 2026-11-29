@@ -136,6 +136,12 @@ crashed Node or Python hook shows its stack instead of one line.
 | `lets <tool> run without asking only in the working directories` / `adds nothing to <tool>'s default` | an `Edit(*)`-style rule pre-approves only inside the working directories; `Read(*)` adds nothing | permissions: write the bare tool name for paths outside |
 | `Kept N files created since then, because a restore failed` | a rewind could not restore every file | harness: delete the files you don't want |
 | `The sandbox could not create <dir>, …` ending `the temp disk is full` | a full temp disk stopped sandboxed Bash | host: free the temp disk |
+| `There's an issue with the selected model`, or a 404 `not_found_error`, on `claude-sonnet-4-5…` | Sonnet 4.5 retired on 2026-11-30 everywhere but Amazon Bedrock | options: move to `claude-sonnet-5-5` (`AGT012`) |
+| `Claude Code will automatically block this request` | auto mode's countdown after three blocks in a row (interactive terminal only, docs 2026-12-01) | harness: not an SDK run; answer within two minutes or approve it later from **Recently blocked** |
+| `Your organization's settings don't allow this model here` | a Team plan's `availableModels` also limits Cowork | credentials: ask an admin to allow the model |
+| `Background command "<description>" is still running` | a check-in about a background command still running; each one is a turn | harness: stop the command from `/tasks` |
+| `… is not a directory` about the temp directory | a broken symlink on the `TMPDIR` path | host: remove the symlink the error names, not its target (`errors`, 2026-12-01) |
+| a gateway 429 with `error.details.error_code: spend_limit_reached` | the gateway's spend cap was reached (2.1.333) | quota: not the agent; the watchdog doesn't retry it |
 
 Exit codes and timing (changelog, paraphrased): from 2.1.330 a `claude -p` whose output file sat on a full disk exits
 1 with an error (it exited 0 in silence; the errors page names `output sent to a file`); from 2.1.328 a `-p` or SDK
@@ -145,7 +151,16 @@ still waits, rather than going on unanswered. A "File has not been read yet" ref
 file was a CLI bug fixed in 2.1.327. The errors page (2026-11-28): `CLAUDE_CODE_MAX_RETRIES` is capped at 15, and the
 retry watchdog gives up on a spend-limit 429, exhausted usage credits or `x-should-retry: false` — a run that ends on
 those is quota, not a hang. From 2.1.332 `claude auth login` exits 1 when it can't save the login (it used to report
-success).
+success). For a non-interactive reply cut off mid-way the errors page (2026-12-01) now just says the turn continues
+from the partial output (its "up to three times" is gone). To check an MCP server from a shell it now runs `claude -p … --output-format
+stream-json --verbose` and looks for the server as `connected` in `init`'s `mcp_servers`.
+
+Stream shapes new in 2.1.333–2.1.334 (changelog and measured 2026-12-01): stream-json output can carry `keep_alive` lines
+(the SDK 0.2.189 parser skips unknown types; a raw-trace reader must too); `init` and `result` gain an undocumented ISO
+`written_at` key, and 2.1.334's `init` lists 24 capabilities (`lifecycle_idle_v1` added) — tolerate both, never require
+them. An SDK session whose host process is gone now has its background commands, monitors and wakeups ended unless
+`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`. On 2.1.334 a run on most 1M models compacts near 367K tokens, not near 1M,
+unless the window is set (`agent-harness/references/context-and-settings.md`): an earlier compaction is not a bug.
 
 ## wrong_path_right_answer (Q3)
 
@@ -223,5 +238,8 @@ and `Warning: this sign-in`), <https://code.claude.com/docs/en/hooks> ("Hooks re
 forms), the 2.1.327–2.1.332 changelog sections; <https://code.claude.com/docs/en/errors> (2026-11-28, the new message rows,
 the retry cap and watchdog stops), <https://code.claude.com/docs/en/hooks> (2026-11-28, the `-p` PermissionRequest denial,
 `PreSkillShellCommand`), <https://code.claude.com/docs/en/headless> (2026-11-28, a result followed by another turn); the
-default-mode denial measured by this plugin on 2026-11-28 (0.2.189 / 2.1.332).
+default-mode denial measured by this plugin on 2026-11-28 (0.2.189 / 2.1.332); <https://code.claude.com/docs/en/errors>
+(2026-12-01, continuation, `TMPDIR`, the MCP check), `permission-modes`, `model-config` and `costs` (2026-12-01, the countdown,
+Cowork and check-in strings), the 2.1.333–2.1.334 changelog sections, the 2.1.333 and 2.1.334 `init` measured 2026-12-01.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
+Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.

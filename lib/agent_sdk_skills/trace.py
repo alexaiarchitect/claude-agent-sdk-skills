@@ -17,7 +17,11 @@ become `system` events, never dropped** — in the measured session, 5 of the 7
 line types were undocumented bookkeeping (`ai-title`, `queue-operation`,
 `atis-latch`, `last-prompt`, `attachment`), so a loader that dropped what it did
 not recognize would discard most of the file and then report confidently on the
-remainder.
+remainder. The same rule covers stream-json lines a newer CLI adds: Claude Code
+2.1.333 (changelog, read 2026-12-01) may write `{"type": "keep_alive"}` lines,
+which :func:`load_trace` keeps as `system` events and :func:`load_session` as
+bookkeeping, and the undeclared `written_at` key on `init` and `result` lines
+(2.1.333+) is ignored by both.
 
 Three things about session files are measured, not assumed, and each one breaks
 the obvious implementation:

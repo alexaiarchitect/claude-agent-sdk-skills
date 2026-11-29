@@ -99,9 +99,10 @@ PY
     # that id is `current`, the finding would not fire, and the case would pass
     # for the wrong reason. When Haiku 4.5 finally retires, swap it for whatever
     # the deprecations page then lists as retiring-eligible, not for a current
-    # id. (claude-sonnet-4-5-20250929 is the obvious successor: deprecated
-    # 2026-09-30, retires 2026-11-30, graded `deprecated` and treated like
-    # `retiring` by every consumer.)
+    # id. (claude-sonnet-4-5-20250929 retired on 2026-11-30 and is graded
+    # `retired` since plugin 0.2.9, so it no longer qualifies; the next candidate
+    # is claude-opus-4-5-20251101: deprecated 2026-11-23, retires 2027-01-22,
+    # graded `deprecated` and treated like `retiring` by every consumer.)
     python3 - <<'PY'
 import json, pathlib
 path = pathlib.Path("evals/eval_config.json")

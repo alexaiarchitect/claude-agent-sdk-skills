@@ -104,7 +104,10 @@ fetch. The sign-in warning is now documented: `claude auth status --text` prints
 …`, and `Warning: this sign-in` appears on `-p` text stderr when the later date is under 10 days away (absent
 with an API key, measured 2026-11-21). From **2.1.332** `claude auth login` exits 1 when it can't save the login,
 and the headless docs (2026-11-28) warn that a task notification can follow a result and start another turn: in a
-`-p` stream the last line need not be the answer, so match results by `type` and uuid.
+`-p` stream the last line need not be the answer, so match results by `type` and uuid. From **2.1.333** a stream can also
+hold `keep_alive` lines and an undocumented `written_at` key on `init` and `result` (changelog; measured 2026-12-01): a
+trace reader skips unknown line types and keys rather than failing on them. A `"uuid": null` input line counts as no uuid
+from 2.1.334.
 
 ## Capturing fresh evidence (spends)
 
@@ -138,3 +141,4 @@ plugin on 2026-11-17 (0.2.183, CLI 2.1.326), 2026-11-21 (0.2.187, CLI 2.1.330) a
 <https://code.claude.com/docs/en/headless> ("Run Claude Code programmatically", 2026-11-28, results found by type); the default-mode
 denial measured by this plugin on 2026-11-28.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
+Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs (2.1.333 stream shapes from the changelog).
