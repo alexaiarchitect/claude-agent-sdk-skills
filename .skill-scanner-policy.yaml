@@ -11,9 +11,29 @@
 # - `paths` globs are relative to the skill directory; `*` does not cross
 #   `/`, use `**` for that. When both `skills` and `paths` are given, both
 #   must match.
-# - Suppressed findings still appear in JSON and SARIF (as dismissed).
+# - What happens to a suppressed finding (skill-scanner 2.3.2): it is left out
+#   of the summary and of `--format json`, and it is kept in SARIF with a
+#   `suppressions` entry. plugin-ci's skill-scan.yml (v0.2.0+) drops such
+#   results before uploading SARIF to code scanning.
+# - CI passes this file with --policy; the pre-commit hook finds it through
+#   .skill_scannerrc.json.
 
 suppressions:
+  # Local test runs leave __pycache__/*.pyc next to skill scripts. When they
+  # were written by a different Python than the scanner's (or before the
+  # source was edited), the bytecode analyzer cannot match them to the source
+  # and reports HIGH/CRITICAL findings, which blocks the pre-commit hook on
+  # any machine that has run the tests. The scanner has no setting to skip
+  # files, so these two path-scoped entries cover exactly those caches.
+  # A clean CI checkout has no .pyc files, and skill-scan.yml fails if any
+  # bytecode is committed, so nothing shipped is hidden. No expiry on purpose.
+  - rule_id: BYTECODE_ANALYSIS_UNAVAILABLE
+    paths: ["**/__pycache__/*.pyc"]
+    reason: "Bytecode caches from local test runs; gitignored, absent from a clean checkout"
+  - rule_id: BYTECODE_SOURCE_MISMATCH
+    paths: ["**/__pycache__/*.pyc"]
+    reason: "Stale bytecode caches from local test runs; gitignored, absent from a clean checkout"
+
   # readiness.py (run through the allowed `Bash(python3 *)`) starts
   # `claude plugin list --json` with subprocess.run to see whether the plugin
   # is installed. The child is spawned by the allowed python3 process, not by

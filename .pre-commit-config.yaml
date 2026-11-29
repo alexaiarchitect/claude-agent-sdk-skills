@@ -1,23 +1,41 @@
 # pre-commit config for a Claude Code plugin repo, stamped from
-# alexaiarchitect/plugin-ci templates/pre-commit-config.yaml (v0.1.0).
+# alexaiarchitect/plugin-ci templates/pre-commit-config.yaml (v0.2.0).
 # pre-commit has no remote config include, so this file is copied; Dependabot
 # (package-ecosystem: pre-commit) keeps the revs current.
 #
-# Install once: pip install pre-commit pytest && pre-commit install
-# Hooks with language: golang (actionlint, gitleaks) let pre-commit download Go.
+# Install once:
+#   pipx install pre-commit   (or: python3 -m pip install pre-commit)
+#   pre-commit install
+#
+# What the hooks need on the machine:
+# - skill-scanner needs a `python3.13` on PATH (see language_version below).
+# - plugin-pytest runs `-m pytest tests -q` with the first Python that can
+#   import pytest: $PLUGIN_CI_PYTHON, .venv/bin/python, venv/bin/python,
+#   python3, then python3.13 down to python3.10. This repo keeps its venvs in
+#   ../tmp/venvs, so either export PLUGIN_CI_PYTHON=<that venv>/bin/python or
+#   create one here: `python3.13 -m venv .venv && .venv/bin/python -m pip
+#   install pytest` (.venv/ is gitignored).
+# - Hooks with language: golang (actionlint, gitleaks) let pre-commit download Go.
+#
+# In CI, plugin-ci's lint.yml runs this file with SKIP set to
+# plugin-pytest,plugin-validate,skill-scanner (its pre-commit-skip input),
+# because plugin-test.yml and skill-scan.yml already run those checks.
+
+# Test fixtures are inputs for the tests: invalid JSON (eval_configs/
+# invalid_json.json), unpinned and over-permissioned workflows
+# (agents/ci_ready/.github/workflows/), a one-newline .gitkeep and fake keys,
+# all on purpose. No hook should rewrite or reject them. lint.yml's shell job
+# leaves the same folder out (shell-exclude), and ruff through extend-exclude.
+exclude: ^tests/fixtures/
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
       - id: end-of-file-fixer
-        # tests/fixtures holds byte-exact inputs (e.g. a .gitkeep that is one newline).
-        exclude: ^tests/fixtures/
       - id: trailing-whitespace
       - id: check-yaml
       - id: check-json
-        # tests/fixtures/eval_configs/invalid_json.json is invalid on purpose.
-        exclude: ^tests/fixtures/
       - id: check-added-large-files
       - id: detect-private-key
         # Test fixtures hold fake keys on purpose.
@@ -27,6 +45,9 @@ repos:
     rev: v0.11.0.1
     hooks:
       - id: shellcheck
+        # Follow `source` of files that are not checked themselves, as
+        # lint.yml does.
+        args: ["--external-sources"]
 
   - repo: https://github.com/scop/pre-commit-shfmt
     rev: v3.14.1-1
@@ -52,9 +73,6 @@ repos:
     hooks:
       - id: zizmor
         args: ["--no-progress", "--offline"]
-        # tests/fixtures/agents/ci_ready/.github/workflows/ are lint inputs for the
-        # eval-ci skill, unpinned and over-permissioned on purpose.
-        exclude: ^tests/fixtures/
 
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.1
@@ -66,9 +84,10 @@ repos:
   # rev: 2.3.2, id: skill-scanner) builds from source and fails without
   # Go 1.27.1+ ("Go 1.27.1+ is required to build the CEL helper"). Wheels
   # exist for Python 3.11-3.14 on macOS, Linux and Windows. Offline
-  # analyzers only. To use the policy file and the behavioral analyzer here
-  # too, add .skill_scannerrc.json:
-  #   {"policy": ".skill-scanner-policy.yaml", "use_behavioral": true}
+  # analyzers only. The entry point has no --policy flag; it reads
+  # .skill_scannerrc.json, which points it at .skill-scanner-policy.yaml and
+  # turns on the behavioral analyzer, so the hook and CI apply the same
+  # suppressions.
   - repo: local
     hooks:
       - id: skill-scanner
@@ -85,7 +104,7 @@ repos:
         always_run: true
 
   - repo: https://github.com/alexaiarchitect/plugin-ci
-    rev: 5d936d38989abed111bbcdf7fedeb6d2a81cf83b # frozen: v0.1.0
+    rev: 62683bacbbe281c36635983bb10d11e2f35cae6c # frozen: v0.2.0
     hooks:
       - id: plugin-validate
       - id: plugin-pytest

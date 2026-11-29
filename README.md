@@ -171,8 +171,9 @@ by commit SHA: `plugin-test` (pytest on Linux and macOS, then
 `claude plugin validate . --strict`), `lint` (shellcheck, shfmt, ruff,
 actionlint, zizmor, pre-commit), `skill-scan` (Cisco skill-scanner) and
 `secret-scan` (gitleaks). Code scanning receives the skill-scanner and gitleaks
-SARIF. For the same checks locally, run
-`pip install pre-commit pytest && pre-commit install`.
+SARIF. For the same checks locally, run `pre-commit install`; the pytest hook
+uses the first Python that can import pytest (`PLUGIN_CI_PYTHON`, `.venv`, then
+`python3`), so point `PLUGIN_CI_PYTHON` at a venv that has pytest.
 
 ## Attribution
 
