@@ -57,6 +57,23 @@ background. 2.1.333 and 2.1.334 also put an undeclared `written_at` timestamp on
 `init` and `result`: `ResultMessage` ignores it (measured 2026-12-01 on 2.1.333) and
 the capture copies no undeclared key.
 
+Claude Code 2.1.337 (bundled with the pinned 0.2.190; read 2026-12-05) ends a `-p` or
+SDK run with `is_error: true` when auto mode never got to review one of its actions, unless
+`CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1` is in the launch environment. The SDK
+then raises `ResultError` with the raw result in `.data`, and runner 0.2.10 reports a
+result whose `permission_denials` carry `auto_mode_unchecked` as its own kind,
+`unchecked_action` (:func:`unchecked_actions`), rather than a generic error. Runs in
+the runner's default `dontAsk` mode are not affected: measured 2026-12-05 on 2.1.337,
+a `dontAsk` denial is a `permission_denied` system message (reason type `mode`) and
+the result keeps `is_error: false`. Two shapes the TypeScript SDK 0.3.337 names are
+not typed in Python 0.2.190: a `task_notification` whose task was still running when
+the session resumed (`unfinished_at_resume`, with a task type) parses as a
+`TaskNotificationMessage` without `reason`/`task_type` fields (its parser needs
+`output_file` and `summary`), so those details stay in `.data`; and the transcript
+or session-store `api-request-route` entries (naming the API provider a turn used)
+never reach a client, while :func:`agent_sdk_skills.trace.load_session` keeps an
+entry type it does not know as a bookkeeping `system` event and never raises.
+
 A scripted multi-turn case loops `query()` on the *same* client, which is why
 `total_cost_usd` has to be diffed rather than summed — it is a session running
 total.
@@ -131,6 +148,29 @@ EXCEPTION_MAP: dict[str, tuple[int, str]] = {
 }
 
 
+def unchecked_actions(data: Any) -> list[str]:
+    """The `auto_mode_unchecked` reasons on a raw result's `permission_denials`.
+
+    Claude Code 2.1.337 ends a `-p` or SDK run with `is_error: true` when auto mode
+    never got to review one of its actions (opt-out: `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1`);
+    the TypeScript SDK 0.3.337 types the reason on the denial as `auto_mode_unchecked`
+    (`no_check_in_session` or `no_verdict`). Python 0.2.190 types the list as
+    `list[Any]`, so the key arrives as sent. Not reproduced live (2026-12-05: a
+    `dontAsk` denial carries no such key and leaves `is_error` false), so this
+    reads the documented shape defensively: a dict entry with a truthy value.
+    """
+    if not isinstance(data, dict):
+        return []
+    denials = data.get("permission_denials")
+    if not isinstance(denials, list):
+        return []
+    found = []
+    for denial in denials:
+        if isinstance(denial, dict) and denial.get("auto_mode_unchecked"):
+            found.append(str(denial["auto_mode_unchecked"]))
+    return found
+
+
 def classify_exception(exc: BaseException) -> tuple[int, str, str]:
     """Return (exit code, kind, message). `ResultError` is checked first."""
     name = type(exc).__name__
@@ -158,6 +198,18 @@ def classify_exception(exc: BaseException) -> tuple[int, str, str]:
                 (
                     "a deferred tool was not available when the session resumed "
                     f"(stop_reason='tool_deferred_unavailable', subtype={subtype!r}): {text}"
+                ),
+            )
+        unchecked = unchecked_actions(data)
+        if unchecked:
+            return (
+                1,
+                "unchecked_action",
+                (
+                    "auto mode never got to review one of its actions, so the CLI ended the run with "
+                    f"is_error (auto_mode_unchecked={', '.join(unchecked)}; subtype={subtype!r}, "
+                    f"terminal_reason={reason!r}); put CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1 "
+                    f"in the options' env only if that is acceptable: {text}"
                 ),
             )
         if looks_like_usage_limit(str(text), status):
@@ -452,7 +504,7 @@ def run_status(outcome: RunOutcome, grader_results: list[Any]) -> str:
         return FAILED
     if (
         outcome.error
-        and outcome.error_kind in ("result_error", "refusal", "tool_deferred")
+        and outcome.error_kind in ("result_error", "refusal", "tool_deferred", "unchecked_action")
         and not gating
     ):
         return FAILED

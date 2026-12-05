@@ -598,12 +598,14 @@ def test_a_2_1_310_trace_summarizes_thirteen_capabilities(traces):
         ("2.1.326", 20, "silent_resend_files_v1"),
         ("2.1.330", 22, "withdrawn_tools_v1"),
         ("2.1.332", 23, "mcp_call_soft_error_result_v1"),
+        ("2.1.337", 25, "comment_images_v1"),
     ],
-    ids=("2.1.316", "2.1.319", "2.1.326", "2.1.330", "2.1.332"),
+    ids=("2.1.316", "2.1.319", "2.1.326", "2.1.330", "2.1.332", "2.1.337"),
 )
 def test_a_2_1_316_or_later_trace_summarizes_its_capabilities(traces, cli, count, new_capability):
     """14 capabilities on 2.1.316 (and 2.1.318), 15 on 2.1.319, 20 on 2.1.326 (measured
-    2026-11-17), 22 on 2.1.330 (2026-11-21), 23 on 2.1.332 (2026-11-28): recorded, never required."""
+    2026-11-17), 22 on 2.1.330 (2026-11-21), 23 on 2.1.332 (2026-11-28), 25 on 2.1.337
+    (2026-12-05): recorded, never required."""
     events = load_trace(traces / f"init_{cli.replace('.', '_')}.trace.jsonl")
     summary = to_summary(events)
     assert summary["init"]["cli_version"] == cli
@@ -644,6 +646,62 @@ def test_the_2_1_332_trace_still_echoes_the_prompt_uuid(traces):
     assert user.get("uuid") == result.get("user_message_uuid") == "0000000000004000a000000000000332"
     assert result.get("user_message_uuids") == [user.get("uuid")]
     assert "sandbox_enabled" not in to_summary(events)["init"]
+
+
+def test_the_2_1_337_trace_still_echoes_the_prompt_uuid(traces):
+    """Measured 2026-12-05 on Claude Code 2.1.337 (bundled with 0.2.190): the echo
+    holds, and the undeclared `written_at` init key is not summarized."""
+    events = load_trace(traces / "init_2_1_337.trace.jsonl")
+    user = events_of(events, "user")[0]
+    result = events_of(events, "result")[0]
+    assert user.get("uuid") == result.get("user_message_uuid") == "0000000000004000a000000000000337"
+    assert result.get("user_message_uuids") == [user.get("uuid")]
+    assert "written_at" not in to_summary(events)["init"]
+
+
+#: A session file as Claude Code 2.1.337 may write it: the TypeScript SDK 0.3.337
+#: names `api-request-route` transcript entries (which API provider a turn may have
+#: used). The shape below is illustrative, not measured: the point is that a reader
+#: meets an entry type it does not know.
+API_ROUTE_SESSION = (
+    '{"type":"user","uuid":"u1","parentUuid":null,"sessionId":"s","cwd":"/tmp/eval",'
+    '"version":"2.1.337","timestamp":"2026-12-05T12:00:00.000Z",'
+    '"message":{"role":"user","content":"Reply with exactly: ready"}}\n'
+    '{"type":"api-request-route","sessionId":"s","timestamp":"2026-12-05T12:00:00.500Z",'
+    '"provider":"firstParty"}\n'
+    '{"type":"assistant","uuid":"a1","parentUuid":"u1","sessionId":"s",'
+    '"timestamp":"2026-12-05T12:00:01.000Z","message":{"role":"assistant",'
+    '"model":"claude-haiku-5-5","content":[{"type":"text","text":"ready"}]}}\n'
+)
+
+
+def test_a_session_with_an_api_request_route_entry_loads_whole(tmp_path):
+    from agent_sdk_skills.trace import load_session
+
+    path = tmp_path / "session.jsonl"
+    path.write_text(API_ROUTE_SESSION, encoding="utf-8")
+    events = load_session(path)
+    kept = [e for e in events if (e.data or {}).get("subtype") == "api-request-route"]
+    assert len(kept) == 1 and kept[0].type == "system", "kept as bookkeeping, never dropped"
+    assert not [e for e in events if (e.data or {}).get("subtype") in ("parse_error", "load_error")]
+    assert [e.type for e in events if e.type in ("user", "assistant_text", "init")][:1] == ["init"]
+    texts = [e for e in events if e.type == "assistant_text"]
+    assert texts and (texts[0].data or {}).get("text") == "ready"
+
+
+def test_an_unfinished_at_resume_notification_stays_a_system_event(tmp_path):
+    """TypeScript SDK 0.3.337 adds `reason: "unfinished_at_resume"` and `task_type` to
+    the `task_notification` that closes a task left running by an earlier process;
+    Python 0.2.190 types neither, so a trace keeps them as data."""
+    path = tmp_path / "notify.trace.jsonl"
+    path.write_text(
+        '{"type":"system","subtype":"task_notification","session_id":"s","task_id":"t1",'
+        '"status":"stopped","output_file":"/tmp/eval/t1.out","summary":"left running",'
+        '"reason":"unfinished_at_resume","task_type":"local_bash"}\n',
+        encoding="utf-8",
+    )
+    events = load_trace(path)
+    assert len(events) == 1 and events[0].type == "system"
 
 
 # -- is_error on a success subtype (Python SDK docs, Claude Code 2.1.310) ----

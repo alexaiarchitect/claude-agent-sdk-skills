@@ -108,9 +108,11 @@ precedence), <https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md>
 (2.1.299: API-error scoring, `--disallow-tools`). Re-read 2026-10-11 against
 claude-agent-sdk 0.2.165 / Claude Code 2.1.296 docs; re-read 2026-10-24 against
 claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs. The fourteenth skill, `agent-design`, added in plugin 0.2.0; its `memory-design.md` reference in plugin 0.2.4; plugin 0.2.5 adds Claude Fable 5.2 to the model policy and the `client_app` option to the option table. Plugin 0.2.6 documents matching results to prompts by `user_message_uuid` (SDK 0.2.183) and stamps every runner prompt with a uuid. Plugin 0.2.7 follows SDK 0.2.187 (the 0.2.184 `PermissionUpdate` fix) and its runner's `.result.json` `result` block carries `user_message_uuid`/`user_message_uuids` when present. Plugin 0.2.8 follows SDK 0.2.189 (0.2.188 and 0.2.189 only bump the bundled CLI to 2.1.331 and 2.1.332) and documents the `PreSkillShellCommand` hook and skills from MCP servers as Claude Code-only. Plugin 0.2.9 still follows SDK 0.2.189 (bundled CLI 2.1.332) with the docs re-read at Claude Code 2.1.334: Sonnet 4.5 is graded retired (Bedrock aside), subagent concurrency is "at least 20", and the 2.1.333–2.1.334 SDK-visible changes (`keep_alive` lines, background work ending with the host, the 400K auto-compact default) are documented by version.
+Plugin 0.2.10 follows SDK 0.2.190 (bundled CLI 2.1.337, docs read at 2.1.337): `types.py` citations from line 2569 moved +1, `claude-mythos-preview` is graded deprecated (no retirement date yet), the settings-only `Interrupt` hook event and the unchecked-action `is_error` are documented, and eight more Anthropic articles are cited.
 Re-read 2026-11-08 against claude-agent-sdk 0.2.179 / Claude Code 2.1.319 docs.
 Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
 Re-read 2026-11-17 against claude-agent-sdk 0.2.183 / Claude Code 2.1.326 docs.
 Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.
+Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.

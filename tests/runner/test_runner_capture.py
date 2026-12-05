@@ -1079,6 +1079,94 @@ def test_the_2_1_332_trace_fixture_is_what_capture_writes_from_its_script():
     assert "sk-ant" not in path.read_text() and "/Users/" not in path.read_text()
 
 
+# -- init on 2.1.337 (measured 2026-12-05) -------------------------------------
+
+#: The uuid the measured run sent with its prompt, scrubbed.
+SENT_2_1_337 = "0000000000004000a000000000000337"
+
+
+def _script_2_1_337():
+    path = Path(__file__).resolve().parents[1] / "fixtures" / "traces" / "init_2_1_337.script.jsonl"
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+def _capture_2_1_337() -> Capture:
+    cap = Capture(run_id="1", case="echo-ready")
+    cap.user_turn("Reply with exactly: ready", uuid=SENT_2_1_337)
+    for entry in _script_2_1_337():
+        cap.add(sdk.build_message(entry))
+    return cap
+
+
+def test_a_2_1_337_init_records_twenty_five_capabilities():
+    """2.1.337, bundled with claude-agent-sdk 0.2.190 (measured 2026-12-05 on an API
+    key), sends 25: 2.1.334's 24 plus `comment_images_v1` and
+    `file_attachments_keep_existing_v1`, minus `silent_resend_files_v1`. Against the
+    2.1.332 fixture that is three added (`lifecycle_idle_v1` came with 2.1.334) and
+    one removed. Recorded, never required; `written_at` (2.1.333+) is not copied."""
+    cap = _capture_2_1_337()
+    init = events_of(cap, "init")[0]
+    assert init["cli_version"] == "2.1.337"
+    assert init["permission_mode"] == "default", "unset mode still starts in default"
+    assert len(init["capabilities"]) == 25
+    older = _script_2_1_332()[0]["data"]["capabilities"]
+    assert set(init["capabilities"]) - set(older) == {
+        "comment_images_v1",
+        "file_attachments_keep_existing_v1",
+        "lifecycle_idle_v1",
+    }
+    assert set(older) - set(init["capabilities"]) == {"silent_resend_files_v1"}
+    for key in ("written_at", "sandbox_enabled", "user_message_uuids", "served_by_anthropic"):
+        assert key not in init, key
+    assert [e["type"] for e in cap.events] == ["user", "init", "assistant_text", "result"]
+    result = events_of(cap, "result")[0]
+    assert (result["subtype"], result["is_error"], result["result_text"]) == (
+        "success",
+        False,
+        "ready",
+    )
+    assert "written_at" not in result and result["permission_denials"] == []
+
+
+def test_the_2_1_337_init_carries_thirty_three_keys_and_written_at():
+    """The SDK run with a uuid-stamped prompt: 33 init keys (32 from `claude -p`, which
+    has no `user_message_uuids`), `written_at` present, no `keep_alive` line."""
+    script = _script_2_1_337()
+    data = script[0]["data"]
+    assert len(data) == 33 and "written_at" in data
+    assert data["user_message_uuids"] == [SENT_2_1_337]
+    assert [entry["__class__"] for entry in script] == [
+        "SystemMessage",
+        "AssistantMessage",
+        "ResultMessage",
+    ]
+
+
+def test_the_2_1_337_result_still_names_the_uuid_the_user_event_carries():
+    """The echo holds on 2.1.337 (measured 2026-12-05), so runner 0.2.10 keeps the
+    drain's matching rule and the result file's uuid fields unchanged."""
+    from agent_sdk_evals.results import result_projection
+
+    cap = _capture_2_1_337()
+    user = events_of(cap, "user")[0]
+    result = events_of(cap, "result")[0]
+    assert user["uuid"] == SENT_2_1_337
+    assert result["user_message_uuid"] == user["uuid"]
+    assert result["user_message_uuids"] == [user["uuid"]]
+    assert events_of(cap, "assistant_text")[0]["user_message_uuid"] == user["uuid"]
+    projected = result_projection(cap.results[-1])
+    assert projected["user_message_uuid"] == SENT_2_1_337
+    assert projected["user_message_uuids"] == [SENT_2_1_337]
+
+
+def test_the_2_1_337_trace_fixture_is_what_capture_writes_from_its_script():
+    path = Path(__file__).resolve().parents[1] / "fixtures" / "traces" / "init_2_1_337.trace.jsonl"
+    stored = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    strip = lambda e: {k: v for k, v in e.items() if k != "t"}  # noqa: E731
+    assert [strip(e) for e in _capture_2_1_337().events] == [strip(e) for e in stored]
+    assert "sk-ant" not in path.read_text() and "/Users/" not in path.read_text()
+
+
 # -- the result block's uuid fields (runner 0.2.7) -------------------------------
 
 

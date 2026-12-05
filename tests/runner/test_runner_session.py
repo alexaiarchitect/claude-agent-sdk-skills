@@ -704,3 +704,66 @@ def test_send_and_drain_is_what_drive_uses():
     assert "send_and_drain" in inspect.getsource(session.drive)
     assert "send_and_drain" in inspect.getsource(session.drive_simulated)
     assert callable(send_and_drain)
+
+
+# -- an action auto mode never reviewed (Claude Code 2.1.337) --- ---------------
+
+
+def test_an_unchecked_action_result_error_is_its_own_kind():
+    """2.1.337 ends a `-p`/SDK run with `is_error: true` when an auto-mode permission
+    check did not run; the TypeScript SDK names the reason `auto_mode_unchecked` on the
+    denial. Not reproduced live (2026-12-05), so the shape is the documented one."""
+    code, kind, message = classify_exception(
+        sdk.ResultError(
+            subtype="success",
+            terminal_reason="completed",
+            result="done",
+            data={
+                "subtype": "success",
+                "is_error": True,
+                "stop_reason": "end_turn",
+                "permission_denials": [
+                    {
+                        "tool_name": "Bash",
+                        "tool_use_id": "toolu_1",
+                        "tool_input": {"command": "curl example.com"},
+                        "auto_mode_unchecked": "no_check_in_session",
+                    }
+                ],
+            },
+        )
+    )
+    assert (code, kind) == (1, "unchecked_action")
+    assert "no_check_in_session" in message
+    assert "CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1" in message
+
+
+def test_a_dont_ask_denial_is_not_an_unchecked_action():
+    """Measured 2026-12-05 on 2.1.337: a `dontAsk` denial carries `tool_name`,
+    `tool_use_id` and `tool_input` only, so a result error with it stays generic."""
+    from agent_sdk_evals.session import unchecked_actions
+
+    denial = {"tool_name": "Bash", "tool_use_id": "toolu_1", "tool_input": {"command": "touch x"}}
+    assert unchecked_actions({"permission_denials": [denial]}) == []
+    assert unchecked_actions({"permission_denials": None}) == []
+    assert unchecked_actions(None) == []
+    code, kind, _ = classify_exception(
+        sdk.ResultError(
+            subtype="error_during_execution", result="boom", data={"permission_denials": [denial]}
+        )
+    )
+    assert (code, kind) == (1, "result_error")
+
+
+def test_an_unchecked_action_fails_a_run_without_gating_graders():
+    from agent_sdk_evals.capture import Capture
+    from agent_sdk_evals.session import RunOutcome
+
+    outcome = RunOutcome(
+        run=1,
+        case="c",
+        capture=Capture(run_id="1", case="c"),
+        error="auto mode never got to review one of its actions",
+        error_kind="unchecked_action",
+    )
+    assert run_status(outcome, []) == FAILED

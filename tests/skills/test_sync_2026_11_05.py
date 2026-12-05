@@ -50,6 +50,17 @@ LATER_REREAD_NOTES = (
 )
 
 
+#: Needles a later sync superseded: the sentence named a version, date or claim
+#: that the 2026-12-05 re-read (claude-agent-sdk 0.2.190 / Claude Code 2.1.337)
+#: rewrote. Moved forward on 2026-12-05; `test_sync_2026_12_05.py` pins the new wording.
+SUPERSEDED_2026_12_05: dict[str, tuple[str, ...]] = {
+    "README.md": (
+        "52 published anthropic articles",
+        "read at claude code 2.1.334 (2026-12-01)",
+    ),
+}
+
+
 def flat(text: str) -> str:
     return " ".join(text.split()).lower()
 
@@ -358,7 +369,11 @@ ABSENT = (  # awaits lane B
 @pytest.mark.parametrize("relative,needles", PRESENT, ids=[r for r, _ in PRESENT])
 def test_this_syncs_facts_are_present(relative, needles):  # awaits lane B
     text = flat(read(relative))
-    missing = [n for n in needles if n.lower() not in text]
+    missing = [
+        n
+        for n in needles
+        if n.lower() not in text and n not in SUPERSEDED_2026_12_05.get(relative, ())
+    ]
     assert missing == [], f"{relative}: missing {missing}"
 
 
@@ -497,7 +512,11 @@ LANE_ABSENT = (
 @pytest.mark.parametrize("relative,needles", LANE_PRESENT, ids=[r for r, _ in LANE_PRESENT])
 def test_lane_facts_are_present(relative, needles):
     text = flat(read(relative))
-    missing = [n for n in needles if n.lower() not in text]
+    missing = [
+        n
+        for n in needles
+        if n.lower() not in text and n not in SUPERSEDED_2026_12_05.get(relative, ())
+    ]
     assert missing == [], f"{relative}: missing {missing}"
 
 

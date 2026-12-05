@@ -16,9 +16,12 @@ exact tree it came from.
     Licensed under the MIT License
     https://github.com/anthropics/claude-agent-sdk-python
 
-Snapshot: `c34ea6b` (`main` on 2026-12-01, two commits past tag `v0.2.189` = `6c1b03f`: `6c77545` bumps the bundled CLI
-to 2.1.333 and `c34ea6b` to 2.1.334, `_cli_version.py` only, no release yet; 0.2.190 is expected to bundle 2.1.334). The
-pinned `v0.2.189` (`6c1b03f`, 2026-11-25) bundles CLI 2.1.332. `v0.2.188` = `6fc539e`
+Snapshot: `6a1d71e` (`main` on 2026-12-05, one commit past tag `v0.2.190` = `ffa7c11`: with a `session_store` set,
+`continue_conversation` no longer sends `--continue`, unreleased). The pinned `v0.2.190` (`ffa7c11`, 2026-12-04) bundles CLI
+2.1.337; it adds one docstring line to `ClaudeAgentOptions.settings` (so `types.py` citations from line 2569 were renumbered
++1) and passes valued options to the CLI as one `--flag=value` argument; no CHANGELOG entry, see
+https://github.com/anthropics/claude-agent-sdk-python/compare/v0.2.189...v0.2.190. Previously `c34ea6b` (`main` on
+2026-12-01, two CLI-bump commits past tag `v0.2.189` = `6c1b03f`). `v0.2.189` (`6c1b03f`, 2026-11-25) bundles CLI 2.1.332. `v0.2.188` = `6fc539e`
 (2026-11-23, CLI 2.1.331) and `v0.2.189` only bump the version files and the bundled CLI: `types.py`, `_internal/query.py`,
 `client.py` and `__init__.py` are byte-identical to 0.2.187, so no citation moved; neither has a CHANGELOG entry, see
 https://github.com/anthropics/claude-agent-sdk-python/compare/v0.2.187...v0.2.189. Previously `3184360` (tag `v0.2.187`,
@@ -44,7 +47,8 @@ https://github.com/anthropics/claude-agent-sdk-python/releases/tag/v0.2.182; pre
 `27858cbba9ecee26a06a90b8d39d3b5596121d11` on 2026-10-29,
 `0e89b298e771259378a6cd3734e00d323dff5703` on 2026-10-24, `f93e29cc` after
 `v0.2.168`, `b6e9d12f` and `bbf09e3c`, which was `v0.2.162`). Behaviour was
-measured against the installed `claude-agent-sdk` **0.2.189 wheel (bundled CLI 2.1.332)** on 2026-11-28 (the local
+measured against the installed `claude-agent-sdk` **0.2.190 wheel (bundled CLI 2.1.337)** on 2026-12-05 (the local CLI was
+2.1.337 too), the 0.2.189 wheel (bundled CLI 2.1.332) on 2026-11-28 (the local
 CLI was 2.1.332 too) and again on 2026-12-01 (the local CLI was 2.1.334; 2.1.333 and 2.1.334 were run directly or
 through `cli_path`), the 0.2.187 wheel (bundled CLI 2.1.330) on 2026-11-21 (the local CLI was 2.1.330 too), the 0.2.183 wheel (bundled CLI 2.1.326) on 2026-11-17 (and the local CLI 2.1.327), the 0.2.182 wheel (bundled CLI 2.1.325) on 2026-11-14, the 0.2.179 wheel (bundled CLI
 2.1.319) on 2026-11-08, the 0.2.178 wheel (bundled CLI 2.1.318) on 2026-11-04, the 0.2.176 wheel (bundled CLI 2.1.316) on 2026-11-02,
@@ -67,8 +71,10 @@ transcript shape of the SDK's `tests/test_sessions.py::_parallel_tool_turn`
     Proprietary license; see LICENSE.md in that repository
     https://github.com/anthropics/claude-code
 
-Snapshot: `7b7ce75` (`main` on 2026-12-01 = tag `v2.1.334`; tag `v2.1.333` = `372f636`; its CHANGELOG read for
-2.1.333–2.1.334 and paraphrased; nothing under its `mods/` was read or copied); previously `0853251` at 2.1.332 on
+Snapshot: `1546571` (`main` on 2026-12-05; tag `v2.1.337` = `b7726e0`, tag `v2.1.336` = `d0f20d0`, tag `v2.1.335` =
+`82f1e00`, and `main` moved after the last tag by `mods/` commits only; its CHANGELOG read for 2.1.335–2.1.337 and
+paraphrased; nothing under its `mods/` was read or copied); previously `7b7ce75` at 2.1.334 on 2026-12-01 (= tag `v2.1.334`;
+tag `v2.1.333` = `372f636`), `0853251` at 2.1.332 on
 2026-11-28 (tag `v2.1.332` = `eb8e6d2`, tag `v2.1.331` = `bd07f2a`, `main` moved after the tag by `mods/` commits only); `26a5b52` at 2.1.330 on 2026-11-21 (tag `v2.1.330` = `e791a1c`,
 `main` moved after it by `mods/` commits and `b5cbc65`), `2e33617` at 2.1.326
 on 2026-11-17 (tag `v2.1.326` = `bc1e8a8`), `f1f87e5` at 2.1.325 on 2026-11-14, then `0ed94698aa0aeee471465fc9c867c2e8434c4d68` at 2.1.319 on 2026-11-08, then
@@ -90,7 +96,7 @@ are redistributed; the repository's own license terms apply to its contents.
     Licensed under the MIT License
     https://github.com/anthropics/claude-cookbooks
 
-Snapshot: `8ad5de647d4f0f50c95d74aabc8aa20a3f70cdd3` (2026-11-20, read 2026-11-21 and unmoved on 2026-11-28 and 2026-12-01: one commit moves six CI workflows to `claude-code-action` v1,
+Snapshot: `8ad5de647d4f0f50c95d74aabc8aa20a3f70cdd3` (2026-11-20, read 2026-11-21 and unmoved on 2026-11-28, 2026-12-01 and 2026-12-05: one commit moves six CI workflows to `claude-code-action` v1,
 outside the directories this plugin reads); previously `ce8b2629efe8b24048b127b4c79af1e9cbab93d4` (2026-11-04, read
 2026-11-05 and unmoved on 2026-11-08, 2026-11-14 and 2026-11-17: the two new commits add a Managed Agents "dreaming" cookbook under `managed_agents/` and
 fix a registry duplicate, outside the directories this plugin reads; previously
@@ -109,8 +115,9 @@ No notebook content is redistributed.
     Copyright (c) Anthropic, PBC
     https://github.com/anthropics/skills
 
-Snapshot: `e4bb5d9` (2026-11-17, unmoved on 2026-11-21, 2026-11-28 and 2026-12-01: two commits of 2026-11-14/16 touch the office-document skills' scripts only,
-outside the `skill-creator` content used here); previously `2c5958ecac7cee2b583967a2c4981d0f4a75c579` (2026-11-08: the new commit moved the
+Snapshot: `c82f95b` (2026-12-05: two new commits touch `skills/claude-api/**` only, outside the `skill-creator` content used
+here); previously `e4bb5d9` (2026-11-17, unmoved on 2026-11-21, 2026-11-28 and 2026-12-01: two commits of 2026-11-14/16 touch the
+office-document skills' scripts only); previously `2c5958ecac7cee2b583967a2c4981d0f4a75c579` (2026-11-08: the new commit moved the
 Office skills to Apache 2.0, license files only), then
 `ca45fc496a3436251f191354091d557da31c15b5` from 2026-10-29, unmoved on
 2026-11-02, 2026-11-04 and 2026-11-05, whose one new commit touched `mcp-builder` only; before that `dbd4588f`, unmoved from
@@ -127,7 +134,7 @@ files apply to that repository's contents; nothing from it is redistributed.
     https://github.com/anthropics/cwc-workshops
 
 Snapshot: `2c65d16c6de16f8f24117d539a712ea706b5dee7` (2026-11-04, read 2026-11-05 and unmoved on
-2026-11-08, 2026-11-14, 2026-11-17, 2026-11-21, 2026-11-28 and 2026-12-01: the
+2026-11-08, 2026-11-14, 2026-11-17, 2026-11-21, 2026-11-28, 2026-12-01 and 2026-12-05: the
 new commit adds a `building-blocks/` code-along for the Messages API, outside the part
 this plugin reads; previously `4c34ec4863df` from 2026-10-17, unmoved to 2026-11-04,
 and `068b84bb`). The
@@ -140,7 +147,7 @@ baseline comparison informed the grader catalog. No files are redistributed.
     No repository-level license file at the snapshot
     https://github.com/anthropics/claude-agent-sdk-demos
 
-Snapshot: `826b268506a5f3707623c9e6140b200befcbebae` (unmoved since 2026-03-13; re-checked 2026-11-05, 2026-11-08, 2026-11-17, 2026-11-21, 2026-11-28 and 2026-12-01). Used as
+Snapshot: `826b268506a5f3707623c9e6140b200befcbebae` (unmoved since 2026-03-13; re-checked 2026-11-05, 2026-11-08, 2026-11-17, 2026-11-21, 2026-11-28, 2026-12-01 and 2026-12-05). Used as
 example projects for the read-only sweep that checks this plugin's static
 readers on real code. Nothing is redistributed.
 
@@ -184,7 +191,11 @@ Claude Opus 4.5 on 2026-11-23 with retirement on 2027-01-22), and on **2026-12-0
 files; 46 pages changed by content and none added or removed, among them Claude Sonnet 4.5 retired on 2026-11-30 except on
 Amazon Bedrock, fast mode removed for Opus 4.8, subagent concurrency "at least 20", permission rules combined across
 levels, the auto-mode countdown, `attributionProject`, `claude mcp add --web`, and the 400K auto-compact window on most 1M
-models);
+models), and on **2026-12-05** at Claude Code **2.1.337** (the same 93 files; 67 of 91 pages changed by content and none added
+or removed, among them the `hook failed` notice, additive subagent `mcpServers`, the unchecked-action `is_error` and its opt-out
+variable, the 400K window for `-p` and SDK sessions on the headless page, `--bare` no longer skipping plugins, the MCP
+first-turn wait table, `claude mcp add --web` on Team and Enterprise, and `claude-mythos-preview` deprecated with its
+retirement date to be announced);
 every reference names the pages it distills and carries the re-read date in its
 `Sources:` footer. The TypeScript SDK repository, whose contents are under
 Anthropic's commercial terms, was consulted for its documentation only and
@@ -199,7 +210,7 @@ the documentation above. They come from three hosts: `anthropic.com` (`/research
 (`https://claude.dev/blog/<slug>/`, canonical URLs with the trailing slash).
 Articles 1–14 were read on 2026-10-29 and articles
 15–23 on 2026-11-02, and articles 24–25 on 2026-11-04, and articles 26–29 on
-2026-11-05, and articles 30–41 on 2026-11-08, and articles 42–44 on 2026-11-10 and 2026-11-14, and article 45 on 2026-11-17, and article 46 on 2026-11-21, and articles 47–51 on 2026-11-28, and article 52 on 2026-12-01, each at the canonical URL below
+2026-11-05, and articles 30–41 on 2026-11-08, and articles 42–44 on 2026-11-10 and 2026-11-14, and article 45 on 2026-11-17, and article 46 on 2026-11-21, and articles 47–51 on 2026-11-28, and article 52 on 2026-12-01, and articles 53–60 on 2026-12-05, each at the canonical URL below
 (the older engineering-blog paths under `anthropic.com` now redirect to
 `anthropic.com/research/<slug>`). The references **paraphrase** them, with at
 most a short attributed quote; no article text is reproduced at length, and the
@@ -259,6 +270,14 @@ articles remain Anthropic's.
 | 50 | "A practical guide to shipping with Claude Code" (Osmani; the Claude Code team's practice after a PR is opened: an unattended PR-fixing watch runs whatever the base branch contains, so trusted repos only; its commits skip git hooks, so required checks live in CI; at most 3 pushes per issue; a pattern repeats on at least two PRs before it becomes a rule; fix flaky verification before trusting it; methods only, Claude Ship / approvals / PR Steward product details out of scope; no Agent SDK mention) | https://claude.dev/blog/the-work-after-you-open-a-pr/ | 2026-11-24 | `eval-ci/references/workflows.md`, `eval-analyze/references/reliability.md`, `agent-design/references/agent-loop.md` |
 | 51 | "MCP servers can now ship skills, run tasks, and more with Claude" (no author named; a product announcement for Claude and Claude Code: servers that ship skills beside their tools, tasks and elicitation in the apps; the docs say MCP skills are not supported in the Agent SDK or `claude -p`, and the references say so; its tool-search figure is not cited; no Agent SDK mention) | https://claude.com/resources/articles/skills-over-mcp-tasks-and-more | 2026-11-24 | `agent-harness/references/mcp-patterns.md` |
 | 52 | "How Cresta turned CX expertise into an agent builder on the Claude Agent SDK" (no author named; series "How startups build with Claude"; a customer case study, cited for its evaluation method only: one fixed set of scored build tasks rerun with the same scoring whenever a new Claude model or a harness change arrives, scored on four axes — outcome, execution path, quality against a curated reference, resource use — which the references map onto existing graders and the held-out set; one short attributed quote; no funding, revenue, deployment-time or effort figures, no customer staff named; names the Agent SDK only as a general-purpose harness, no SDK option or version fact) | https://claude.com/resources/articles/how-cresta-turned-cx-expertise-into-an-agent-builder-on-the-claude-agent-sdk | 2026-10-05 | `eval-run/references/running-in-ci.md`, `eval-criteria/references/grader-catalog.md` |
+| 53 | "Containing AI agents with honeytokens" (no author named; Anthropic Safeguards research: private, rotatable canary strings planted where in-scope work never looks, which Claude Enterprise inference hooks check before inference and which halt the response; an Enterprise inference-layer pattern, **adapted** here to SDK `PreToolUse`/`PostToolUse` hooks and planted-canary eval cases, which cover tool results only; one dated replay figure, about 93 % of recorded escapes; no Agent SDK mention) | https://www.anthropic.com/research/honeytokens | 2026-12-03 | `eval-create/references/adversarial-cases.md`, `eval-simulation/references/fault-injection.md`, `agent-deploy/references/secure-deployment.md`, `agent-harness/references/permission-model.md`, `agent-sdk/references/glossary.md` |
+| 54 | "Finding logic bugs without general-purpose bug oracles" (Fleischer, Matrosov, Carlini, Nasr; security research cited for its evaluation method only: a patched-versus-unpatched differential grader scored after the run with no mid-run feedback, three runs per item, blind and informed variants, a memorization check with invented-item controls; model and bug counts not cited; no Agent SDK mention) | https://www.anthropic.com/research/finding-logic-bugs | 2026-12-02 | `eval-criteria/references/grader-catalog.md`, `eval-analyze/references/reliability.md`, `eval-analyze/references/diagnosis.md`, `eval-create/references/case-schema.md`, `eval-create/references/golden-traces.md` |
+| 55 | "Patterns and problems in multiagent systems" (Carolyn Zou, corresponding author; Anthropic's experiments with long-lived peer agents: identical agents make correlated choices, listeners trust peers too readily and miss facts only one member holds, conflicting goals over a shared resource escalate; the mapping to orchestrated SDK subagents is this plugin's; no figures or per-model results cited; no Agent SDK mention) | https://www.anthropic.com/research/multiagent-systems | 2026-08-13 | `agent-design/references/subagent-decisions.md`, `agent-harness/references/subagent-design.md` |
+| 56 | "A statistical approach to model evaluations" (no author named; a 2024 summary of a statistics paper for model benchmarks: standard error of the mean and 95 % intervals, clustered standard errors, resampling each item, paired differences, power analysis; applied here to cases and runs; its 2024 benchmark figures not cited; no Agent SDK mention) | https://www.anthropic.com/research/statistical-approach-to-model-evals | 2024-11-19 | `eval-analyze/references/reliability.md` |
+| 57 | "Agent harness design: 3 patterns for harnessing Claude's intelligence" (Lance Martin; Claude API harness-design method: general tools first, let the model orchestrate and manage its own context, promote risky or user-facing actions to dedicated tools, prune what newer models no longer need; the SDK mapping is this plugin's; its caching table repeats #32 and is not cited; benchmark figures not cited; no Agent SDK mention) | https://claude.com/resources/articles/harnessing-claudes-intelligence | 2026-04-02 | `agent-design/references/agent-loop.md`, `agent-design/references/long-running-harness.md` |
+| 58 | "Multi-agent coordination patterns: Five approaches and when to use them" (Cara Phillips with contributors; generator-verifier, orchestrator-subagent, agent teams, message bus, shared state; start with orchestrator-subagent, verifier criteria with an iteration cap and fallback, first-class termination for shared state; only orchestrator-subagent maps to SDK `agents=`; no figures; no Agent SDK mention) | https://claude.com/resources/articles/multi-agent-coordination-patterns | 2026-04-10 | `agent-design/references/subagent-decisions.md`, `agent-harness/references/subagent-design.md` |
+| 59 | "When to use multi-agent systems (and when not to)" (Cara Phillips with contributors; largely the same advice as #7, cited only where it adds: parallel subagents buy thoroughness rather than speed, try compaction and tool search before splitting, verifiers that declare early victory; Messages API examples on a retired model not copied; token multiplier not cited; no Agent SDK mention) | https://claude.com/resources/articles/building-multi-agent-systems-when-and-how-to-use-them | 2026-01-23 | `agent-design/references/subagent-decisions.md` |
+| 60 | "Common workflow patterns for AI agents" (no author named; a 2026 re-cut of #2 into sequential, parallel and evaluator-optimizer workflows, cited only for its selection rules: a single-agent baseline first, default to sequential, aggregation and stopping criteria decided before building; no figures; no Agent SDK mention) | https://claude.com/resources/articles/common-workflow-patterns-for-ai-agents-and-when-to-use-them | 2026-03-05 | `agent-design/references/agent-loop.md` |
 
 Two articles cited before this set: "How we contain Claude across products"
 (https://www.anthropic.com/research/how-we-contain-claude, 2026-05-25), cited by

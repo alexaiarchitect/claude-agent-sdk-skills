@@ -90,9 +90,9 @@ def write_run_dir(
                 "cases": [],
                 "totals": totals,
                 "exit_code": 1 if totals["failed"] else 0,
-                "runner_version": "0.2.9",
-                "sdk_version": "0.2.189",
-                "cli_version": "2.1.332",
+                "runner_version": "0.2.10",
+                "sdk_version": "0.2.190",
+                "cli_version": "2.1.337",
                 "credential": {"kind": "subscription", "subscription_type": "max"},
             }
         )
@@ -113,7 +113,7 @@ def test_results_are_read_by_schema_and_statuses_kept_apart(tmp_path):
         "INFORMATIONAL": 0,
     }
     assert not run.is_clean
-    assert run.aggregate.cost_basis == "subscription" and run.aggregate.cli_version == "2.1.332"
+    assert run.aggregate.cost_basis == "subscription" and run.aggregate.cli_version == "2.1.337"
     assert "judge" in not_evaluated_cause(run.cases["c"].runs[0])
 
 

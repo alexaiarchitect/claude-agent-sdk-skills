@@ -178,6 +178,12 @@ What a word means in this plugin. Where the SDK uses the same word, the SDK's me
 - **Attribution project** — the claude.ai Project a session's usage is reported under (`attributionProject`, 2.1.305+;
   `eval-ci/references/subscription-and-secrets.md`).
 - **Retired model** — one Anthropic no longer serves; Sonnet 4.5 since 2026-11-30, except on Amazon Bedrock (`AGT012`).
+  Not the same as deprecated: `claude-mythos-preview` is deprecated since 2026-06-09 with no retirement date yet (`AGT011`).
+- **Unchecked action** — one auto mode could not check; from 2.1.337 a `-p`/SDK run with one ends `success` with `is_error:
+  true` (`CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1` opts out). A `dontAsk` denial is not one (measured 2026-12-05).
+- **`Interrupt` (hook event)** — a 2.1.335 settings-file event for an interrupted turn; not a Python `HookEvent` (`HOK020`).
+- **Canary string (honeytoken)** — a random string planted where an agent has no business looking, with a hook that halts the
+  run when one appears in a tool result (adapted; `agent-deploy/references/secure-deployment.md`).
 
 
 Sources: this plugin; SDK terms from `https://code.claude.com/docs/en/agent-sdk/python` (`fork_session`, `costBasis`,
@@ -227,14 +233,18 @@ the Claude Docs launch: 60 server errors across billions of requests", 2026-11-1
 compactions; the Claude Docs team's Claude Code practice) and
 <https://claude.dev/blog/a-harness-for-every-task-dynamic-workflows-in-claude-code/> ("A harness for every task:
 dynamic workflows in Claude Code", 2026-06-02, goal drift in one long context).
-The 2026-11-28 terms follow `https://code.claude.com/docs/en/hooks` ("Hooks reference", 2026-11-28, `PreSkillShellCommand`),
-`https://code.claude.com/docs/en/mcp` ("Connect Claude Code to tools via MCP", 2026-11-28, MCP skills and where they aren't
-supported), `https://code.claude.com/docs/en/sub-agents` ("Create custom subagents", 2026-11-28, the `web-fetch` helper),
+The 2026-11-28 terms follow `https://code.claude.com/docs/en/hooks` (2026-11-28, `PreSkillShellCommand`),
+`https://code.claude.com/docs/en/mcp` (2026-11-28, MCP skills), `https://code.claude.com/docs/en/sub-agents` (2026-11-28, `web-fetch`),
 <https://claude.com/resources/articles/building-always-on-agents> ("Building always-on agents", 2026-11-13, inbox, timers,
 outbox; Anthropic's architecture guidance) and <https://www.anthropic.com/research/migrating-api-to-rust> ("Migrating our
 Messages API to Rust", 2026-11-25, replay into both versions and shape-only fingerprints; Anthropic's engineering practice).
 The 2026-12-01 terms follow the 2.1.333 changelog (`keep_alive`), `https://code.claude.com/docs/en/permission-modes`
 ("Choose a permission mode", 2026-12-01, the countdown), `https://code.claude.com/docs/en/settings-reference` (2026-12-01,
 `attributionProject`) and `https://platform.claude.com/docs/en/about-claude/model-deprecations` (2026-12-01, Sonnet 4.5).
+The 2026-12-05 terms follow the deprecations page (2026-12-05, `claude-mythos-preview`), `https://code.claude.com/docs/en/env-vars`
+(2026-12-05, the unchecked-actions variable), the 2.1.335 changelog (`Interrupt`) and
+<https://www.anthropic.com/research/honeytokens> ("Containing AI agents with honeytokens", 2026-12-03, canary strings that halt
+an agent when read; an Enterprise inference-hooks pattern, adapted here to SDK hooks).
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.
+Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.

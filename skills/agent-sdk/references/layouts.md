@@ -78,4 +78,4 @@ groups agent modules by the nearest directory that has `evals/`,
 Sources: `https://code.claude.com/docs/en/agent-sdk/configuration` (options,
 `setting_sources`), `https://code.claude.com/docs/en/agent-sdk/hosting` (state on
 local disk, multi-tenant isolation), `https://code.claude.com/docs/en/agent-sdk/sessions`;
-this plugin's `lib/agent_sdk_skills/layout.py`.
+this plugin's `lib/agent_sdk_skills/layout.py`. Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.

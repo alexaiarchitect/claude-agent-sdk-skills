@@ -52,6 +52,18 @@ LATER_REREAD_NOTES = (
 )
 
 
+#: Needles a later sync superseded: the sentence named a version, date or claim
+#: that the 2026-12-05 re-read (claude-agent-sdk 0.2.190 / Claude Code 2.1.337)
+#: rewrote. Moved forward on 2026-12-05; `test_sync_2026_12_05.py` pins the new wording.
+SUPERSEDED_2026_12_05: dict[str, tuple[str, ...]] = {
+    "README.md": ("documentation read at claude code 2.1.334",),
+    "skills/agent-harness/references/hooks-catalog.md": (
+        "the pinned 0.2.189 (bundled cli 2.1.332) has all of this",
+    ),
+    "skills/agent-sdk/SKILL.md": ("0.2.189",),
+}
+
+
 def flat(text: str) -> str:
     return " ".join(text.split()).lower()
 
@@ -186,7 +198,9 @@ def test_the_sdk_venv_and_the_live_command_name_the_pin():
 #: wheel (shifted from the 0.2.178 numbers on 2026-11-14, `client_app` added; shifted
 #: again on 2026-11-17 by the 0.2.183 map, +51 from old 1756, `user_message_uuid(s)`,
 #: `MessageOrigin`, `PermissionRuleValue`/`PermissionUpdate` added; shifted again on
-#: 2026-11-21 by the 0.2.184 map, +38 from old 267, `PermissionUpdate` wire lines added): (what the first line of it starts with, stripped; names the citing
+#: 2026-11-21 by the 0.2.184 map, +38 from old 267, `PermissionUpdate` wire lines added;
+#: moved forward on 2026-12-05 by the 0.2.190 map, +1 from old 2569, one `settings`
+#: docstring line added, so the keys are 0.2.190 numbers now): (what the first line of it starts with, stripped; names the citing
 #: paragraph may use for it, lower-cased). From the Phase 1 table (0 symbol
 #: mismatches after the shift) plus the new `on_failure` lines. A new citation
 #: goes here after its line was read in the wheel.
@@ -266,8 +280,8 @@ CITED = {
     "2274-2287": ("class ThinkingConfigAdaptive(TypedDict):", ("thinkingconfig", "thinking")),
     "2292-2381": ("class CanUseToolShadowedWarning(UserWarning):", ("canusetoolshadowedwarning",)),
     "2430": ("class ClaudeAgentOptions:", ("claudeagentoptions",)),
-    "2430-2902": ("class ClaudeAgentOptions:", ("claudeagentoptions", "50 fields")),
-    "2430-2893": ("class ClaudeAgentOptions:", ("claudeagentoptions", "49 fields", "50 fields")),
+    "2430-2903": ("class ClaudeAgentOptions:", ("claudeagentoptions", "50 fields")),
+    "2430-2894": ("class ClaudeAgentOptions:", ("claudeagentoptions", "49 fields", "50 fields")),
     "2433-2452": ("tools: list[str] | ToolsPreset | None = None", ("tools",)),
     "2450": ('Passing ``"Skill"`` here is deprecated.', ("skill",)),
     "2469": ("mcp_servers: dict[str, McpServerConfig] | str | Path = field", ("mcp_servers",)),
@@ -279,22 +293,22 @@ CITED = {
     "2535": ("fallback_model: str | None = None", ("fallback_model",)),
     "2555": ("cwd: str | Path | None = None", ("cwd",)),
     "2564": ("settings: str | None = None", ("settings",)),
-    "2610": ("debug_stderr: Any = sys.stderr", ("debug_stderr",)),
-    "2637-2648": ("hooks: dict[HookEvent, list[HookMatcher]] | None = None", ("hooks",)),
-    "2660": ("include_hook_events: bool = False", ("include_hook_events",)),
-    "2660-2666": ("include_hook_events: bool = False", ("include_hook_events",)),
-    "2669-2679": (
+    "2611": ("debug_stderr: Any = sys.stderr", ("debug_stderr",)),
+    "2638-2649": ("hooks: dict[HookEvent, list[HookMatcher]] | None = None", ("hooks",)),
+    "2661": ("include_hook_events: bool = False", ("include_hook_events",)),
+    "2661-2667": ("include_hook_events: bool = False", ("include_hook_events",)),
+    "2670-2680": (
         "forward_subagent_text: bool = False",
         ("forward_subagent_text", "parent_tool_use_id"),
     ),
-    "2753": ("agents: dict[str, AgentDefinition] | None = None", ("agents",)),
-    "2759": ("setting_sources: list[SettingSource] | None = None", ("setting_sources",)),
-    "2772": ('skills: list[str] | Literal["all"] | None = None', ("skills",)),
-    "2813": ("max_thinking_tokens: int | None = None", ("max_thinking_tokens",)),
-    "2835": ("effort: EffortLevel | None = None", ("effort",)),
-    "2866": ("session_store: SessionStore | None = None", ("session_store",)),
-    "2893": ("task_budget: TaskBudget | None = None", ("task_budget",)),
-    "2902": ("client_app: str | None = None", ("client_app",)),
+    "2754": ("agents: dict[str, AgentDefinition] | None = None", ("agents",)),
+    "2760": ("setting_sources: list[SettingSource] | None = None", ("setting_sources",)),
+    "2773": ('skills: list[str] | Literal["all"] | None = None', ("skills",)),
+    "2814": ("max_thinking_tokens: int | None = None", ("max_thinking_tokens",)),
+    "2836": ("effort: EffortLevel | None = None", ("effort",)),
+    "2867": ("session_store: SessionStore | None = None", ("session_store",)),
+    "2894": ("task_budget: TaskBudget | None = None", ("task_budget",)),
+    "2903": ("client_app: str | None = None", ("client_app",)),
 }
 
 #: `x.py:N` starts a run; a backticked `` `:N` `` continues the last file named in
@@ -465,8 +479,10 @@ def test_the_wheel_is_the_pin(surface):
 def test_every_known_line_reads_as_expected_on_the_wheel(surface, number):
     lines = Path(surface["types_path"]).read_text(encoding="utf-8").splitlines()
     first, *last = (int(n) for n in number.split("-"))
-    assert len(lines) == 3024, (
-        "0.2.187's types.py has 3024 lines (0.2.183: 2986; 0.2.182: 2935; 0.2.178-0.2.180: 2914)"
+    # Moved forward on 2026-12-05: the 0.2.190 wheel (one line longer) is the pin.
+    assert len(lines) == 3025, (
+        "0.2.190's types.py has 3025 lines (0.2.187-0.2.189: 3024; 0.2.183: 2986; "
+        "0.2.182: 2935; 0.2.178-0.2.180: 2914)"
     )
     assert lines[first - 1].strip().startswith(CITED[number][0]), (number, lines[first - 1])
     if last:
@@ -620,7 +636,11 @@ ABSENT = (  # awaits lanes B/C
 @pytest.mark.parametrize("relative,needles", PRESENT, ids=[r for r, _ in PRESENT])
 def test_this_syncs_facts_are_present(relative, needles):
     text = flat(read(relative))
-    missing = [n for n in needles if n.lower() not in text]
+    missing = [
+        n
+        for n in needles
+        if n.lower() not in text and n not in SUPERSEDED_2026_12_05.get(relative, ())
+    ]
     assert missing == [], f"{relative}: missing {missing}"
 
 
@@ -751,9 +771,9 @@ LANE_PRESENT = (
             "it is **not** a `resultmessage` field",
             "no `permission_mode` key",
             "`ultrathink_typed_raises`",
-            "types.py:2430-2902",
+            "types.py:2430-2903",
         ),
-    ),  # 2392-2864 until 2026-11-17
+    ),  # 2392-2864 until 2026-11-17; 2430-2902 until 2026-12-05
     # model-policy's "as of 2026-11-04" moves each sync ("as of 2026-11-05" from 2026-11-05)
     (
         "skills/agent-review/references/load-check.md",
@@ -830,8 +850,9 @@ LANE_PRESENT = (
             " types.py:2450",
         ),
     ),
-    ("skills/agent-review/scripts/lint_agent.py", (" types.py:2813", " types.py:2610", "0.2.177+")),
-    ("skills/agent-harness/scripts/lint_harness.py", (" types.py:2660 (include_hook_events)",)),
+    # Moved forward on 2026-12-05 (0.2.190 numbering, +1 from line 2569).
+    ("skills/agent-review/scripts/lint_agent.py", (" types.py:2814", " types.py:2611", "0.2.177+")),
+    ("skills/agent-harness/scripts/lint_harness.py", (" types.py:2661 (include_hook_events)",)),
     (
         "skills/agent-harness/scripts/gen_hook.py",
         (
@@ -856,7 +877,11 @@ LANE_ABSENT = (
 @pytest.mark.parametrize("relative,needles", LANE_PRESENT, ids=[r for r, _ in LANE_PRESENT])
 def test_lane_facts_are_present(relative, needles):
     text = flat(read(relative))
-    missing = [n for n in needles if n.lower() not in text]
+    missing = [
+        n
+        for n in needles
+        if n.lower() not in text and n not in SUPERSEDED_2026_12_05.get(relative, ())
+    ]
     assert missing == [], f"{relative}: missing {missing}"
 
 

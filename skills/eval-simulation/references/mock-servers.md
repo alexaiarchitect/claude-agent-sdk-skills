@@ -168,6 +168,10 @@ schema, and a body that substitutes every declared input. External
 gets one stub with a TODO schema; ask the live server for the real ones with
 `python -m agent_sdk_evals list-tools <evals-dir> --probe`.
 
+A mock is an in-process SDK server, and the first turn waits until such a server
+connects and lists its tools (`agent-sdk/mcp`, 2026-12-05), so a mock's tools are
+in the `init` list from the start; a real stdio or HTTP server may show `pending`.
+
 Sources: this plugin's runner —
 `runner/agent_sdk_evals/mocks.py` (`load_mock_tools`, `substitute`,
 `build_handler`, `build_servers`, `MockRecorder`), `MOCK_KEYS`;
@@ -176,7 +180,7 @@ Sources: this plugin's runner —
 (`{{input.x|fallback}}`);
 `https://code.claude.com/docs/en/agent-sdk/custom-tools` (`tool`,
 `create_sdk_mcp_server`),
-`https://code.claude.com/docs/en/agent-sdk/mcp` (`mcp__<server>__<tool>` naming);
+`https://code.claude.com/docs/en/agent-sdk/mcp` (`mcp__<server>__<tool>` naming; 2026-12-05, the first-turn wait);
 `https://code.claude.com/docs/en/plugin-evals` (that product's `/regex/` mock
 dialect, the shared agent-mock call budget, the `_server.md` guard rule),
 `https://code.claude.com/docs/en/permission-modes` (`dontAsk`'s always-denied
@@ -184,3 +188,4 @@ list). Re-read 2026-10-11 against claude-agent-sdk 0.2.165 / Claude Code 2.1.296
 docs.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs (the permission-modes page changed; nothing here moved).
+Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.

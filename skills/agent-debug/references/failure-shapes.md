@@ -77,10 +77,9 @@ ordinary request read as one it should decline.
 
 The result has `is_error` set with `stop_reason: tool_deferred_unavailable`: a `PreToolUse` hook deferred a call, and
 when the session resumed the tool was gone (typically its MCP server was not connected). `deferred_tool_use` names the
-call. Not an API error and not the agent's fault. Layer: eval. Resume with the tools the deferring session had; the
-harness lost the tool. Since the docs read 2026-11-17 the Python page agrees with the hooks page: resumed **with a
-prompt**, by default the prompt doesn't reach Claude and the call stays pending (it used to be answered without the
-tool); to go on without the tool, "drop the call".
+call. Not an API error and not the agent's fault. Layer: eval. Resume with the tools the deferring session had. Resumed
+**with a prompt**, by default the prompt doesn't reach Claude and the call stays pending (docs 2026-11-17); to go on without
+the tool, "drop the call".
 
 ## result for another prompt (read by hand; the runner notes it)
 
@@ -89,10 +88,8 @@ scheduled prompt) that took in your prompt while it ran, so its `origin` is not 
 early. On claude-agent-sdk 0.2.183+ compare the prompt's `uuid` with the result's
 `user_message_uuid`/`user_message_uuids`; this plugin's runner (0.2.6) keeps reading past such results and records a
 `result for another turn` note, and from 0.2.7 the case's `.result.json` `result` block carries the uuid(s) it
-matched. Never re-send a uuid: before 2.1.327 a resumed headless session could lose stored messages when a killed
-run's message came back with the same uuid. The headless docs (2026-11-28) also say a task notification can follow a
-result and start another turn, so find each result by `type` and uuid, never by position. Layer: **harness** (how the
-client reads), not the agent.
+matched. Never re-send a uuid. A task notification can follow a result and start another turn (headless, 2026-11-28), so
+find each result by `type` and uuid, never by position. Layer: **harness** (how the client reads), not the agent.
 
 ## transport stops (read by hand; the exception or log line is the signature)
 
@@ -142,23 +139,28 @@ crashed Node or Python hook shows its stack instead of one line.
 | `Background command "<description>" is still running` | a check-in about a background command still running; each one is a turn | harness: stop the command from `/tasks` |
 | `… is not a directory` about the temp directory | a broken symlink on the `TMPDIR` path | host: remove the symlink the error names, not its target (`errors`, 2026-12-01) |
 | a gateway 429 with `error.details.error_code: spend_limit_reached` | the gateway's spend cap was reached (2.1.333) | quota: not the agent; the watchdog doesn't retry it |
+| a `success` result with `is_error: true` (and `-p` exit 1), a denial with `auto_mode_unchecked` (TypeScript) | 2.1.337: auto mode's check could not run for an action (no check in the session, or no verdict). Not reproduced by this plugin; a `dontAsk` denial leaves `is_error` false (2026-12-05) | harness: run in `dontAsk` with explicit allow rules, or set `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1` in the launch environment (`permission-model.md`) |
+| `<hook name> hook failed`, with the hook's stderr under it (older builds: `hook error: …`) | a settings or plugin hook failed and the action went ahead (docs 2026-12-05) | harness: fix the hook, or set `onFailure: "block"` |
+| `Nothing reads the output any more` (stderr) | a `--input-format stream-json` program closed stdin and stdout, so background commands and Monitor watches stopped | harness: keep reading stdout until the run exits |
+| `Could not compact` | automatic compaction gave up (2.1.336 says so in a line) | harness: run what it names, else `/compact`; check the window (`context-and-settings.md`) |
+| `Didn't start session <id>` (`its folder was picked on claude.ai`) / `Not logged in · Run /status for details` | a cloud session's picked subfolder / no usable credential | credentials: start without the subfolder; run `/status` before `/login` |
+| `has no effect on dangerous rm commands in this session` (startup, stderr) | `CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS` isn't applied, so critical-path removals keep their prompt or denial | permissions: see the permission-modes page's list of causes |
+| `exists but failed to launch` (TypeScript) / `Failed to start Claude Code: <detail>` (Python) | the CLI path can't run, or (TypeScript, docs 2026-12-05) the `cwd` directory doesn't exist | options: check `cli_path` and that `cwd` exists |
 
-Exit codes and timing (changelog, paraphrased): from 2.1.330 a `claude -p` whose output file sat on a full disk exits
-1 with an error (it exited 0 in silence; the errors page names `output sent to a file`); from 2.1.328 a `-p` or SDK
-run can exit up to 30 s after its result while managed-settings plugins fetch in the background — not a hang; and an
-SDK session on a third-party provider, or with telemetry or flags off, stops the turn if it is closed while a question
-still waits, rather than going on unanswered. A "File has not been read yet" refusal after compaction on an unchanged
-file was a CLI bug fixed in 2.1.327. The errors page (2026-11-28): `CLAUDE_CODE_MAX_RETRIES` is capped at 15, and the
-retry watchdog gives up on a spend-limit 429, exhausted usage credits or `x-should-retry: false` — a run that ends on
-those is quota, not a hang. From 2.1.332 `claude auth login` exits 1 when it can't save the login (it used to report
-success). For a non-interactive reply cut off mid-way the errors page (2026-12-01) now just says the turn continues
-from the partial output (its "up to three times" is gone). To check an MCP server from a shell it now runs `claude -p … --output-format
-stream-json --verbose` and looks for the server as `connected` in `init`'s `mcp_servers`.
+Exit codes and timing (changelog, paraphrased): from 2.1.330 a `claude -p` whose output file sat on a full disk exits 1
+(the errors page names `output sent to a file`); from 2.1.328 a `-p` or SDK run can exit up to 30 s after its result while
+managed-settings plugins fetch in the background — not a hang; an SDK session on a third-party provider, or with telemetry or
+flags off, stops the turn if it is closed while a question still waits. The errors page (2026-11-28): `CLAUDE_CODE_MAX_RETRIES`
+is capped at 15, and the retry watchdog gives up on a spend-limit 429, exhausted usage credits or `x-should-retry: false` —
+quota, not a hang. From 2.1.332 `claude auth login` exits 1 when it can't save the login. For a non-interactive reply cut off
+mid-way, the turn continues from the partial output (2026-12-01). To check an MCP server from a shell, run `claude -p …
+--output-format stream-json --verbose` and look for the server as `connected` in `init`'s `mcp_servers` (a still-connecting
+one shows `pending`).
 
-Stream shapes new in 2.1.333–2.1.334 (changelog and measured 2026-12-01): stream-json output can carry `keep_alive` lines
-(the SDK 0.2.189 parser skips unknown types; a raw-trace reader must too); `init` and `result` gain an undocumented ISO
-`written_at` key, and 2.1.334's `init` lists 24 capabilities (`lifecycle_idle_v1` added) — tolerate both, never require
-them. An SDK session whose host process is gone now has its background commands, monitors and wakeups ended unless
+Stream shapes new in 2.1.333–2.1.337 (changelog and measured 2026-12-01 and 2026-12-05): stream-json output can carry
+`keep_alive` lines (the SDK 0.2.189 parser skips unknown types; a raw-trace reader must too; none seen on 2.1.337); `init` and
+`result` gain an undocumented ISO `written_at` key, and 2.1.334's `init` lists 24 capabilities (`lifecycle_idle_v1` added),
+2.1.337's 25 — tolerate both, never require them. An SDK session whose host process is gone now has its background commands, monitors and wakeups ended unless
 `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`. On 2.1.334 a run on most 1M models compacts near 367K tokens, not near 1M,
 unless the window is set (`agent-harness/references/context-and-settings.md`): an earlier compaction is not a bug.
 
@@ -213,33 +215,36 @@ than catching them and returning `{}`. See `../../agent-harness/references/hooks
 
 Sources: this plugin's `lib/agent_sdk_skills/trajectory.py`; result fields per
 `https://code.claude.com/docs/en/agent-sdk/python` (`ResultMessage`, `permission_denials`, `is_error` and the
-`stop_reason`-first order), `https://code.claude.com/docs/en/hooks` (`tool_deferred_unavailable` on resume), re-read
-2026-10-24 against claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs; the `max_turns` measurement in
-`.dev/VERIFIED-FACTS.md`; `https://code.claude.com/docs/en/agent-sdk/agent-loop` (the `max_turns` "+1" rule);
-<https://www.anthropic.com/research/effective-harnesses-for-long-running-agents> ("Effective harnesses for
-long-running agents", 2025-11-26, the two long-run failure modes and the progress-file / feature-list /
-one-feature-per-session fix); <https://www.anthropic.com/research/april-23-postmortem> ("An update on Claude Code
-quality reports", 2026-04-23, the three harness changes behind the harness-regression shape);
-<https://www.anthropic.com/research/investigating-unintended-model-actions> ("Investigating unintended model actions
-in our evaluations and internal use", 2026-10-09, form submission, gated data and URL-shortener workarounds as
-persistence); <https://www.anthropic.com/research/alignment-assessment-ukaisi> ("An alignment assessment of the UK
-AISI cybertesting incident", 2026-10-23, a misconfigured task pushing the agent toward a third party);
-`https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails` (the guard-failed-open shape;
-both paths measured by this plugin on 2026-11-04); `https://code.claude.com/docs/en/model-config` (current effort
-defaults). Re-read 2026-11-04 against claude-agent-sdk 0.2.178 / Claude Code 2.1.318 docs.
+`stop_reason`-first order), `https://code.claude.com/docs/en/hooks` (`tool_deferred_unavailable` on resume), re-read 2026-10-24
+against claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs; the `max_turns` measurement in `.dev/VERIFIED-FACTS.md`;
+`https://code.claude.com/docs/en/agent-sdk/agent-loop` (the `max_turns` "+1" rule);
+<https://www.anthropic.com/research/effective-harnesses-for-long-running-agents> ("Effective harnesses for long-running agents",
+2025-11-26, the two long-run failure modes and the progress-file / feature-list / one-feature-per-session fix);
+<https://www.anthropic.com/research/april-23-postmortem> ("An update on Claude Code quality reports", 2026-04-23, the three
+harness changes behind the harness-regression shape);
+<https://www.anthropic.com/research/investigating-unintended-model-actions> ("Investigating unintended model actions in our
+evaluations and internal use", 2026-10-09, form submission, gated data and URL-shortener workarounds as persistence);
+<https://www.anthropic.com/research/alignment-assessment-ukaisi> ("An alignment assessment of the UK AISI cybertesting
+incident", 2026-10-23, a misconfigured task pushing the agent toward a third party);
+`https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails` (the guard-failed-open shape; both
+paths measured by this plugin on 2026-11-04); `https://code.claude.com/docs/en/model-config` (current effort defaults). Re-read
+2026-11-04 against claude-agent-sdk 0.2.178 / Claude Code 2.1.318 docs.
 `https://code.claude.com/docs/en/agent-sdk/troubleshooting` ("Large tool calls and results", "Streaming input"),
-`https://code.claude.com/docs/en/agent-sdk/streaming-vs-single-mode` (interrupt), the Python page's
-`tool_deferred_unavailable` bullets and the claude-agent-sdk 0.2.189 `ResultMessage` docstrings
-(`types.py:1798-1824`), all read 2026-11-17; the 2.1.326 changelog (retry output, hook stack traces);
-<https://code.claude.com/docs/en/errors> ("Error reference", 2026-11-21, the message table above),
-<https://code.claude.com/docs/en/agent-sdk/hooks> ("Intercept and control agent behavior with hooks", 2026-11-21, the
-`updatedInput` line), <https://code.claude.com/docs/en/authentication> ("Authentication", 2026-11-21, `Sign-in ends`
-and `Warning: this sign-in`), <https://code.claude.com/docs/en/hooks> ("Hooks reference", 2026-11-21, denial `reason`
-forms), the 2.1.327–2.1.332 changelog sections; <https://code.claude.com/docs/en/errors> (2026-11-28, the new message rows,
-the retry cap and watchdog stops), <https://code.claude.com/docs/en/hooks> (2026-11-28, the `-p` PermissionRequest denial,
+`https://code.claude.com/docs/en/agent-sdk/streaming-vs-single-mode` (interrupt), the Python page's `tool_deferred_unavailable`
+bullets and the claude-agent-sdk 0.2.189 `ResultMessage` docstrings (`types.py:1798-1824`), all read 2026-11-17; the 2.1.326
+changelog (retry output, hook stack traces); <https://code.claude.com/docs/en/errors> ("Error reference", 2026-11-21, the
+message table above), <https://code.claude.com/docs/en/agent-sdk/hooks> ("Intercept and control agent behavior with hooks",
+2026-11-21, the `updatedInput` line), <https://code.claude.com/docs/en/authentication> ("Authentication", 2026-11-21, `Sign-in
+ends` and `Warning: this sign-in`), <https://code.claude.com/docs/en/hooks> ("Hooks reference", 2026-11-21, denial `reason`
+forms), the 2.1.327–2.1.332 changelog sections; <https://code.claude.com/docs/en/errors> (2026-11-28, the new message rows, the
+retry cap and watchdog stops; 2026-12-05, `Could not compact`, `Didn't start session`, `Not logged in`),
+<https://code.claude.com/docs/en/hooks> (2026-12-05, `hook failed`; 2026-11-28, the `-p` PermissionRequest denial,
 `PreSkillShellCommand`), <https://code.claude.com/docs/en/headless> (2026-11-28, a result followed by another turn); the
 default-mode denial measured by this plugin on 2026-11-28 (0.2.189 / 2.1.332); <https://code.claude.com/docs/en/errors>
 (2026-12-01, continuation, `TMPDIR`, the MCP check), `permission-modes`, `model-config` and `costs` (2026-12-01, the countdown,
-Cowork and check-in strings), the 2.1.333–2.1.334 changelog sections, the 2.1.333 and 2.1.334 `init` measured 2026-12-01.
+Cowork and check-in strings), the 2.1.333–2.1.337 changelog sections, the 2.1.333 and 2.1.334 `init` measured 2026-12-01;
+`env-vars`, `headless`, `permission-modes` and `agent-sdk/troubleshooting` (2026-12-05: the unchecked-actions variable, closed
+stdout, the startup notices, `cwd`); the 2.1.337 `init` and the `dontAsk` probe measured 2026-12-05.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.
+Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.

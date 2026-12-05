@@ -185,3 +185,4 @@ experts' judgment calls", 2026-10-27, measuring deferral by varying the stated
 lean). Re-read 2026-11-02 against claude-agent-sdk 0.2.176 / Claude Code 2.1.316
 docs.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
+Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.

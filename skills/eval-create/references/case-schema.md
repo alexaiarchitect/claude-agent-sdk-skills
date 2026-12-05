@@ -31,6 +31,10 @@ evals/refuse-double-booking/
 | `env` | mapping | `{}` | keys must start `EVAL_` |
 | `scaffold_script` | str | — | bash, run in the fresh per-run working directory |
 
+**Blind and informed variants** of one item (article #54, 2026-12-02) are two cases with
+the same fixture and graders whose prompts differ only in whether the rule to find is
+stated; tag them `blind` and `informed` so they report side by side.
+
 The **body** is the first user prompt. When `turns` or `simulated_user` is set
 the body is ignored, and saying so is `EVC002` (info) — write the case with no
 body rather than leaving a prompt that never runs.
@@ -47,7 +51,7 @@ env:
 
 Two lists, both derived from the SDK's own field list:
 
-* **`OPTION_NAMES`** — all 49 `ClaudeAgentOptions` fields. A name outside this
+* **`OPTION_NAMES`** — all 50 `ClaudeAgentOptions` fields. A name outside this
   list is `EVC003`, an error, and it is caught *before* a session starts. A
   typo like `modle:` would otherwise be a silent no-op discovered after paying
   for the run.
@@ -117,4 +121,7 @@ validators and every `EVC` id); `lib/agent_sdk_skills/__init__.py`
 (`OPTION_NAMES`, `RUNNER_OWNED_OPTIONS`, `ISOLATION_DEFAULTS`);
 https://code.claude.com/docs/en/agent-sdk/python (`ClaudeAgentOptions`);
 https://code.claude.com/docs/en/agent-sdk/claude-code-features (read 2026-11-28, what
-still loads with `setting_sources=[]`).
+still loads with `setting_sources=[]`);
+https://www.anthropic.com/research/finding-logic-bugs ("Finding logic bugs without general-purpose
+bug oracles", 2026-12-02, blind and informed variants of one item; security research, no Agent SDK
+mention). Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.

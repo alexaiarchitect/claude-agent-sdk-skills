@@ -109,7 +109,11 @@ even a managed `OTEL_EXPORTER_OTLP_ENDPOINT` (it uses the `http/*` variables; tr
 `NODE_EXTRA_CA_CERTS`); from 2.1.331 such sessions show a **Telemetry** row in `/status`, and one starting
 `not sent to` isn't exporting; Code Mode calls nest under the `REPL` tool span, and `new_context` is absent
 for `REPL`/`Poll`. 2.1.333 runs Code Mode with tracing on (a span per tool call its code makes) and lets mods
-send `claude_code.plugin_event` records (changelog 2.1.333).
+send `claude_code.plugin_event` records (changelog 2.1.333). **Docs 2026-12-05 and 2.1.335–2.1.336:** the example endpoints are
+`https://`; `otelHeadersHelper` takes an absolute path or a shell command line; a cloud session's export only picks up a changed
+network allowlist in a new session; the plugin event's `safe_mode` attribute now also fires for plugins that don't load; a
+`classifier_category` names a policy or a built-in rule. 2.1.336 fixes metric temporality and `OTEL_RESOURCE_INCLUDE_HOST=0`
+handling; 2.1.335 reports Bitbucket Cloud repositories as `bitbucket.org` in the repository attributes (changelog).
 
 **`OTEL_RESOURCE_INCLUDE_HOST=1`** (2.1.326+, documented 2026-11-21) adds `host.name` and `host.id` to the
 **resource block** of metrics, events and traces — not to metric datapoints (Prometheus shows them as labels
@@ -223,7 +227,7 @@ reference, traces beta, `claude_code.safety_event` withdrawn, `app.entrypoint` v
 <https://code.claude.com/docs/en/env-vars>; <https://github.com/Arize-ai/openinference> (package
 `openinference-instrumentation-claude-agent-sdk`); `anthropics/claude-cookbooks` `observability/opentelemetry_tracing.ipynb` at
 `a162e01` (Claude API and Managed Agents tracing); <https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md>
-(2.1.300–2.1.333 as dated above); <https://code.claude.com/docs/en/permission-modes#which-mode-a-non-interactive-run-starts-in>
+(2.1.300–2.1.336 as dated above); <https://code.claude.com/docs/en/permission-modes#which-mode-a-non-interactive-run-starts-in>
 (why telemetry-off sessions could start in `auto` before v2.1.302; "Default classifier model"),
 <https://code.claude.com/docs/en/agent-sdk/cost-tracking>;
 <https://claude.com/resources/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud> ("Manage costs
@@ -232,12 +236,13 @@ plugin, agent and MCP server); the 2.1.326 changelog (host attributes, managed-h
 monitoring page read 2026-11-17 (`marketplace.name` on mod calls); <https://code.claude.com/docs/en/monitoring-usage>
 ("Monitoring", 2026-11-21, `OTEL_RESOURCE_INCLUDE_HOST` and its troubleshooting and privacy notes, `classifier_category`
 policies, `total_tool_uses`; 2026-11-28, `assistant_response` with `tool_use_id`, Code Mode `request_id`; 2026-12-01, the Admin
-Console collector, `/status` Telemetry row, `REPL` spans); the 2.1.327–2.1.332 changelog sections (2.1.331 `gen_ai.*` span
+Console collector, `/status` Telemetry row, `REPL` spans; 2026-12-05, `https` endpoints, `otelHeadersHelper`, the cloud
+allowlist restart, `safe_mode`); the 2.1.327–2.1.332 changelog sections (2.1.331 `gen_ai.*` span
 attributes and 2.1.332 Desktop `service.name`, neither on the monitoring page);
 <https://claude.dev/blog/chaos-loop-claude-docs-launch/> ("Using a "chaos loop" to harden the Claude Docs launch: 60 server
 errors across billions of requests", 2026-11-17, telemetry the agent reads and extends, queries reporting rows scanned against
-returned); `claude-agent-sdk` 0.2.189 `_internal/transport/subprocess_cli.py` (env merge and trace-context injection),
+returned); `claude-agent-sdk` 0.2.190 `_internal/transport/subprocess_cli.py` (env merge and trace-context injection),
 `types.py:1740` (`ModelUsage`). The two-model `model_usage` and `costBasis: "list"` were measured by this plugin on 2026-10-11
 against SDK 0.2.165 with bundled CLI 2.1.294; `safety_stops` on 2026-10-24 on CLI 2.1.310. Re-read 2026-10-11 and 2026-10-24
 (0.2.165 / 2.1.296, 0.2.174 / 2.1.310). Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs; re-read
-2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.
+2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs; re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.

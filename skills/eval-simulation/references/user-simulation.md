@@ -53,7 +53,10 @@ violation rubrics, where the verdict has to be explained. Note the price is a
 less than the headline. And the run's cost ceilings are **soft** —
 `max_budget_usd` and `--max-cost-usd` compare against a running estimate that
 can pass the value before the run stops, so a simulated tier needs headroom,
-not an exact figure.
+not an exact figure. In one multi-turn session the caps are checked per turn:
+the `max_turns` count starts over with each user message while spend keeps
+adding up, so once it reaches `max_budget_usd` every later turn ends with
+`error_max_budget_usd` (configuration docs, 2026-12-05).
 
 ## Violation rubrics judge the simulator, not the agent
 
@@ -147,7 +150,8 @@ Sources: this plugin's runner —
 `https://platform.claude.com/docs/en/about-claude/models/overview` (Haiku 5.5's
 price and context window),
 `https://code.claude.com/docs/en/agent-sdk/agent-loop#budget-headroom` (the soft
-cap). Re-read 2026-10-11 against claude-agent-sdk 0.2.165 / Claude Code 2.1.296
+cap), `https://code.claude.com/docs/en/agent-sdk/configuration` (read 2026-12-05, caps
+in a streaming session). Re-read 2026-10-11 against claude-agent-sdk 0.2.165 / Claude Code 2.1.296
 docs; re-read 2026-11-02 against claude-agent-sdk 0.2.176 / Claude Code 2.1.316
 docs.
 https://www.anthropic.com/research/building-strong-safety-evaluations ("Building strong safety
@@ -156,3 +160,4 @@ Agent SDK mention).
 Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
 Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.
+Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.

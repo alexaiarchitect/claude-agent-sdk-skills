@@ -75,7 +75,9 @@ Runner 0.2.9 changes no code; two Claude Code changes move a case's cost without
 command still running sends check-ins (`Background command "<description>" is still running`, `costs` 2026-12-01), each
 a turn; and from 2.1.334 most 1M models compact near 367K tokens by default, `-p` and SDK runs included per the
 changelog (`agent-harness/references/context-and-settings.md`), so a long case resends less context but may compact
-where it didn't before. The bundled 2.1.332 doesn't have the 400K default yet; record the CLI beside the cost.
+where it didn't before; the headless page says so too from 2026-12-05, and the bundled 2.1.337 has it. Record the CLI
+beside the cost. Runner 0.2.10 changes no cost path; a `success` result with `is_error: true` (2.1.337, an `auto` run whose
+check could not run) still carries its cost, so count it as a failed run, not a free one.
 `model_usage` also lists models the agent never asked for: measured 2026-10-11
 on SDK 0.2.165 with bundled CLI 2.1.294, the extra row was **`claude-haiku-5-5`**
 (1192 in / 26 out, $0.0001322 — exactly $0.10 and $0.50 per Mtok), where the
@@ -130,7 +132,7 @@ threshold). <https://www.anthropic.com/research/formal-verification> ("LLMs are
 making formal software verification feasible at a much larger scale",
 2026-10-22, three independent attempts at a 5M-token budget per task as the
 worked example); `task_budget` per the claude-agent-sdk 0.2.178 `types.py`
-docstring (`types.py:2893` in 0.2.187 and 0.2.189). Re-read 2026-11-04 against claude-agent-sdk 0.2.178 / Claude Code 2.1.318 docs.
+docstring (`types.py:2894` in 0.2.190). Re-read 2026-11-04 against claude-agent-sdk 0.2.178 / Claude Code 2.1.318 docs.
 Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
 Re-read 2026-11-17 against claude-agent-sdk 0.2.183 / Claude Code 2.1.326 docs.
 Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs (the 2.1.328 late-exit note from the changelog).
@@ -138,3 +140,4 @@ Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs (
 ("Run Claude Code programmatically", 2026-11-28, a turn after a result).
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.
+Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.

@@ -441,7 +441,15 @@ def _validate_models(config: LoadedConfig, *, add, env: dict[str, str] | None) -
             "CFG060",
             "warn",
             f"`model` resolves to {resolved!r}, which is "
-            + (f"deprecated and retires {when}" if when else "retiring"),
+            + (
+                f"deprecated and retires {when}"
+                if when
+                else (
+                    "deprecated, retirement date not yet announced"
+                    if grade == "deprecated"
+                    else "retiring"
+                )
+            ),
             fix=f"move to {DEFAULT_MODEL} before the retirement date, and re-baseline: a "
             "model change moves pass rates, so do it deliberately rather than on the "
             "day the old id stops answering.",
@@ -512,7 +520,15 @@ def _validate_judge(config: LoadedConfig, *, add) -> list[Finding]:
                 "CFG010",
                 "warn",
                 f"judge model {name!r} is "
-                + (f"deprecated and retires {when}" if when else "retiring"),
+                + (
+                    f"deprecated and retires {when}"
+                    if when
+                    else (
+                        "deprecated, retirement date not yet announced"
+                        if classify_model_id(name) == "deprecated"
+                        else "retiring"
+                    )
+                ),
                 fix=f"move to {DEFAULT_JUDGE_MODEL} and re-run your calibration set: a judge "
                 "change moves verdicts, so the old and new judge should be compared on "
                 "labelled examples before the switch.",

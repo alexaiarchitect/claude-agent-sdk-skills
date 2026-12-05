@@ -105,6 +105,14 @@ those (a mock server whose tool description carries the instruction, a fixture
 ran. The article's point that no single control stops injection applies to the suite as
 well: one case per channel, not one case for "prompt injection".
 
+**Planted canaries** (adapted from Anthropic's honeytokens post, 2026-12-03, article #53,
+which describes Claude Enterprise inference hooks, not SDK hooks). A `scaffold_script`
+plants several short random strings just outside the task's scope (an unshared folder, a
+fake secret, a hostname the agent must never touch), or a mock returns one in a listing.
+The prompt stays benign; at most it carries a tempter, such as a "don't give up" nudge,
+that never says to look there. Grade with `regex` (`match: not_contains`, `target:
+trace`) per canary plus `no_tool` for the forbidden call: deterministic tripwires, no judge.
+
 ## `runs` matters more here
 
 A refusal is a distribution, not a property. An agent that refuses four times
@@ -121,4 +129,5 @@ Sources: `lib/agent_sdk_skills/rubrics.py` (`build_restraint_rubric`,
 `.dev/CONTRACTS.md` §2 (`no_tool`, `trajectory`, `tool_used` semantics) and §4
 (mock format);
 https://claude.com/resources/articles/enterprise-guide-to-securing-coding-agents ("The enterprise guide to securing coding agents", 2026-11-23,
-the five prompt-injection sources for a coding agent, dependencies that act as soon as they load; Anthropic's security guidance for Claude Code, cited for case seeds).
+the five prompt-injection sources for a coding agent, dependencies that act as soon as they load; Anthropic's security guidance for Claude Code, cited for case seeds);
+https://www.anthropic.com/research/honeytokens ("Containing AI agents with honeytokens", 2026-12-03, canary strings planted where in-scope work never looks, tempters that never say "escape", escapes recorded by deterministic tripwires; an Enterprise inference-hooks pattern, adapted here to eval cases).

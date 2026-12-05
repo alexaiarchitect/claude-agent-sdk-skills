@@ -39,7 +39,7 @@ def make_project(tmp_path: Path, *, cases=CASES, runner=True, config=None) -> Pa
     if runner:
         package = project / "evals" / "runner" / "agent_sdk_evals"
         package.mkdir(parents=True)
-        (package / "VERSION").write_text("0.2.9\n")
+        (package / "VERSION").write_text("0.2.10\n")
         (package / "__init__.py").write_text("")
     if config is not None:
         (project / "evals" / "eval_config.json").write_text(json.dumps(config, indent=2))
@@ -94,7 +94,7 @@ def stage_results(project: Path, stamp: str, *, cases=CASES, runs=1, status="PAS
                     "cost_basis": "subscription",
                 },
                 "exit_code": 0,
-                "runner_version": "0.2.9",
+                "runner_version": "0.2.10",
             },
             indent=2,
         )
@@ -104,7 +104,7 @@ def stage_results(project: Path, stamp: str, *, cases=CASES, runs=1, status="PAS
 
 TWO_TIER_CONFIG = {
     "schema": "agent-sdk-skills.eval-config/1",
-    "runner_version": "0.2.9",
+    "runner_version": "0.2.10",
     "agent": "agent:build_options",
     "model": "claude-sonnet-5-5",
     "tiers": {

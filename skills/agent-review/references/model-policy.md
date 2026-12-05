@@ -17,8 +17,9 @@ of eight grades. The grade decides the finding, not the string.
 | `unknown` | anything else: a string that is not a Claude id at all — a typo, or another provider's name | none, but the review says it could not grade it |
 
 The lists live in `lib/agent_sdk_skills/__init__.py` and are re-pinned at each upstream sync from the
-deprecations page. **As of 2026-12-01** (the deprecations page marks Sonnet 4.5 retired on 2026-11-30 and Opus 4.5
-deprecated on 2026-11-23, and tells cloud-platform users to check which dates apply to them): Claude Fable 5.2 launched on 2026-11-09
+deprecations page. **As of 2026-12-05** (the deprecations page marks Sonnet 4.5 retired on 2026-11-30, Opus 4.5
+deprecated on 2026-11-23 and `claude-mythos-preview` deprecated on 2026-06-09 with its retirement "To be announced", and tells
+cloud-platform users to check which dates apply to them): Claude Fable 5.2 launched on 2026-11-09
 and joins the list; Fable 5.1 is a **legacy** model ("still available", retirement not sooner than 2027-09-01), so
 it stays `current`. The dates are the Claude API's (Claude Code uses it even on a Claude plan); on another platform
 or a gateway they are that platform's. After a retirement the Messages API answers 404 `not_found_error`.
@@ -35,7 +36,8 @@ for the 5.5 family (next section):
 | `claude-sonnet-4-5-20250929`, `claude-sonnet-4-5` | **retired 2026-11-30** on Anthropic-operated platforms (deprecated 2026-09-30; the dateless id is included), replacement `claude-sonnet-5-5` → `retired` (`AGT012` error; its message gives the 2026-11-30 date and the Amazon Bedrock `bedrock-runtime` exception). The Claude API returns an error for every request (release notes, 2026-11-30); Claude Code shows one starting `There's an issue with the selected model`, background tasks included. The deprecations page: "It is available as a deprecated model on Amazon Bedrock (`bedrock-runtime`)", where the `sonnet` alias still resolves to it. Agent Platform, Foundry, Claude Platform on AWS and Claude Models on Google Cloud retired it too; before 2.1.332 the `sonnet` alias (and Foundry's default) still resolved to Sonnet 4.5 on Agent Platform and Foundry — history now (`model-config`, 2026-12-01) |
 | `claude-haiku-4-5-20251001` | retirement "not sooner than" 2026-10-15 → `retiring`. The date passed on 2026-10-15 with no announcement: the deprecations page still lists it **Active** with that date, so it stays `retiring` rather than `retired` until the page says otherwise |
 | `claude-opus-4-5-20251101`, `claude-opus-4-5` | **deprecated 2026-11-23, retires 2027-01-22** ("This retirement includes `claude-opus-4-5`", the dateless id), replacement `claude-opus-5-5` → `deprecated` (the dated id is also within this plugin's 60-day `retiring` window) |
-| every `claude-3-*`, `claude-opus-4-*` (4.0/4.1), `claude-sonnet-4-20250514` | `retired`. Claude Code on the Anthropic API now runs an Opus 4 or 4.1 id on the model `opus` resolves to (`model-config`, 2026-11-17), so such a pin silently changes model rather than failing |
+| `claude-mythos-preview` | **deprecated since 2026-06-09, retirement date not yet announced** (deprecations page, 2026-12-05) → `deprecated` (`AGT011` warn). Before 0.2.10 this plugin listed it as retired by mistake |
+| every `claude-3-*`, `claude-opus-4-*` (4.0/4.1), `claude-sonnet-4-20250514` | `retired` (Sonnet 4 is "retired, except on Claude Models on Google Cloud (Google managed)" — the 2026-12-05 models overview no longer names Bedrock). Claude Code on the Anthropic API now runs an Opus 4 or 4.1 id on the model `opus` resolves to (`model-config`, 2026-11-17), so such a pin silently changes model rather than failing |
 
 **Effort and names in Claude Code (docs read 2026-10-29, re-read 2026-11-21).** When nothing sets effort,
 Claude Code uses `high` except on Fable 5.2, Opus 5.5, Sonnet 5.5 and Haiku 5.5 (`medium`) and Opus 4.7
@@ -52,20 +54,22 @@ from `CLAUDE_CODE_EXTRA_BODY`. **Subagents** take the first of `CLAUDE_CODE_EFFO
 subagent's `effort` or a turn-only level (a skill's `effort`), `CLAUDE_CODE_SUBAGENT_EFFORT`; with none, the
 session's level on the session's model, otherwise that model's saved level or default
 (`agent-harness/references/subagent-design.md`). Set `effort` on an `AgentDefinition` whose `model` differs.
-`CLAUDE_CODE_DISABLE_ULTRATHINK=1` (2.1.316+) turns the `ultrathink` keyword off.
+`CLAUDE_CODE_DISABLE_ULTRATHINK=1` (2.1.316+) turns the `ultrathink` keyword off. **`effortLevel` in user settings** is ignored
+for Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.2 and newer (settings reference, 2026-12-05): pass `effort` or project settings.
 
-**2.1.327–2.1.332 (changelog, paraphrased).** The `max_tokens` over-limit retry, dropped in 2.1.329, was put back in 2.1.330
-(behind such a gateway set `CLAUDE_CODE_MAX_OUTPUT_TOKENS`); unrecognised "sonnet"/"haiku" names get the shorter system
-prompt (`CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT=0` restores the full prompt for all models); a skill's `model` (not `context: fork`) leaves subagents, forks and
-compaction on the session's model. 2.1.332 makes `--model default` step down to an available older model, and moves
-third-party aliases: `opus` is Opus 5.5 everywhere; `sonnet` is Sonnet 5.5 on Agent Platform and Foundry, Sonnet 5 on
-Bedrock Mantle, still Sonnet 4.5 on Bedrock (alias table unchanged on 2026-12-01). A prefix `availableModels` entry
-`claude-sonnet-5` lets an unpinned `sonnet` run Sonnet 5.5; a Team plan's `availableModels` also limits Cowork, which
-answers `Your organization's settings don't allow this model here`. The errors page (2026-11-28): "An alias resolves to a
-default model that can change over time"; on a third-party provider pin a version.
-**Retries and consent.** `CLAUDE_CODE_MAX_RETRIES` is capped at 15; the retry watchdog stops on a spend-limit 429,
-exhausted usage credits or `x-should-retry: false` (`errors`, 2026-11-28). A Fable consent prompt mid-session ends the
-turn or continues on the default model; an SDK app must answer before the `dialogExpiry` deadline or the turn ends.
+**2.1.327–2.1.337 (changelog, paraphrased).** The `max_tokens` over-limit retry was put back in 2.1.330; unrecognised
+"sonnet"/"haiku" names get the shorter system prompt (`CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT=0` restores the full prompt for all
+models); a skill's `model` leaves subagents and compaction on the session's model; 2.1.336 `/model` hides retired models except
+the one in use; 2.1.337 `--model default` in headless runs on Bedrock Mantle no longer fails without the newest Opus. 2.1.332
+makes `--model default` step down to an available older model, and moves third-party aliases: `opus` is Opus 5.5 everywhere;
+`sonnet` is Sonnet 5.5 on Agent Platform and Foundry, Sonnet 5 on Bedrock Mantle, still Sonnet 4.5 on Bedrock (alias table
+unchanged on 2026-12-05). A retiring model gets a startup warning; JSON and stream-json readers check `modelUsage` instead
+(`model-config`, 2026-12-05). A prefix `availableModels` entry `claude-sonnet-5` lets an unpinned `sonnet` run Sonnet 5.5; a
+Team plan's `availableModels` also limits Cowork, which answers `Your organization's settings don't allow this model here`. The
+errors page (2026-11-28): "An alias resolves to a default model that can change over time"; on a third-party provider pin a
+version. **Retries and consent.** `CLAUDE_CODE_MAX_RETRIES` is capped at 15; the retry watchdog stops on a spend-limit 429,
+exhausted usage credits or `x-should-retry: false` (`errors`, 2026-11-28). A Fable consent prompt mid-session ends the turn or
+continues on the default model; an SDK app must answer before the `dialogExpiry` deadline or the turn ends.
 
 **Fast mode on Opus 4.8** (deprecated 2026-10-30 in 2.1.316) was removed on **2026-11-30** (release notes): a
 `speed: "fast"` request to `claude-opus-4-8` now returns an error and does **not** fall back to standard Opus 4.8, which
@@ -203,19 +207,14 @@ The models overview adds a capability to read before turning thinking off:
 each model's `capabilities` includes `thinking.types.between_tools` (whether it
 accepts `thinking: {type: "between_tools"}`); for Sonnet 5.5 the Models API
 reports it `true` and `thinking.types.disabled.supported` `false`. The SDK's
-`ThinkingConfig` has no `between_tools` variant at 0.2.189.
+`ThinkingConfig` has no `between_tools` variant at 0.2.190.
 
 Sources: <https://platform.claude.com/docs/en/about-claude/model-deprecations> (lifecycle table; the parameter table for API
 version `2026-10-21`), <https://platform.claude.com/docs/en/about-claude/models/overview> (`thinking.types.between_tools`),
-<https://code.claude.com/docs/en/agent-sdk/configuration#choose-a-model>,
-<https://code.claude.com/docs/en/model-config#default-model-setting>,
-<https://code.claude.com/docs/en/agent-sdk/subagents#agentdefinition-configuration>,
-<https://code.claude.com/docs/en/agent-sdk/cost-tracking#break-down-usage-per-model>;
-<https://code.claude.com/docs/en/model-config#haiku-5-5-context-window-and-pricing>,
-<https://code.claude.com/docs/en/model-config> (effort resolution and Claude Code's per-model defaults, `[1m]` variants),
-<https://code.claude.com/docs/en/env-vars> (`CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK`),
-<https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.311 `[1m]` suffix, 2.1.312 refusal fallback, 2.1.314
-"Invalid effort level" retry, 2.1.316 Opus 4.8 fast-mode deprecation, 2.1.317 subagent effort on another model);
+<https://code.claude.com/docs/en/agent-sdk/configuration#choose-a-model>, <https://code.claude.com/docs/en/model-config#default-model-setting>,
+<https://code.claude.com/docs/en/agent-sdk/subagents#agentdefinition-configuration>, <https://code.claude.com/docs/en/agent-sdk/cost-tracking>,
+<https://code.claude.com/docs/en/model-config> (effort resolution and per-model defaults, `[1m]` variants, Haiku 5.5 pricing),
+<https://code.claude.com/docs/en/env-vars>, the Claude Code CHANGELOG (2.1.311–2.1.337 as named);
 <https://code.claude.com/docs/en/settings-reference> (fast-mode models); <https://code.claude.com/docs/en/model-config>
 (v2.1.321 rows: `fable` → Fable 5.2, `best` → `opus`; Fable 5.2 default effort; the saved `claude-fable-5-1` move; read
 2026-11-14), <https://platform.claude.com/docs/en/models/fable-5-2/whats-new-fable-5-2> (read 2026-11-14: prices, 1M/128k,
@@ -227,14 +226,14 @@ Fable, Opus, Sonnet, or Haiku", 2026-11-09, the model ladder, effort before mode
 tasks; names the Agent SDK); <https://claude.dev/blog/building-with-claude-sonnet-5-5/> ("Building with Claude Sonnet 5.5",
 2026-09-28, Sonnet versus Opus, per-model effort sweep); <https://claude.dev/blog/getting-the-most-out-of-opus-5-5/> ("Getting
 the most out of Opus 5.5 in Claude and Claude Code", 2026-09-22, a finish line, effort over "think" lines, checking subagent
-evidence); `claude-agent-sdk` 0.2.189 `types.py:2529` (`model`), `:2535` (`fallback_model`), `:2835` (`effort`), `:1740`
+evidence); `claude-agent-sdk` 0.2.190 `types.py:2529` (`model`), `:2535` (`fallback_model`), `:2836` (`effort`), `:1740`
 (`ModelUsage`), `:2274-2287` (`ThinkingConfig`); the Claude Code `CHANGELOG.md` 2.1.326 (`/model` "Default"). The cost table was
 measured by this plugin on 2026-09-30 against SDK 0.2.162 (bundled CLI 2.1.285) and system CLI 2.1.274, on a Claude Max
 subscription with no API key set; the two-model `model_usage` figures were measured 2026-10-11 on SDK 0.2.165 (bundled CLI
 2.1.294) with `ANTHROPIC_API_KEY` set, again on 2026-10-17 on SDK 0.2.168 (bundled CLI 2.1.301) and on 2026-10-24 on SDK 0.2.174
 (bundled CLI 2.1.310). Re-read 2026-10-11 against claude-agent-sdk 0.2.165 / Claude Code 2.1.296 docs; re-read 2026-10-24
 against claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs; line numbers re-pinned to 0.2.178 on 2026-11-04, to 0.2.182 on
-2026-11-14, to 0.2.183 on 2026-11-17 and to 0.2.187 on 2026-11-21 (identical in 0.2.189);
+2026-11-14, to 0.2.183 on 2026-11-17, to 0.2.187 on 2026-11-21 and to 0.2.190 on 2026-12-05;
 <https://platform.claude.com/docs/en/about-claude/model-deprecations> ("Model deprecations", 2026-11-28, Opus 4.5 deprecated
 2026-11-23 and retiring 2027-01-22, the 404 after retirement; 2026-11-21, the dateless `claude-sonnet-4-5`),
 <https://code.claude.com/docs/en/model-config> ("Model configuration", 2026-11-28, the 2.1.332 alias table, Sonnet 4.5 on
@@ -243,7 +242,9 @@ Agent Platform and Foundry, `availableModels` prefixes, the Fable consent prompt
 <https://code.claude.com/docs/en/sub-agents> ("Create custom subagents", 2026-11-21, subagent effort order), the
 2.1.327–2.1.332 changelog sections; <https://platform.claude.com/docs/en/release-notes/overview> (2026-12-01: the
 2026-11-30 entries, Sonnet 4.5 retired on the Claude API and fast mode removed for Opus 4.8); the deprecations page,
-`model-config` (Cowork allowlist) and the settings reference (`fastMode`) re-read 2026-12-01.
-Model ids and prices unchanged on 2026-11-08, 2026-11-17, 2026-11-21 (the dateless Sonnet 4.5 id added), 2026-11-28 (Opus 4.5 dates) and 2026-12-01 (Sonnet 4.5 retired except on Bedrock); Fable 5.2 added and the default-model row re-measured with an API key (2.1.322) on 2026-11-10.
+`model-config` (Cowork allowlist) and the settings reference (`fastMode`) re-read 2026-12-01; the deprecations page (`claude-mythos-preview`),
+models overview (Sonnet 4), `model-config` (retiring-model warnings) and settings reference (`effortLevel`) re-read 2026-12-05.
+Model ids and prices unchanged on 2026-11-08, 2026-11-17, 2026-11-21 (the dateless Sonnet 4.5 id added), 2026-11-28 (Opus 4.5 dates), 2026-12-01 (Sonnet 4.5 retired except on Bedrock) and 2026-12-05; Fable 5.2 added and the default-model row re-measured with an API key (2.1.322) on 2026-11-10.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.
+Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.

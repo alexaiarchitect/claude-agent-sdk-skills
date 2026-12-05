@@ -75,7 +75,7 @@ def test_hooks_without_include_hook_events_is_an_informational_finding(run_scrip
     result = json.loads(run_script(LINT, str(project), "--json").stdout)
     hok031 = [f for f in result["findings"] if f["id"] == "HOK031"]
     # The label follows the pin; 0.2.184 moved every line from 267 on by 38 (2026-11-21).
-    assert hok031 and "0.2.189 types.py:2660" in hok031[0]["source"]
+    assert hok031 and "0.2.190 types.py:2661" in hok031[0]["source"]
 
 
 def test_the_found_block_lists_every_matcher_and_server(lint):

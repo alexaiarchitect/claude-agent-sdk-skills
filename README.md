@@ -1,8 +1,8 @@
 # `agent-sdk` — Claude Code skills for Claude Agent SDK agents and evaluations
 
 Fourteen skills for building, reviewing and evaluating agents written with the
-Claude Agent SDK (Python). Release 0.2.9, checked against `claude-agent-sdk` 0.2.189 with its
-bundled Claude Code 2.1.332; documentation read at Claude Code 2.1.334 (2026-12-01).
+Claude Agent SDK (Python). Release 0.2.10, checked against claude-agent-sdk 0.2.190 with its bundled Claude Code 2.1.337;
+documentation read at Claude Code 2.1.337 (2026-12-05).
 
 The premise: an agent's system prompt is a promise written in prose, and **eval
 cases are the only form of that promise a machine can check**. The SDK ships no
@@ -101,9 +101,13 @@ three), accepting the result whose `user_message_uuid`/`user_message_uuids`
 (claude-agent-sdk 0.2.183+) names the prompt. From runner 0.2.7 the per-case `.result.json`
 `result` block carries those `user_message_uuid`/`user_message_uuids` fields too, when present, and the
 same drain covers a result followed by another turn (a task notification), which the headless docs describe from 2026-11-28.
-Release 0.2.9 changes no runner code: it grades Sonnet 4.5 as retired (Amazon Bedrock aside) and documents what Claude
-Code 2.1.333–2.1.334 changes for an SDK app — `keep_alive` stream lines, background work ending with the host process, a
-400K auto-compact default on most 1M models — by version, since the pinned SDK still bundles 2.1.332.
+Release 0.2.9 graded Sonnet 4.5 as retired (Amazon Bedrock aside) and documented the 2.1.333–2.1.334 changes by version.
+Release 0.2.10 moves the pins to claude-agent-sdk 0.2.190 and its bundled Claude Code 2.1.337 (the docs, the bundled CLI and
+the local `claude` agree): `types.py` citations from line 2569 move by one, `claude-mythos-preview` is graded deprecated with
+no retirement date rather than retired, the settings-file-only `Interrupt` hook event (2.1.335) is reported by `HOK020`, and
+the references document the 2.1.337 unchecked-action error (an `auto` run whose safety check could not run ends with
+`is_error: true`; the runner's `dontAsk` runs were unaffected when measured), the renamed `hook failed` notice, additive
+subagent `mcpServers` and the 400K auto-compact default for `-p` and SDK sessions now on the headless page.
 
 **The runner copy can go stale.** It is copied into your project's
 `evals/runner/` with a `VERSION` and a manifest, so CI needs nothing from the
@@ -181,7 +185,7 @@ SDK behaviour is cited from `anthropics/claude-agent-sdk-python` (MIT) and the
 documentation at `code.claude.com`; the evaluation practices draw on Anthropic's
 engineering writing and the `skill-creator` grader design. The design guidance
 (`/agent-sdk:agent-design` and the cross-links in the other skills) is grounded
-in 52 published Anthropic articles, paraphrased and cited with their dates — see
+in 60 published Anthropic articles, paraphrased and cited with their dates — see
 [Cited Anthropic articles](THIRD_PARTY_NOTICES.md#cited-anthropic-articles). See
 `THIRD_PARTY_NOTICES.md` for every snapshot consulted. Fixtures use an original
 library-reservations domain; nothing from a non-redistributable source is

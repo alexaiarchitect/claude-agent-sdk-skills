@@ -367,7 +367,15 @@ class Discovery:
                         "warn",
                         "model",
                         f"{MODEL_ENV_VAR}={cred.model_env} is "
-                        + (f"deprecated and retires {when}" if when else "retiring"),
+                        + (
+                            f"deprecated and retires {when}"
+                            if when
+                            else (
+                                "deprecated, retirement date not yet announced"
+                                if grade == "deprecated"
+                                else "retiring"
+                            )
+                        ),
                         path=root,
                         fix=f"plan the move to {DEFAULT_MODEL}"
                         + (f" before {when}" if when else ""),

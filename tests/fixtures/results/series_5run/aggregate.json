@@ -37,9 +37,9 @@
     "duration_ms": 116115
   },
   "exit_code": 1,
-  "runner_version": "0.2.9",
-  "sdk_version": "0.2.189",
-  "cli_version": "2.1.332",
+  "runner_version": "0.2.10",
+  "sdk_version": "0.2.190",
+  "cli_version": "2.1.337",
   "credential": {
     "kind": "subscription",
     "auth_method": "claude.ai",

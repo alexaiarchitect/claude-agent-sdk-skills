@@ -11,11 +11,13 @@ Every constant below that describes the SDK was read from the installed wheel
 named in `.dev/VERIFIED-FACTS.md` and is re-pinned at each upstream sync.
 """
 
-__version__ = "0.2.9"
+from __future__ import annotations
+
+__version__ = "0.2.10"
 
 #: The runner package version this plugin ships under `runner/agent_sdk_evals/`.
 #: A project's copy carries its own `VERSION`; `runner_version.py` compares them.
-RUNNER_VERSION = "0.2.9"
+RUNNER_VERSION = "0.2.10"
 
 #: The `claude-agent-sdk` release the rules were checked against, and the
 #: oldest release the runner is known to work with (`ResultError` and the
@@ -30,7 +32,7 @@ RUNNER_VERSION = "0.2.9"
 #: the bundled binary (2.1.319), `types.py` is byte-identical to 0.2.178, so
 #: every citation holds (checked 2026-11-08). 0.2.180 (2026-11-09) is CLI-only
 #: again (bundled 2.1.321). 0.2.181 (2026-11-12, CLI 2.1.323) and 0.2.182
-#: (2026-11-13, CLI 2.1.325) add the `client_app` option (`types.py:2902` on 0.2.187, the
+#: (2026-11-13, CLI 2.1.325) add the `client_app` option (`types.py:2903` on 0.2.190, the
 #: 50th field), make settings that cannot be loaded or merged with `sandbox`
 #: raise `CLIConnectionError`, and read the CLI version from its `init` message.
 #: `types.py` gained 21 lines against 0.2.180 (lines up to 191 unchanged,
@@ -62,13 +64,26 @@ RUNNER_VERSION = "0.2.9"
 #: 2.1.331/2.1.332 and change nothing else; `types.py` is identical to 0.2.187
 #: (3024 lines, the line map is the identity), so no citation is renumbered
 #: (checked 2026-11-28). No CHANGELOG entry; cite the tag and compare pages.
-SDK_TARGET = "0.2.189"
+#: 0.2.190 (2026-12-04, tag `ffa7c11`) bundles CLI 2.1.337. `types.py` gains one
+#: docstring line inside `ClaudeAgentOptions.settings` (3024 -> 3025: lines up to
+#: 2568 unchanged, 2569 on +1), so the citations past it were renumbered
+#: (`ClaudeAgentOptions` 2430, `client_app` 2903; checked 2026-12-05). The
+#: transport now passes nearly every valued option as one `--flag=value` argument
+#: (`tools=[]` becomes `--tools=`); `--settings` stays two arguments (a path that
+#: starts with `-` is sent as `./<path>`), and `extra_args` stay two arguments
+#: unless the value starts with `-` (then `--flag=-value`). The surface counts are
+#: unchanged (50 options, 6 permission modes, 10 hook events). Its CHANGELOG.md has
+#: no entry past 0.2.178; cite the release page. sdk `main` `6a1d71e` is one
+#: unreleased commit ahead (with `session_store` set, `continue_conversation` no
+#: longer sends `--continue`; checked 2026-12-05).
+SDK_TARGET = "0.2.190"
 SDK_MIN_SUPPORTED = "0.2.140"
-CLI_BUNDLED_WITH_TARGET = "2.1.332"
+CLI_BUNDLED_WITH_TARGET = "2.1.337"
 #: Claude Code 2.1.333 (2026-11-30) and 2.1.334 (2026-12-01) are read but not
 #: bundled: no SDK release followed them (sdk `main` `c34ea6b` is two CLI-bump
 #: commits past v0.2.189, so 0.2.190 is expected to bundle 2.1.334; checked
-#: 2026-12-01). The pins stay, as they did for the docs-only 0.2.3.
+#: 2026-12-01). The pins stay, as they did for the docs-only 0.2.3. (0.2.190
+#: bundled 2.1.337 instead; 2.1.333-2.1.336 were never bundled.)
 #: The Claude Code version whose documentation the references were read against
 #: (docs and changelog re-read 2026-11-04).
 #: docs re-read 2026-11-05 (lastmod 2026-11-04), no CLI release.
@@ -79,7 +94,9 @@ CLI_BUNDLED_WITH_TARGET = "2.1.332"
 #: docs re-read 2026-11-28 (54 pages changed, 0 new), CLI 2.1.332.
 #: docs re-read 2026-12-01 (46 pages changed, 0 new), CLI 2.1.334 (2.1.333 and
 #: 2.1.334 changelogs folded; no SDK release, sdk main two CLI-bump commits ahead).
-DOCS_READ_AT_CLI = "2.1.334"
+#: docs re-read 2026-12-05 (67 of 91 pages changed, 0 new), CLI 2.1.337 (2.1.335,
+#: 2.1.336 and 2.1.337 changelogs folded; bundled with claude-agent-sdk 0.2.190).
+DOCS_READ_AT_CLI = "2.1.337"
 
 #: Model policy. Ids from platform.claude.com/docs/en/models/overview and
 #: .../about-claude/model-deprecations (read 2026-10-11, re-read 2026-11-14:
@@ -101,9 +118,14 @@ CURRENT_MODELS = (
 )
 #: Deprecated ids: the retirement date is committed, not a floor. Keep the date
 #: in every message about one, because that is what makes the warning actionable.
-DEPRECATED_MODELS = {
+#: A `None` date means deprecated with no retirement date announced yet: the id is
+#: graded `deprecated` and the message says the date is not yet announced.
+DEPRECATED_MODELS: dict[str, str | None] = {
     "claude-opus-4-5-20251101": "2027-01-22",  # deprecated 2026-11-23; replacement claude-opus-5-5 (deprecations page, 2026-11-28)
     "claude-opus-4-5": "2027-01-22",  # the dateless alias retires with it; the API then answers 404 not_found_error
+    # Deprecated 2026-06-09, retirement date not yet announced (deprecations page,
+    # read 2026-12-05); listed as retired here until 0.2.10, which was wrong.
+    "claude-mythos-preview": None,
 }
 RETIRING_MODELS = (
     "claude-haiku-4-5-20251001",  # retirement not sooner than 2026-10-15
@@ -120,7 +142,6 @@ RETIRED_MODELS = (
     "claude-3-5-sonnet-20240620",
     "claude-3-opus-20240229",
     "claude-3-sonnet-20240229",
-    "claude-mythos-preview",
     # Retired 2026-11-30 on Anthropic-operated platforms (the Claude API answers
     # with an error); still a deprecated model on Amazon Bedrock (`bedrock-runtime`).
     # Deprecations page, read 2026-12-01; replacement claude-sonnet-5-5.
@@ -131,7 +152,7 @@ RETIRED_MODELS = (
 ALIAS_MODELS = ("sonnet", "opus", "haiku", "fable", "best", "default", "opusplan")
 
 #: `ClaudeAgentOptions` field names in declaration order (`types.py:2430` of
-#: claude-agent-sdk 0.2.189, 50 fields). "Is this even an option?" (EVC003).
+#: claude-agent-sdk 0.2.190, 50 fields). "Is this even an option?" (EVC003).
 OPTION_NAMES = (
     "tools",
     "allowed_tools",

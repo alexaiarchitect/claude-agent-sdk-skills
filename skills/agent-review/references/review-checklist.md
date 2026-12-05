@@ -27,7 +27,7 @@ branch on them and a test may assert them.
 | Id | Severity | Trigger | Why |
 |---|---|---|---|
 | `AGT010` | warn | a model id written as a literal in the options | dated ids are retired and the agent stops working on a date nobody wrote down. `os.getenv("CLAUDE_MODEL", "...")` is **not** a finding: the default is graded, the pattern is not |
-| `AGT011` | warn | a **deprecated** id (a committed retirement date) or a retirement-eligible one | there is a clock on it, and for a deprecated id the message carries the date — `claude-opus-4-5-20251101` and the dateless `claude-opus-4-5` (deprecated 2026-11-23) retire **2027-01-22**. See [model-policy.md](model-policy.md) for whose clock |
+| `AGT011` | warn | a **deprecated** id (a committed retirement date) or a retirement-eligible one | there is a clock on it, and for a deprecated id the message carries the date — `claude-opus-4-5-20251101` and the dateless `claude-opus-4-5` (deprecated 2026-11-23) retire **2027-01-22**. A deprecated id with no announced date gets none: since 0.2.10 `claude-mythos-preview` reads "deprecated since 2026-06-09, retirement date not yet announced". See [model-policy.md](model-policy.md) for whose clock |
 | `AGT012` | **error** | a retired id | requests fail outright. Since 2026-11-30 that includes `claude-sonnet-4-5-20250929` and `claude-sonnet-4-5`, retired on the Claude API that day; the message adds that Amazon Bedrock (`bedrock-runtime`) still serves them as deprecated |
 | `OPT012` | warn | no `model` and no `fallback_model` | the session starts on Claude Code's default. Measured on the build machine: the CLI default (`claude-fable-5-1`) cost about 4x what Sonnet cost for the same trivial prompt, and a model that can change under you makes results incomparable |
 | `SUB002` | warn / **error** | an `AgentDefinition` pins a retiring / retired id | same clock, one level down |
@@ -83,7 +83,7 @@ branch on them and a test may assert them.
 | `HOK003` | **error** | the matcher is not a valid regular expression | it can never match |
 | `HOK010` | warn | a `PreToolUse` deny with no `permissionDecisionReason` | the reason is the only thing the model reads; without it the agent is told no and cannot correct |
 | `HOK011` | warn | a `PreToolUse` or `PermissionRequest` guard (a callback that denies, asks or blocks) whose `HookMatcher` has no `on_failure="block"`; not reported when the project pins claude-agent-sdk below 0.2.177 | the guard **fails open**: a callback that raises, returns `None` (a path with no `return`) or returns a value the CLI rejects counts as no decision, and the call goes ahead (measured on 2.1.318 and 2.1.319). `on_failure="block"` (0.2.177+, Claude Code 2.1.317+) refuses it instead. Return `{}` where the guard has no opinion and let errors propagate. `Stop`, `SubagentStop`, `TaskCompleted`, `TeammateIdle` ignore the option; on `PermissionRequest` a block counts only before `can_use_tool` answers; an old CLI makes connecting raise `CLIConnectionError` (`does not honor`) |
-| `HOK020` | **error** | an event the Python SDK does not have, e.g. `SessionStart` | the Python `HookEvent` literal has **ten** values. `SessionStart` and `SessionEnd` are TypeScript-only, even though a `SessionStartHookSpecificOutput` type exists in Python |
+| `HOK020` | **error** | an event the Python SDK does not have, e.g. `SessionStart` | the Python `HookEvent` literal has **ten** values. `SessionStart` and `SessionEnd` are TypeScript-only, even though a `SessionStartHookSpecificOutput` type exists in Python. Settings-file-only events get their own text: `Interrupt` (Claude Code 2.1.335+, fires on an interrupted turn) is not in the Python literal as of 0.2.190 |
 | `HOK030` | info | hooks in `.claude/settings.json` while `setting_sources` excludes `project` | they do not load in an SDK run. Usually what an eval wants, and moving a hook into the `hooks` option no longer costs fail-closed behaviour: an SDK `HookMatcher` can block on failure too, with `on_failure="block"` (0.2.177+, 2.1.317+; `HOK011`). A settings-file `command` or `http` hook that must not fail open can set `onFailure: "block"` (2.1.295+), which turns a failure to start, a non-0/2 exit, an HTTP error, a timeout or unparseable output into a block — it does nothing on `Stop`, `SubagentStop`, `TaskCompleted`, `TeammateIdle` or background (`async`/`asyncRewake`) command hooks |
 
 ## MCP servers and tools (`MCP0xx`)
@@ -146,12 +146,12 @@ Sources: <https://code.claude.com/docs/en/agent-sdk/permissions>,
 `.../agent-sdk/claude-code-features`, `.../agent-sdk/modifying-system-prompts`,
 `.../agent-sdk/structured-outputs`, `.../agent-sdk/agent-loop`,
 `.../agent-sdk/migration-guide`, `.../agent-sdk/python`;
-`claude-agent-sdk` 0.2.189 `types.py:25` (`PermissionMode`), `:37`
+`claude-agent-sdk` 0.2.190 `types.py:25` (`PermissionMode`), `:37`
 (`EffortLevel`), `:324` (`HookEvent`), `:768-855` (`HookJSONOutput`), `:868`
 (`HookCallback`), `:880` (`HookMatcher`), `:904` (`on_failure`, the field `HOK011`
 reads), `:2450` (the `Skill` deprecation), `:2484` (`permission_mode`, the field
-`OPT013` reads), `:2610` (`debug_stderr`), `:2813` (`max_thinking_tokens`),
-`:2430-2902` (the 50 fields); `__init__.py:267` (`SdkMcpTool`);
+`OPT013` reads), `:2611` (`debug_stderr`), `:2814` (`max_thinking_tokens`),
+`:2430-2903` (the 50 fields); `__init__.py:267` (`SdkMcpTool`);
 <https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails>
 (`HOK011`);
 <https://platform.claude.com/docs/en/about-claude/model-deprecations>;
@@ -180,9 +180,10 @@ re-pinned to 0.2.178 on 2026-11-04 (`types.py` gained 13 lines for `on_failure`:
 +13 from 2321); 0.2.179's `types.py` is byte-identical, so they held; 0.2.182 added `client_app` and 21
 lines, so they were renumbered again on 2026-11-14; 0.2.183 added the `user_message_uuid` fields and 51 lines
 (renumbered 2026-11-17); 0.2.184's `PermissionUpdate` fix added 38 lines above them (renumbered 2026-11-21); 0.2.189
-is identical. <https://claude.com/resources/articles/enterprise-guide-to-securing-coding-agents> ("The enterprise guide to
+is identical; 0.2.190 added one line at 2568, so lines from 2569 moved +1 (renumbered 2026-12-05). <https://claude.com/resources/articles/enterprise-guide-to-securing-coding-agents> ("The enterprise guide to
 securing coding agents", 2026-11-23, allow rules that run arbitrary code, human approval for irreversible costly actions).
 <https://code.claude.com/docs/en/hooks#json-output> (`continue` and `PreToolUse`); <https://code.claude.com/docs/en/agent-sdk/hooks>
 ("Intercept and control agent behavior with hooks", 2026-11-21, `{}` as no decision).
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs (Sonnet 4.5 retired 2026-11-30 except on Bedrock).
+Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs (`claude-mythos-preview` deprecated, retirement date to be announced).

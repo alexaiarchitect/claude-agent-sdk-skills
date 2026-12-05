@@ -34,7 +34,7 @@ fields are unchanged. Re-run 2026-11-08 against 0.2.179 (bundled CLI 2.1.319) in
 bundled binary), `types.py` byte-identical to 0.2.178's (2,914 lines), every
 answer unchanged; the 2.1.319 `init` carries 15 capabilities, a CLI fact the
 wheel does not state. Re-run 2026-11-14 against 0.2.182 (bundled CLI 2.1.325) in
-`../tmp/venvs/casdk-venv-0.2.182`: `client_app` is the 50th option (`types.py:2902`),
+`../tmp/venvs/casdk-venv-0.2.182`: `client_app` is the 50th option (`types.py:2903`),
 `types.py` is 2,935 lines and every cited line moved (map in `TYPES_PY_LINES`);
 modes, events, union members, exports and `ResultMessage` fields unchanged; the
 2.1.325 `init` carries 19 capabilities. Re-run 2026-11-17 against 0.2.183 (bundled CLI
@@ -51,6 +51,13 @@ events, union members, exports and the 21 `ResultMessage` fields unchanged; the 
 `../tmp/venvs/casdk-venv-0.2.189`: 0.2.188 and 0.2.189 bumped only the bundled CLI
 (2.1.331, 2.1.332); `types.py` is byte-identical to 0.2.187 (3,024 lines, the line map is
 the identity), so every answer is unchanged; the 2.1.332 `init` carries 23 capabilities.
+Re-run 2026-12-05 against 0.2.190 (bundled CLI 2.1.337) in `../tmp/venvs/casdk-venv-0.2.190`:
+`types.py` gains one docstring line inside `ClaudeAgentOptions.settings` (3,025 lines; up to
+2,568 unchanged, 2,569 on +1), so `TYPES_PY_LINES` moved past that line (`client_app`
+`types.py:2903`); options (50), modes, events, union members, exports and the 21
+`ResultMessage` fields unchanged; the 2.1.337 `init` carries 25 capabilities. The line
+checks are keyed on the installed version (:data:`PREVIOUS_PIN_SHIFT`), so the fallback
+0.2.189 venv still passes them.
 (History: the 2026-10-17 run against 0.2.168 / CLI
 2.1.301 and the 2026-10-11 run against 0.2.165 / CLI 2.1.294 matched the checks
 that existed then.)
@@ -77,10 +84,24 @@ from agent_sdk_skills import (
 
 #: The release and bundled CLI this sync measured. Literal on purpose: a pin
 #: moved without re-reading the wheel fails here, not just in the equality below.
-MEASURED_SDK = "0.2.189"
-MEASURED_CLI = "2.1.332"
+MEASURED_SDK = "0.2.190"
+MEASURED_CLI = "2.1.337"
 
-#: Where each symbol the plugin cites by line number sits in the 0.2.189 `types.py`
+#: The previous pin, whose venv `tests/conftest.py` keeps as a fallback, and how its
+#: `types.py` differs: 0.2.190 added one line after 2568, so on 0.2.187-0.2.189 every
+#: line from 2569 on sits one earlier (measured 2026-12-05). version -> (from, shift).
+PREVIOUS_PIN_SHIFT = {"0.2.189": (2569, -1), "0.2.187": (2569, -1)}
+
+
+def line_on(version: str, line_no: int) -> int:
+    """Where a 0.2.190 `types.py` line sits on the installed release."""
+    start, shift = PREVIOUS_PIN_SHIFT.get(version, (0, 0))
+    return line_no + shift if start and line_no >= start else line_no
+
+
+#: Where each symbol the plugin cites by line number sits in the 0.2.190 `types.py`
+#: (3025 lines, measured 2026-12-05: one docstring line added at 2568-2569, so lines
+#: from 2569 on moved by one against 0.2.189). Before that, the 0.2.189 `types.py`
 #: (identical to 0.2.187's, re-checked 2026-11-28; 3024 lines; 0.2.184 rewrote `PermissionUpdate.to_dict()` and added docstrings,
 #: 38 lines against 0.2.183's 2986: up to 142 stay, 143-161 +2, 162-163 +5, 165-166
 #: +20, 167-168 +21, 186-187 +23, 191 +26, 197 +27, 198-266 +35, 267 on +38,
@@ -120,16 +141,16 @@ TYPES_PY_LINES = {
     "RateLimitInfo": (1855, "class RateLimitInfo:"),
     "ClaudeAgentOptions": (2430, "class ClaudeAgentOptions:"),
     "permission_mode": (2484, "permission_mode:"),
-    "include_hook_events": (2660, "include_hook_events:"),
-    "forward_subagent_text": (2669, "forward_subagent_text:"),
-    "agents": (2753, "agents:"),
-    "setting_sources": (2759, "setting_sources:"),
-    "skills": (2772, "skills:"),
-    "max_thinking_tokens": (2813, "max_thinking_tokens:"),
-    "effort": (2835, "effort:"),
-    "session_store": (2866, "session_store:"),
-    "task_budget": (2893, "task_budget:"),
-    "client_app": (2902, "client_app: str | None = None"),
+    "include_hook_events": (2661, "include_hook_events:"),
+    "forward_subagent_text": (2670, "forward_subagent_text:"),
+    "agents": (2754, "agents:"),
+    "setting_sources": (2760, "setting_sources:"),
+    "skills": (2773, "skills:"),
+    "max_thinking_tokens": (2814, "max_thinking_tokens:"),
+    "effort": (2836, "effort:"),
+    "session_store": (2867, "session_store:"),
+    "task_budget": (2894, "task_budget:"),
+    "client_app": (2903, "client_app: str | None = None"),
 }
 
 #: The 21 `ResultMessage` fields, in declaration order (`types.py:1766` of 0.2.187;
@@ -245,6 +266,11 @@ def surface(sdk_python) -> dict:
 def test_the_installed_wheel_is_the_release_the_plugin_was_checked_against(surface):
     """Not an equality the plugin controls: it is the fact every other pin rests on."""
     assert (SDK_TARGET, CLI_BUNDLED_WITH_TARGET) == (MEASURED_SDK, MEASURED_CLI)
+    if surface["version"] in PREVIOUS_PIN_SHIFT:
+        pytest.skip(
+            f"the fallback venv ({surface['version']}) answered, not the pinned "
+            f"{SDK_TARGET}; create ../tmp/venvs/casdk-venv-{SDK_TARGET} to check the pin"
+        )
     assert surface["version"] == SDK_TARGET
     assert surface["cli_version"] == CLI_BUNDLED_WITH_TARGET, (
         "the SDK bundles its own CLI; CLI_BUNDLED_WITH_TARGET records which one"
@@ -311,7 +337,7 @@ def test_ignore_violations_maps_a_command_pattern_to_violation_substrings(surfac
 
 
 def test_system_init_data_declares_capabilities_and_fast_mode(surface):
-    """Declared, not counted: 23 capability strings on CLI 2.1.332, 22 on 2.1.330 (20 on 2.1.326, 19 on 2.1.325, 15 on 2.1.319
+    """Declared, not counted: 25 capability strings on CLI 2.1.337, 23 on 2.1.332, 22 on 2.1.330 (20 on 2.1.326, 19 on 2.1.325, 15 on 2.1.319
     and 2.1.321, 14 on 2.1.316
     and 2.1.318, 13 on 2.1.310, 11 on 2.1.301) is a CLI fact measured live, not something the wheel says.
     Neither are the `ultrathink_available` (2.1.316) and `ultrathink_typed_raises`
@@ -327,7 +353,7 @@ def test_system_init_data_declares_capabilities_and_fast_mode(surface):
 #: bundled 2.1.318 honours it (measured 2026-11-04). The test was flipped then;
 #: 2.1.319 (0.2.179) the same (2026-11-08); 2.1.325 (0.2.182) the same (2026-11-14);
 #: 2.1.326 (0.2.183) the same (2026-11-17); 2.1.330 (0.2.187) the same (2026-11-21);
-#: 2.1.332 (0.2.189) the same (2026-11-28).
+#: 2.1.332 (0.2.189) the same (2026-11-28); 2.1.337 (0.2.190) the same (2026-12-05).
 HOOK_MATCHER_FIELDS = ("matcher", "hooks", "timeout", "on_failure")
 
 
@@ -341,6 +367,7 @@ def test_hook_matcher_on_the_pin_has_on_failure(surface):
 @pytest.mark.parametrize("symbol", sorted(TYPES_PY_LINES))
 def test_every_cited_types_py_line_is_where_the_plugin_says(surface, symbol):
     line_no, starts = TYPES_PY_LINES[symbol]
+    line_no = line_on(surface["version"], line_no)
     lines = Path(surface["types_path"]).read_text(encoding="utf-8").splitlines()
     actual = lines[line_no - 1].strip() if line_no <= len(lines) else "<past the end>"
     assert actual.startswith(starts), (
@@ -350,15 +377,18 @@ def test_every_cited_types_py_line_is_where_the_plugin_says(surface, symbol):
 
 
 def test_claude_agent_options_ends_at_client_app(surface):
-    """The references cite the dataclass as `types.py:2430-2902` (2392 to 2864 on
+    """The references cite the dataclass as `types.py:2430-2903` (2430 to 2902 on
+    0.2.187-0.2.189, 2392 to 2864 on
     0.2.183, `:2339-2799` on 0.2.178-0.2.180, lines 2341 to 2813 on 0.2.181-0.2.182,
     `:2326-2786` before 0.2.177): `client_app` (0.2.181) is the last field, right after
-    `task_budget` (`:2893`)."""
+    `task_budget` (`:2894`)."""
     lines = Path(surface["types_path"]).read_text(encoding="utf-8").splitlines()
-    assert lines[2892].strip().startswith("task_budget:")
-    assert lines[2901].strip().startswith("client_app:")
+    task_budget = line_on(surface["version"], 2894)
+    client_app = line_on(surface["version"], 2903)
+    assert lines[task_budget - 1].strip().startswith("task_budget:")
+    assert lines[client_app - 1].strip().startswith("client_app:")
     after = []
-    for line in lines[2902:]:
+    for line in lines[client_app:]:
         if line and not line[0].isspace():
             break  # the next top-level statement ends the class
         if re.match(r"^    [a-z_]+: ", line):

@@ -206,7 +206,7 @@ def test_a_guard_without_on_failure_block_is_a_warning(lint):
     ):
         assert needle in finding["fix"], needle
     assert "hooks#block-the-action-when-a-callback-fails" in finding["source"]
-    assert "0.2.189 types.py:904" in finding["source"]
+    assert "0.2.190 types.py:904" in finding["source"]
 
 
 @pytest.mark.parametrize(
@@ -280,6 +280,44 @@ def test_opus_4_5_carries_its_retirement_date(run_script, tmp_path, model):
     assert agt011 and "retires 2027-01-22" in agt011[0]["message"], findings
 
 
+def test_mythos_preview_is_deprecated_with_no_retirement_date(run_script, tmp_path):
+    """The deprecations page (read 2026-12-05): `claude-mythos-preview` was deprecated
+    on 2026-06-09 and its retirement date is not yet announced, so AGT011 (a warning)
+    says so; until 0.2.10 the plugin wrongly graded it retired (AGT012)."""
+    (tmp_path / "agent.py").write_text(
+        "from claude_agent_sdk import ClaudeAgentOptions\n\n\n"
+        "def build_options():\n"
+        '    return ClaudeAgentOptions(model="claude-mythos-preview")\n'
+    )
+    findings = json.loads(run_script(LINT, str(tmp_path), "--json").stdout)["findings"]
+    assert not [f for f in findings if f["id"] == "AGT012"], findings
+    agt011 = [f for f in findings if f["id"] == "AGT011"]
+    assert agt011 and agt011[0]["severity"] == "warn", findings
+    assert agt011[0]["message"] == (
+        "claude-mythos-preview is deprecated since 2026-06-09, retirement date not yet "
+        "announced (deprecations page, 2026-12-05)"
+    )
+
+
+def test_an_interrupt_hook_is_named_as_settings_only(run_script, tmp_path):
+    """`Interrupt` is a Claude Code 2.1.335 settings-file event (changelog, read
+    2026-12-05), not a Python `HookEvent` as of 0.2.190: HOK020 says where it goes."""
+    (tmp_path / "agent.py").write_text(
+        "from claude_agent_sdk import ClaudeAgentOptions, HookMatcher\n\n\n"
+        "async def note(input_data, tool_use_id, context):\n"
+        "    return {}\n\n\n"
+        "def build_options():\n"
+        '    return ClaudeAgentOptions(hooks={"Interrupt": [HookMatcher(hooks=[note])]})\n'
+    )
+    findings = json.loads(run_script(LINT, str(tmp_path), "--json").stdout)["findings"]
+    hok020 = [f for f in findings if f["id"] == "HOK020"]
+    assert hok020, findings
+    fix = hok020[0]["fix"]
+    assert "Claude Code 2.1.335+ settings-file hook event" in fix
+    assert "names the source of the stop (user, other session, or system)" in fix
+    assert "in the Python HookEvent literal as of 0.2.190" in fix
+
+
 def test_a_pre_skill_shell_command_hook_is_named_as_settings_only(run_script, tmp_path):
     """`PreSkillShellCommand` is a Claude Code 2.1.332 settings-file event, not a
     Python `HookEvent` (hooks docs read 2026-11-28): HOK020 says where it goes."""
@@ -324,8 +362,8 @@ def test_hook_sources_cite_the_0_2_178_line_numbers(run_script, lint, tmp_agent)
     )
     assert "0.2.174 types.py" not in sources
     # The label follows the pin; 0.2.184 moved every line from 267 on by 38 (2026-11-21).
-    assert "0.2.189 types.py:868 (HookCallback)" in sources
-    assert "0.2.189 types.py:2813" in sources  # max_thinking_tokens (AGT031)
+    assert "0.2.190 types.py:868 (HookCallback)" in sources
+    assert "0.2.190 types.py:2814" in sources  # max_thinking_tokens (AGT031)
 
 
 def test_a_missing_stdio_command_can_be_skipped_for_another_machine(lint):

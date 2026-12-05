@@ -165,6 +165,13 @@ here executes code, so run those checks in the project's own tests against the r
 output files, or seed the oracle's output as a fixture and compare it with `regex` or
 `final_text`.
 
+**Buggy against fixed, scored after the run.** For a bug-finding agent, Anthropic's
+logic-bug study (2026-12-02, article #54; security research, no Agent SDK mention) ran each
+submitted input on the commit before and after the fix and counted any difference in
+output or return value as a find, since the patch touches only the bug's path. No verdict
+reached the agent until its run had ended. Here: both builds are fixtures, the run writes
+its inputs to files, and the project's own test replays them on each build.
+
 **One model output, replayed into both versions.** Anthropic's Rust port of its Messages
 API (2026-11-25, article #47; Anthropic's engineering practice, no Agent SDK mention)
 takes the oracle to a live system whose answers vary: the team "ran the model once and
@@ -216,7 +223,9 @@ https://claude.dev/blog/chaos-loop-claude-docs-launch/ ("Using a "chaos loop" to
 invariants written before a fault run and held by every fix; the Claude Docs team's Claude Code practice, no Agent SDK
 mention); https://www.anthropic.com/research/migrating-api-to-rust ("Migrating our Messages API to Rust", 2026-11-25,
 one model output replayed into both versions, checkpoint comparison, shape-only fingerprints grouped to triage; Anthropic's
-engineering practice, no Agent SDK mention). `costBasis: "list"` was measured by this plugin on 2026-10-11 against
+engineering practice, no Agent SDK mention); https://www.anthropic.com/research/finding-logic-bugs ("Finding logic bugs
+without general-purpose bug oracles", 2026-12-02, a patched-versus-unpatched differential grader scored after the run with
+no mid-run feedback; security research, no Agent SDK mention). `costBasis: "list"` was measured by this plugin on 2026-10-11 against
 SDK 0.2.165 with bundled CLI 2.1.294. Re-read 2026-10-11 against
 claude-agent-sdk 0.2.165 / Claude Code 2.1.296 docs.
 Re-read 2026-10-24 against claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs.
@@ -225,3 +234,4 @@ Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
 Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.
+Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.

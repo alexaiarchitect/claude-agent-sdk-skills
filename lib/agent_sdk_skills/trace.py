@@ -21,7 +21,12 @@ remainder. The same rule covers stream-json lines a newer CLI adds: Claude Code
 2.1.333 (changelog, read 2026-12-01) may write `{"type": "keep_alive"}` lines,
 which :func:`load_trace` keeps as `system` events and :func:`load_session` as
 bookkeeping, and the undeclared `written_at` key on `init` and `result` lines
-(2.1.333+) is ignored by both.
+(2.1.333+) is ignored by both. Likewise the `api-request-route` entries the
+TypeScript SDK 0.3.337 names (transcripts and session stores record which API
+provider a turn may have used; read 2026-12-05) are kept by :func:`load_session`
+as bookkeeping, and a `task_notification` whose task was left unfinished when the
+session resumed (`reason: "unfinished_at_resume"`, with a `task_type`) stays a
+`system` event with those keys in its data, since Python 0.2.190 types neither.
 
 Three things about session files are measured, not assumed, and each one breaks
 the obvious implementation:

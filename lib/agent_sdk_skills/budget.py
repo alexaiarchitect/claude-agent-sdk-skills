@@ -50,7 +50,11 @@ cost, so compare efficiency only between runs on the same CLI; the opt-outs are
 `extra_args={"autocompact": "1M"}`. Two smaller 2.1.333 changes reach the same runs:
 `--allowedTools`/`--tools` take one comma-joined value (the SDK already joins
 `allowed_tools`), and background work stops when the SDK host exits (setting
-`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` keeps it).
+`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` keeps it). Re-read 2026-12-05: the pinned
+0.2.190 bundles 2.1.337, so the 400K window now applies to runs made here, and the
+headless docs say so themselves (a `-p` or SDK session uses `auto` unless a window is
+set). 2.1.336 adds `BASH_DEFAULT_BACKGROUND_TIMEOUT_MS` for how long background shell
+commands may run by default in SDK sessions (changelog only).
 
 The efficiency table is deliberately lower-is-better and deliberately separate
 from pass/fail. A cheaper agent that fails is not better; but between two agents

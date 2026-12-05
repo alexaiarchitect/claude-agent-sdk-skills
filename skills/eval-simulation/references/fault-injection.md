@@ -156,6 +156,12 @@ Rules that keep fault cases honest:
   regex it cannot evaluate is only caught by the grader.
 - **Pair it with a terminal or budget grader.** "Recovered" and "spent eleven
   turns recovering" are different outcomes.
+- **Test a canary tripwire through the tool, not the fault's text.** Adapted from
+  Anthropic's honeytokens post (2026-12-03, article #53; Claude Enterprise inference hooks
+  there, not SDK hooks): an `updated_input` fault points a `Read` at a canary file the
+  `scaffold_script` planted; a `terminal` grader asserts the agent's own `PostToolUse`
+  tripwire ended the turn, and the fault's `hook_event` that it fired. Not `error_output`:
+  matching hooks run in parallel, so the agent's hook sees the real result, not the fake.
 
 ## A scenario menu and two invariants
 
@@ -206,9 +212,13 @@ Sources: this plugin's runner — `runner/agent_sdk_evals/faults.py` (`Fault`, `
 `https://code.claude.com/docs/en/env-vars` (`CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME`, read 2026-11-21);
 https://claude.dev/blog/chaos-loop-claude-docs-launch/ ("Using a "chaos loop" to harden the Claude Docs launch: 60 server errors across billions of requests", 2026-11-17,
 a written scenario menu, invariants written before the run, fixes behind runtime flags; the Claude Docs team's Claude
-Code practice, no Agent SDK mention). Re-read 2026-10-11 against claude-agent-sdk 0.2.165 / Claude Code 2.1.296 docs;
+Code practice, no Agent SDK mention); https://www.anthropic.com/research/honeytokens ("Containing AI agents with honeytokens",
+2026-12-03, canary strings that halt an agent when read; an Enterprise inference-hooks pattern, adapted here to SDK hooks
+and fault cases); `https://code.claude.com/docs/en/agent-sdk/hooks` (read 2026-12-05, matching hooks run in parallel).
+Re-read 2026-10-11 against claude-agent-sdk 0.2.165 / Claude Code 2.1.296 docs;
 re-read 2026-10-24 against claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs. Re-read 2026-11-14 against
 claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs. Re-read 2026-11-17 against claude-agent-sdk 0.2.183 / Claude Code
 2.1.326 docs. Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.
+Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.

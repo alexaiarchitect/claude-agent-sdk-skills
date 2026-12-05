@@ -99,6 +99,13 @@ def test_model_policy_grades():
     assert classify_model_id(None) == "unknown"
 
 
+def test_mythos_preview_is_deprecated_without_a_date():
+    """Deprecations page, read 2026-12-05: deprecated 2026-06-09, retirement date not
+    yet announced. Graded `deprecated` (it was wrongly `retired` until 0.2.10)."""
+    assert classify_model_id("claude-mythos-preview") == "deprecated"
+    assert model_retirement_date("claude-mythos-preview") is None
+
+
 def test_only_a_deprecated_id_reports_a_committed_retirement_date():
     """A `retiring` id has a floor, not a promise, so it reports no date."""
     # Sonnet 4.5 is retired (2026-11-30, read 2026-12-01), so it has no date left to promise.
@@ -115,9 +122,9 @@ def test_only_a_deprecated_id_reports_a_committed_retirement_date():
 
 def test_the_checked_against_pins_are_reported_verbatim():
     assert CHECKED_AGAINST == {"sdk": SDK_TARGET, "cli": CLI_BUNDLED_WITH_TARGET}
-    assert version_newer_than_target("0.2.190") and version_newer_than_target("0.3.0")
+    assert version_newer_than_target("0.2.191") and version_newer_than_target("0.3.0")
     assert not version_newer_than_target(SDK_TARGET), "equal is not newer"
-    assert not version_newer_than_target("0.2.188")
+    assert not version_newer_than_target("0.2.189")
     assert not version_newer_than_target(None), "unknown is not newer"
 
 

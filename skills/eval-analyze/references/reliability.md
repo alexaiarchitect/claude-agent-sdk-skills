@@ -42,6 +42,19 @@ several runs per item with the spread reported, and detects small differences wi
 per-item differences). **Preregister**: write down the metrics, comparisons, slices and
 the threshold that counts as a change before you see results, and say when you deviate.
 Report uncertainty with every estimate, and never compare scores from different graders.
+
+**Error bars in this plugin's units.** *A statistical approach to model evaluations*
+(2024-11-19, article #56; written for 2024 model benchmarks, cited for method only)
+supplies the arithmetic; the mapping is ours. A case is the item and its runs are
+resamples of it: average each case's runs into a per-case pass rate first (`pass_rate`
+in `pass_at_k.py --json`), then report the suite mean with its standard error across
+cases and a 95 % interval of mean ± 1.96 × SEM. Cases × runs are not independent
+samples, and cases sharing a fixture, persona or scenario are one cluster — "we
+recommend clustering standard errors on the unit of randomization" — or the error comes
+out too small. Compare two arms on the same cases through per-case paired differences;
+a difference whose interval spans zero is no change. Before a comparison, a power
+calculation for the smallest change worth acting on says how many cases and runs it
+needs. No script here prints these numbers; compute them from the per-case rates.
 On a subscription each
 run draws on plan usage limits; the arithmetic in `/agent-sdk:eval-run`'s
 cost-estimation reference applies, and a `rejected` rate limit mid-series
@@ -146,6 +159,12 @@ team's code-review eval (2026-10-15, article #27):
   least two PRs, has a person approve the change that adds it, and deletes rules that
   stop paying; it also has Claude run a verify step a few times and fixes the flakes
   first, because "People ignore verification they don't trust."
+- **three runs, blind and informed**: Anthropic's logic-bug study (2026-12-02, article
+  #54; security research, no Agent SDK mention) ran each technique three times per
+  item and counted an item found if any run found it — a pass@3-style figure, not
+  reliability. Each item also had a blind variant (source only) and an informed one
+  (the violated invariant stated); reported side by side, they separate forming a
+  hypothesis from testing it. No run learned mid-run whether a submission hit.
 
 ## Where the samples come from
 
@@ -180,7 +199,13 @@ the Claude Code team's practice, no Agent SDK mention); <https://claude.dev/blog
 <https://www.anthropic.com/research/migrating-api-to-rust> ("Migrating our Messages API to Rust", 2026-11-25,
 an audit of ported tests for weakened assertions, a high test pass rate beside low production parity; Anthropic's
 engineering practice, no Agent SDK mention);
+<https://www.anthropic.com/research/statistical-approach-to-model-evals> ("A statistical approach to model evaluations",
+2024-11-19, standard error of the mean and 95 % intervals, clustered standard errors, per-item resampling, paired
+differences, power analysis; written for 2024 model benchmarks, applied here to cases and runs, no Agent SDK mention);
+<https://www.anthropic.com/research/finding-logic-bugs> ("Finding logic bugs without general-purpose bug oracles",
+2026-12-02, three runs per item, blind and informed variants, no feedback during a run; security research, no Agent SDK mention);
 <https://claude.dev/blog/the-work-after-you-open-a-pr/> ("A practical guide to shipping with Claude Code", 2026-11-24, a rule only after a pattern repeats on two PRs, a person approves it,
 rules deleted, flaky verification fixed first; the Claude Code team's practice, no Agent SDK mention).
 Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
+Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.

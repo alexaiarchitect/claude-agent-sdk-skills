@@ -25,3 +25,4 @@ tests/fixtures/agents/*/evals/results/
 
 # Written by `claude plugin eval`
 plugin-evals/results/
+.ruff_cache/

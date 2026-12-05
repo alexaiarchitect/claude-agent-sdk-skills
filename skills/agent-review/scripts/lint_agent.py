@@ -252,7 +252,7 @@ def main(argv: list[str] | None = None) -> int:
                     fix='use `thinking={"type": "adaptive"}` (or '
                     '`{"type": "enabled", "budget_tokens": N}`). On newer '
                     "models the old field is read as on/off only.",
-                    source="claude-agent-sdk 0.2.189 types.py:2813",
+                    source="claude-agent-sdk 0.2.190 types.py:2814",
                 )
             else:
                 report.add(
@@ -264,7 +264,7 @@ def main(argv: list[str] | None = None) -> int:
                     path=module.path,
                     fix="pass the `stderr` callback instead: "
                     "`stderr=lambda line: log.debug(line)`.",
-                    source="claude-agent-sdk 0.2.189 types.py:2610",
+                    source="claude-agent-sdk 0.2.190 types.py:2611",
                 )
 
     # -- 3. model policy --------------------------------------------------
@@ -496,7 +496,7 @@ def main(argv: list[str] | None = None) -> int:
                 path=primary.path,
                 locator=f"line {primary.lineno}",
                 fix="one of: " + ", ".join(EFFORT_LEVELS),
-                source="claude-agent-sdk 0.2.189 types.py:37 (EffortLevel)",
+                source="claude-agent-sdk 0.2.190 types.py:37 (EffortLevel)",
             )
     report.extend(subagent_findings(facts, claude))
 

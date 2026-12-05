@@ -119,7 +119,14 @@ def shift_0_2_187(line: int) -> int:
     raise ValueError(f"types.py:{line} sits in a hunk 0.2.184 replaced")
 
 
-LATER_SHIFTS = (shift_0_2_177, shift_0_2_182, shift_0_2_183, shift_0_2_187)
+def shift_0_2_190(line: int) -> int:
+    """0.2.190 against 0.2.189 (measured 2026-12-05): one docstring line added inside
+    `ClaudeAgentOptions.settings`, so lines up to 2568 stay and 2569 on move by one."""
+    return line + 1 if line >= 2569 else line
+
+
+# Moved forward on 2026-12-05: 0.2.190 joins the chain.
+LATER_SHIFTS = (shift_0_2_177, shift_0_2_182, shift_0_2_183, shift_0_2_187, shift_0_2_190)
 #: 0.2.188 and 0.2.189 (measured 2026-11-28): `types.py` byte-identical to 0.2.187,
 #: so the map is the identity and no shift function joins the tuple.
 SHIFT_0_2_189_IS_IDENTITY = True
@@ -127,8 +134,8 @@ SHIFT_0_2_189_IS_IDENTITY = True
 
 #: A range that ended at the last `ClaudeAgentOptions` field keeps ending there:
 #: 0.2.174's `task_budget` (2786) is followed by `client_app` from 0.2.181
-#: (2813 on 0.2.181-0.2.182, 2864 on 0.2.183, 2902 from 0.2.184).
-CLASS_END = {2786: 2902}
+#: (2813 on 0.2.181-0.2.182, 2864 on 0.2.183, 2902 on 0.2.184-0.2.189, 2903 from 0.2.190).
+CLASS_END = {2786: 2903}
 
 
 def current(citation: str) -> str:
@@ -172,11 +179,12 @@ def test_each_moved_citation_carries_its_0_2_174_line(relative, citation, times)
 
 
 def test_the_later_shift_moves_what_the_measurement_says():
-    assert current("types.py:2326-2786") == "types.py:2430-2902"
-    assert current(":2563-2573") == ":2669-2679"
+    # Moved forward on 2026-12-05 (0.2.190: +1 from line 2569).
+    assert current("types.py:2326-2786") == "types.py:2430-2903"
+    assert current(":2563-2573") == ":2670-2680"
     assert current(":840") == ":880" and current(":1126") == ":1177"
-    assert SHIFT_0_2_189_IS_IDENTITY and len(LATER_SHIFTS) == 4, (
-        "0.2.189 adds no shift (2026-11-28)"
+    assert SHIFT_0_2_189_IS_IDENTITY and len(LATER_SHIFTS) == 5, (
+        "0.2.189 adds no shift (2026-11-28); 0.2.190 adds one (2026-12-05)"
     )
 
 

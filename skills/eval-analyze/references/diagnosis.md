@@ -50,7 +50,10 @@ leave no way to say which moved the score (keep it only if train and held-out bo
 improve, `reliability.md`). After two or three rounds that do not move it, stop
 editing and sort every remaining failure by cause: an ambiguous case, a harness
 error, variance, or a legitimate failure of the agent (Martin, 2026-09-28, the
-`claude-api` skill's hillclimbing method).
+`claude-api` skill's hillclimbing method). When cases come from public history
+(published bugs, well-known repos), add a fifth cause, memorization: ask the model
+about each item with no tools, include invented items as a control, and read the
+items no model recalls separately (article #54, 2026-12-02).
 
 ## Signatures worth recognising in a trace
 
@@ -73,4 +76,7 @@ trajectories);
 <https://claude.dev/blog/automating-eval-design-and-hillclimbing/> ("Automating eval
 design and hillclimbing with Claude", 2026-09-28, one change per round, sorting failures by cause after two or three stalled rounds; written for the `claude-api`
 skill's `hillclimb` command, cited for its method).
+<https://www.anthropic.com/research/finding-logic-bugs> ("Finding logic bugs without general-purpose
+bug oracles", 2026-12-02, a memorization check with invented items as a control and results on the
+never-remembered subset; security research, no Agent SDK mention).
 Re-read 2026-11-05 against claude-agent-sdk 0.2.178 / Claude Code 2.1.318 docs.

@@ -107,7 +107,9 @@ second source**: the Claude Code team scores its review agent against the pull
 requests behind past incidents, with their fix-forwards and reverts (Osmani,
 Westlee Lunt, Wang, 2026-10-15, Claude Code's own process). A revert says which
 trajectory must not happen again; freeze the run that follows the fix as the
-golden trace and keep the bad one as a `regression` case.
+golden trace and keep the bad one as a `regression` case. A fixed bug's two commits
+make a case with its own oracle; give it blind and informed variants, and check that the
+model does not simply remember a public bug (article #54, 2026-12-02).
 
 Sources: `lib/agent_sdk_skills/trajectory.py` (`calls_from_events`, the match
 modes, `Call` normalization); `lib/agent_sdk_skills/trace.py` (`load_trace`,
@@ -123,6 +125,9 @@ targeted evals);
 ("Building agents with the Claude Agent SDK", 2025-09-29, evals from customer
 usage); <https://claude.dev/blog/solving-code-review-at-anthropic/> ("How the Claude
 Code team does code review", 2026-10-15, incident and revert pull requests as an eval
-set). Re-read 2026-11-05 against claude-agent-sdk 0.2.178 / Claude Code 2.1.318 docs.
+set); <https://www.anthropic.com/research/finding-logic-bugs> ("Finding logic bugs without
+general-purpose bug oracles", 2026-12-02, historical bugs with their fixes as cases, blind and informed
+variants, a memorization check; security research, no Agent SDK mention). Re-read 2026-11-05 against claude-agent-sdk 0.2.178 / Claude Code 2.1.318 docs.
 Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
+Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.

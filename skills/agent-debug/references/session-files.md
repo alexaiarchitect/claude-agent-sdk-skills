@@ -27,7 +27,8 @@ uses, converts the file to the trace shape, and writes
 
 So an imported trace supports `trajectory`, `tool_used`, `tool_order`,
 `no_tool`, `regex` and `final_text` graders, and the signature detection, but
-`budget` and `terminal` graders report `NOT_EVALUATED`.
+`budget` and `terminal` graders report `NOT_EVALUATED`. Session files also hold lines that are not turns; the TypeScript
+SDK 0.3.337 notes add `api-request-route` entries (the API provider a conversation may have used), which a reader skips.
 
 ## Privacy
 
@@ -49,4 +50,4 @@ under the runner to get the cost and terminal fields the import lacks.
 Sources: `https://code.claude.com/docs/en/agent-sdk/sessions`,
 `https://code.claude.com/docs/en/agent-sdk/session-storage` (locations,
 `CLAUDE_CONFIG_DIR`), `https://code.claude.com/docs/en/agent-sdk/hosting`
-(state on local disk); this plugin's `lib/agent_sdk_skills/trace.py`.
+(state on local disk); this plugin's `lib/agent_sdk_skills/trace.py`. Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.

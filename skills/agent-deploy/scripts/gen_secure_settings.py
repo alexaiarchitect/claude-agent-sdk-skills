@@ -81,6 +81,12 @@ CLAUDE_CONFIG_DIR=/work/.claude
 CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1
 CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=5
 
+# --- auto mode (only if the agent sets permission_mode="auto") ----------------
+# From Claude Code 2.1.337 an SDK run ends with is_error when auto mode never got to review
+# one of its actions (docs read 2026-12-05). Setting this at launch lets the run go on
+# with the action unchecked; leave it unset unless that is what you want.
+# CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1
+
 # --- telemetry --------------------------------------------------------------
 # Off until CLAUDE_CODE_ENABLE_TELEMETRY=1; exporters alone do nothing.
 # CLAUDE_CODE_ENABLE_TELEMETRY=1

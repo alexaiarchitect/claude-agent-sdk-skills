@@ -3,6 +3,83 @@
 The runner is versioned separately from the plugin that ships it; `VERSION` is
 what a project's copy carries and what the plugin's staleness check compares.
 
+## 0.2.10 — 2026-12-05
+
+The pins move to `claude-agent-sdk` 0.2.190 (released 2026-12-04, tag `ffa7c11`)
+with its bundled CLI 2.1.337 (minimum supported SDK still 0.2.140), and the
+documentation was re-read on 2026-12-05 at that same version (67 of 91 pages
+changed, none new; the 2.1.335, 2.1.336 and 2.1.337 changelogs are folded in).
+0.2.190 has no CHANGELOG entry (the file stops at 0.2.178); cite the release page.
+The sdk `main` branch is one unreleased commit ahead (`6a1d71e`: with
+`session_store` set, `continue_conversation` no longer sends `--continue`).
+`types.py` gains one docstring line inside `ClaudeAgentOptions.settings` (3024 ->
+3025 lines), so every citation from line 2569 on moved by one (`ClaudeAgentOptions`
+2430-2903, `client_app` 2903, `task_budget` 2894, `max_thinking_tokens` 2814).
+Options (50), modes (6), Python hook events (10), exports (159) and
+`ResultMessage` fields (21) are unchanged.
+
+- **New failure kind `unchecked_action`.** From Claude Code 2.1.337 a `-p` or
+  SDK run ends with `is_error: true` (exit code 1) when an auto-mode permission
+  check did not run, unless `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1` is in the
+  launch environment. The TypeScript SDK 0.3.337 marks the denial with
+  `auto_mode_unchecked` (`no_check_in_session` or `no_verdict`); Python types
+  `permission_denials` as `list[Any]`, so the key passes through. When the SDK
+  raises `ResultError` for such a result, the runner now reports
+  `unchecked_action` with the reason and the opt-out in the message, and a run
+  with no gating grader fails, as for `result_error`. Not reproduced live: on
+  2026-12-05 (2.1.337, API key, Haiku 5.5) a `dontAsk` denial, the runner's
+  default mode, came back as a `permission_denied` system message (reason type
+  `mode`) with `is_error: false` and no `auto_mode_unchecked`, and two `auto` runs
+  never reached the path. `RUN_ENV_DEFAULTS` therefore stays
+  `{"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}`.
+- **`claude-mythos-preview` is deprecated, not retired.** The deprecations page
+  lists it as deprecated since 2026-06-09 with no retirement date announced yet;
+  the plugin had it in `RETIRED_MODELS`. It moves to `DEPRECATED_MODELS` with the
+  value `None` (no date) in the library, the runner and the review scripts'
+  fallback. A case, judge or persona that names it gets a warning, and the
+  review's AGT011 reads "deprecated since 2026-06-09, retirement date not yet
+  announced (deprecations page, 2026-12-05)".
+- **`Interrupt` hook event** (2.1.335): runs after a turn is cut short, and its
+  payload names the source of the stop (user, other session, or system). It is a
+  settings-file event, not in the Python `HookEvent` literal as of 0.2.190, so the
+  review's HOK020 names it when an agent passes it in `hooks=`.
+- **Init on 2.1.337** (measured 2026-12-05): 25 capabilities (2.1.334's 24 plus
+  `comment_images_v1` and `file_attachments_keep_existing_v1`, without
+  `silent_resend_files_v1`; none documented), 33 init keys through the SDK with a
+  uuid prompt (32 from `claude -p`), 28 result keys, `written_at` on both, no
+  `keep_alive` line, and the prompt uuid is echoed. New fixtures
+  `tests/fixtures/traces/init_2_1_337.{script,trace}.jsonl`; the 2.1.332 ones stay.
+- **Transport** (0.2.190): valued options now go to the CLI as one
+  `--flag=value` argument (`tools=[]` becomes `--tools=`). `--settings` stays two
+  arguments and a path that begins with `-` is sent as `./<path>`; `extra_args`
+  stay two arguments unless the value begins with `-` (then `--flag=-value`).
+  Measured argv: `--allowedTools=Read,Glob --max-turns=1 --settings <path>
+  --autocompact 1M`. The runner builds no argv of its own, so nothing changed.
+- **Shapes Python does not type yet** (TypeScript SDK 0.3.337): a
+  `task_notification` that closes a task left unfinished when a session resumed
+  (`reason: "unfinished_at_resume"`, with `task_type`) parses as a
+  `TaskNotificationMessage` without those fields, so they stay in `.data`;
+  `api-request-route` entries in transcripts and session stores are kept by the
+  session reader as bookkeeping. A test covers each.
+- **What else a 0.2.9 copy should know** (changelogs 2.1.335-2.1.337, paraphrased):
+  - 2.1.335: a plugin fetched during a headless first start (`-p`, SDK) may not
+    load until a later start; a SIGTERM'd `-p` keeps the running command's result.
+  - 2.1.336: `BASH_DEFAULT_BACKGROUND_TIMEOUT_MS` sets how long background shell commands may run by
+    default in SDK sessions (changelog only); a message sent
+    right before a stop is no longer lost; `claude plugin eval` loads a plugin
+    that managed settings require, or fails the case; longer `-p` and SDK
+    sessions use less memory.
+  - 2.1.337: the 2.1.333 regression where an old tool name or a bare `*` in
+    `--allowedTools`/`--tools` stopped the launch is fixed.
+  - Documented, not set by the runner: `CLAUDE_CODE_WEBFETCH_SILENCE_MS`,
+    `CLAUDE_CODE_DISABLE_STREAM_DAMAGE_CHECK` (2.1.337) and, on the errors page
+    only, `CLAUDE_CODE_RETRY_WATCHDOG_MAX_SUBAGENT_MODEL_LIMIT_WAIT_MS`. The
+    headless docs now state the 400K `auto` compaction window for `-p` and SDK
+    sessions (the 0.2.9 note), and it applies to the bundled 2.1.337.
+- `SDK_TARGET = "0.2.190"`, `CLI_BUNDLED_WITH_TARGET = "2.1.337"`,
+  `DOCS_READ_AT_CLI = "2.1.337"`; the test venv is `casdk-venv-0.2.190`, with
+  `casdk-venv-0.2.189` kept as the fallback.
+
 ## 0.2.9 — 2026-11-29
 
 A docs-only release. The pins stay at `claude-agent-sdk` 0.2.189 with its bundled

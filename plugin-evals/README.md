@@ -60,6 +60,14 @@ On 2026-12-01 the local `claude` is **2.1.334** (npm `latest` = `next`, publishe
 `agent-review-drift` case's fixture pins Sonnet 4.5, which is graded retired (`AGT012`, an error) from plugin 0.2.9; its
 rubric names the retired model accordingly.
 
+On 2026-12-05 the local `claude` is **2.1.337**, the same build claude-agent-sdk 0.2.190 bundles (npm `latest` = `next`,
+published 2026-12-04); cases were not re-run. Two 2.1.336 changes touch this suite (changelog): `claude plugin eval` now
+loads a plugin that managed settings require, or fails the case with an error, and `claude plugin validate` warns about
+files in a plugin's `bin/` folder, with `--strict` failing on them (this plugin has no `bin/`). The `plugin-evals` page
+(2026-12-05) drops `NotebookRead` and `AskUserQuestion` from the read-only tools it pre-approves, splits the isolation
+notes into personal and project configuration, and says most of the shell environment is withheld from a case; no
+grammar change.
+
 **Run from a folder whose ancestors can all be examined (measured 2026-10-24).**
 On 2.1.310 `--scaffold` stats every ancestor of the suite first and refuses the
 whole suite if one fails: `✗ /Users/alex/Documents: Documents could not be

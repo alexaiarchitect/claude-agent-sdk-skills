@@ -127,28 +127,26 @@ gzip-compressed from 2.1.300 (`CLAUDE_CODE_GZIP_REQUEST_BODIES=0` for a proxy th
 Compaction fixes worth a CLI floor when a `SessionStore` resumes sessions across containers: 2.1.300
 (resume after compaction lost messages), 2.1.304 and 2.1.310 (less memory and a sooner first request on large compacted sessions), 2.1.311 (a standard-context request past 200K tokens compacts and continues).
 
-**Bedrock, Vertex, Foundry (from the changelog).** From 2.1.311 Claude Code there loads model settings
-from a signed file on downloads.claude.ai (`CLAUDE_CODE_MODEL_CATALOG=off` for an image without that
-egress); from 2.1.312 a model name it does not recognise gets the shorter system prompt
-(`CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT=0` keeps the full one; 2.1.330 extends that to unknown names
-containing "sonnet" or "haiku"). **2.1.327–2.1.330** (paraphrased): auto mode reaches Opus 4.6 and
-Sonnet 4.6 on Bedrock, Agent Platform, Foundry and the Claude apps gateway (2.1.328; interactive
-sessions with no mode start in it, `disableAutoMode` turns it off); `CLAUDE_STREAM_IDLE_TIMEOUT_MS` now extends the five-minute connection cap behind gateways, custom base URLs and cloud providers; **an Agent
-SDK session on a third-party provider, or with telemetry or feature flags off, ends the turn when it is
-closed with a question still open** rather than carrying on unanswered (2.1.328); `claude -p` on Agent
-Platform honours a `fastMode` setting when `ANTHROPIC_MODEL` or a settings file supplies the model,
-and bills it (2.1.330); `attributionProject` names a billing group for apps gateways that tag one
-(2.1.327). **2.1.331–2.1.332:** Code Mode reaches terminal sessions on Bedrock, Agent Platform, Foundry and Claude Platform
-on AWS; a terminal or VS Code session switched to Sonnet 5 or 5.5 on Mantle, Agent Platform or Foundry now begins in auto
-mode when no mode is set (`disableAutoMode: "disable"` stops it); the `sonnet`/`opus` aliases moved per provider
-(`../../agent-review/references/model-policy.md`); Bedrock subagents fall back to the model's own profile; a resumed
-conversation on a third-party provider no longer drops its last messages after a crash; `awsCredentialExport` gives up after
-10 minutes. The 2.1.332 bundled with the pinned 0.2.189 carries all of it. **2026-11-30 to 2026-12-01:** Sonnet 4.5 is retired
-everywhere except Amazon Bedrock (`bedrock-runtime`), where it stays a deprecated model and the `sonnet` alias still resolves to
-it; Claude Managed Agents is in beta on Amazon Bedrock (release notes, 2026-12-01). From 2.1.333 a gateway's 429 for a reached
-spend limit carries `error.details.error_code: spend_limit_reached`, a timed-out `awsAuthRefresh`/`gcpAuthRefresh` no longer
-counts as a sign-in, and Bedrock's `aws login` refresh no longer loops (changelog 2.1.333). An Enterprise Admin Console OTLP
-endpoint overrides the host's OpenTelemetry variables (`observability-otel.md`).
+**Bedrock, Vertex, Foundry (from the changelog).** From 2.1.311 Claude Code there loads model settings from a signed file on
+downloads.claude.ai (`CLAUDE_CODE_MODEL_CATALOG=off` for an image without that egress); from 2.1.312 a model name it does not
+recognise gets the shorter system prompt (`CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT=0` keeps the full one; 2.1.330 extends that to
+unknown names containing "sonnet" or "haiku"). **2.1.327–2.1.330** (paraphrased): auto mode reaches Opus 4.6 and Sonnet 4.6 on
+Bedrock, Agent Platform, Foundry and the Claude apps gateway (2.1.328); `CLAUDE_STREAM_IDLE_TIMEOUT_MS` now extends the
+five-minute connection cap behind gateways, custom base URLs and cloud providers; **an Agent SDK session on a third-party
+provider, or with telemetry or feature flags off, ends the turn when it is closed with a question still open** (2.1.328);
+`claude -p` on Agent Platform honours a `fastMode` setting and bills it (2.1.330). **2.1.331–2.1.333:** Code Mode reaches
+terminal sessions on Bedrock, Agent Platform, Foundry and Claude Platform on AWS; the `sonnet`/`opus` aliases moved per provider
+(`../../agent-review/references/model-policy.md`); Bedrock subagents fall back to the model's own profile; a gateway's 429 for a
+reached spend limit carries `error.details.error_code: spend_limit_reached`, a timed-out `awsAuthRefresh`/`gcpAuthRefresh` no
+longer counts as a sign-in, and `awsCredentialExport` gives up after 10 minutes. **2.1.335–2.1.337** (bundled with the pinned
+0.2.190): `--model default` in a headless run on Bedrock (Mantle) no longer fails when the newest Opus isn't enabled; after
+compaction on a third-party provider Claude still knows which MCP tools it had loaded; subagent progress summaries on Mantle and
+Claude Platform on AWS cost far fewer tokens. **Release notes:** Sonnet 4.5 is retired everywhere except Amazon Bedrock
+(`bedrock-runtime`), where the `sonnet` alias still resolves to it; Claude Managed Agents is in beta on Amazon Bedrock
+(2026-12-01); a Terraform provider is in beta (2026-12-03); and Claude Enterprise **inference hooks** gained file checks in beta
+(2026-12-04) — the server-side layer Anthropic's honeytokens post builds on, which an SDK host can only approximate with its own
+hooks (`secure-deployment.md`). An Enterprise Admin Console OTLP endpoint overrides the host's OpenTelemetry variables
+(`observability-otel.md`).
 
 **Claude Models on Google Cloud (Anthropic managed)** — a new provider page, read 2026-11-17 — is the Claude API run by
 Anthropic and reached through your Google Cloud project, distinct from Google Cloud's Agent Platform. It needs Claude Code
@@ -173,26 +171,26 @@ rather than a few long-lived ones. Its system is internal; the lessons are what 
 - Local disk is the default for every kind of state, and it is not durable.
 - A **background Bash command** in an unattended session can run far longer than a foreground one:
   default **1800000 ms**, ceiling **7200000 ms** (Claude Code **2.1.285+**), and
-  `BASH_DEFAULT_TIMEOUT_MS`/`BASH_MAX_TIMEOUT_MS` above their defaults raise both. Size the
+  `BASH_DEFAULT_TIMEOUT_MS`/`BASH_MAX_TIMEOUT_MS` above their defaults raise both; from 2.1.336
+  `BASH_DEFAULT_BACKGROUND_TIMEOUT_MS` raises the background default in SDK and cloud sessions (changelog only). Size the
   container's lifetime and its token budget for that, not for the 600000 ms foreground cap.
+- **Start-up and shutdown (2.1.335–2.1.336, changelog):** plugins downloaded on a first headless launch (`-p`, SDK) may load
+  only at a later start, so bake them into the image; a SIGTERM'd `claude -p` keeps the running command's result; `-p` no
+  longer waits 30 s at exit on an unreachable plugin registry; a message sent just before a stop is no longer lost from SDK
+  sessions; long `-p` and SDK sessions use less memory.
 - `permission_mode` left unset could start a headless session that fetches no feature flags in
   **`auto`** on 2.1.285–2.1.301, where broad allow rules are dropped; from 2.1.302 such runs "start
   in Manual mode" (`default`), where an unapproved call is denied. Pass it explicitly.
-- A session pinned to a container dies with it unless a `SessionStore` is
-  configured. From **2.1.316** shell commands are no longer left running on
-  macOS and Linux when Claude Code exits by itself (refused credentials, an
-  archived cloud session); on an older CLI, reap them with the container.
+- A session pinned to a container dies with it unless a `SessionStore` is configured. From **2.1.316** shell commands are no
+  longer left running on macOS and Linux when Claude Code exits by itself; on an older CLI, reap them with the container.
 - **A full disk is now a failed run.** From **2.1.317** (and 2.1.330 when output went to a file) `claude -p` prints an
   error and exits 1 (text and json output) when a full disk or quota loses its
   transcript or `~/.claude.json` writes; before, it exited 0 (full NFS exports
   may still be missed). Treat exit 1 as a failure and size the state volume.
-- **`~/.claude.json` on a shared or read-only volume.** From **2.1.318** unattended runs (`claude
-  -p`, SDK apps) stop rewriting it when nothing in it changed, and a non-interactive launch no
-  longer replaces one that is not valid JSON with defaults: the start fails, says how to restore the
-  file and leaves it as is — a corrupted file now stops the job instead of being silently reset. The
-  `errors` page (read 2026-11-05) says such a start "exits with code 1 each time until you repair
-  the file", and a `-p` run whose organization settings cannot load prints the message and exits
-  with status 1.
+- **`~/.claude.json` on a shared or read-only volume.** From **2.1.318** unattended runs (`claude -p`, SDK apps) stop
+  rewriting it when nothing in it changed, and a non-interactive launch no longer replaces one that is not valid JSON with
+  defaults: a corrupted file now stops the job. The `errors` page (read 2026-11-05) says such a start "exits with code 1 each
+  time until you repair the file"; so does a `-p` run whose organization settings cannot load.
 - **A stored claude.ai sign-in ends on a date.** `claude auth status --text` (2.1.318+) prints `Sign-in
   ends: between <date> and <date>` — the login can end up to three days before the later one — and when
   the later date is under 10 days away a `claude -p` text run prints `Warning: this sign-in` on stderr
@@ -219,12 +217,12 @@ patterns, provisioning, resources, network, scaling, cost, known limitations),
 <https://code.claude.com/docs/en/agent-sdk/sessions>, <https://code.claude.com/docs/en/agent-sdk/quickstart> (the install note
 about the bundled binary), <https://code.claude.com/docs/en/agent-sdk/python#bash> (the background-command limit),
 <https://code.claude.com/docs/en/permission-modes>, <https://platform.claude.com/docs/en/about-claude/models/overview>
-(cache-read percentages); `claude-agent-sdk` 0.2.189 `_internal/transport/subprocess_cli.py:237-264` (CLI discovery),
-`types.py:2555` (`cwd`), `:2866` (`session_store`), `:2515` (`max_budget_usd`), `:2484` (`permission_mode`);
+(cache-read percentages); `claude-agent-sdk` 0.2.190 `_internal/transport/subprocess_cli.py:320` (`_find_cli`, CLI discovery;
+`:237-264` in 0.2.189), `types.py:2555` (`cwd`), `:2867` (`session_store`), `:2515` (`max_budget_usd`), `:2484` (`permission_mode`);
 <https://code.claude.com/docs/en/claude-models-on-google-cloud-anthropic-managed> (read 2026-11-17),
 <https://code.claude.com/docs/en/model-config> (that provider's defaults), the `settings-reference` page (`allowedProviders`);
 <https://code.claude.com/docs/en/env-vars> (`CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST`),
-<https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.300–2.1.332 as dated above);
+<https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.300–2.1.337 as dated above);
 <https://code.claude.com/docs/en/agent-sdk/hosting> ("Hosting the Agent SDK", 2026-11-28, per-tenant `SessionStore` storage);
 <https://claude.com/resources/articles/building-always-on-agents> ("Building always-on agents", 2026-11-13, the inbox pattern);
 <https://code.claude.com/docs/en/authentication> ("Authentication", 2026-11-21, `Sign-in ends`, the `-p` warning, Enterprise
@@ -245,6 +243,7 @@ predictions, a small injected top layer, consolidation; Managed Agents experimen
 <https://claude.dev/blog/claude-code-in-the-cloud/> ("Claude Code in the cloud: a field guide to cloud sessions", 2026-10-06, a
 disposable VM per task, network levels, a hostname-logging egress proxy). The $0.20/Mtok cache-read price of the bundled CLI
 2.1.294 was measured by this plugin on 2026-10-11, the $0.10/Mtok of 2.1.301 on 2026-10-17 and of 2.1.310 on 2026-10-24.
-<https://platform.claude.com/docs/en/release-notes/overview> (2026-12-01: Managed Agents on Bedrock, the 2026-11-30 Sonnet 4.5
-retirement; 2026-11-12: self-hosted Managed Agents, Dreams on Fable 5.2); the 2.1.333 changelog section.
-Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs; re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.
+<https://platform.claude.com/docs/en/release-notes/overview> (2026-12-05: the 2026-12-03 Terraform provider and 2026-12-04
+inference-hook file checks; 2026-12-01: Managed Agents on Bedrock, the 2026-11-30 Sonnet 4.5 retirement; 2026-11-12:
+self-hosted Managed Agents, Dreams on Fable 5.2).
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs; re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs; re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.

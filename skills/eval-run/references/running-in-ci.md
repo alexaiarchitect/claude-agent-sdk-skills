@@ -141,6 +141,16 @@ reader waits up to 30 s for it; an SDK session's background commands end once
 the host process is gone (`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` keeps them);
 and a CI step reading stream-json must skip `keep_alive` lines.
 
+From 2.1.335–2.1.337 (changelog, paraphrased; the bundled 2.1.337 has all of it): **`claude plugin eval` loads a plugin that
+managed settings require, or fails the case with an error** (it used to score the case without it), so a managed runner's
+results can change with no change of yours (2.1.336); **`claude plugin validate` warns about files in a plugin's `bin/`
+folder and `--strict` fails on them** (2.1.336; this plugin ships no `bin/`); plugins downloaded on a first headless launch
+may load only at a later start, so install them in the image rather than at job time (2.1.335); `-p` no longer waits 30 s at
+exit on an unreachable plugin registry (2.1.336); and an `auto`-mode run whose safety check could not run ends with
+`is_error: true` and exit 1 unless `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1` (2.1.337) — the runner's `dontAsk` runs
+were unaffected in the 2026-12-05 probe. The `plugin-evals` page (2026-12-05) drops `NotebookRead` and `AskUserQuestion`
+from the pre-approved read-only tools and withholds most of the shell environment from a case.
+
 Two docs points of 2026-11-17 for parallel jobs. Two `claude -p` runs (or SDK clients) that resume **the same
 session at once** write to one transcript and can lose messages: a matrix that resumes a shared session gives each
 leg `--fork-session` (`fork_session=True`). `--permission-prompts none` lasts one run, while
@@ -192,3 +202,4 @@ Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
 `--bare` and SDK callbacks), the 2.1.332 changelog section (`claude auth login`, the `oat02-` prefix).
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs (the 2.1.333–2.1.334 changelog sections).
+Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.

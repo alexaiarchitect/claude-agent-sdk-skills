@@ -106,7 +106,11 @@ with an API key, measured 2026-11-21). From **2.1.332** `claude auth login` exit
 and the headless docs (2026-11-28) warn that a task notification can follow a result and start another turn: in a
 `-p` stream the last line need not be the answer, so match results by `type` and uuid. From **2.1.333** a stream can also
 hold `keep_alive` lines and an undocumented `written_at` key on `init` and `result` (changelog; measured 2026-12-01): a
-trace reader skips unknown line types and keys rather than failing on them. A `"uuid": null` input line counts as no uuid
+trace reader skips unknown line types and keys rather than failing on them. On 2.1.337 (measured 2026-12-05) `init` has 33
+keys through the SDK and 25 capabilities, no `keep_alive` line appeared, and a `success` result can carry `is_error: true`
+when auto mode's check could not run for an action (2.1.337): read `is_error` as well as `subtype`. Per the TypeScript 0.3.337 notes, transcripts
+and session stores gain `api-request-route` entries (skip unknown entry types), and a `task_notification` closing a task an
+earlier process left unfinished carries `reason`/`task_type`, which Python keeps only in the message's `.data`. A `"uuid": null` input line counts as no uuid
 from 2.1.334.
 
 ## Capturing fresh evidence (spends)
@@ -142,3 +146,4 @@ plugin on 2026-11-17 (0.2.183, CLI 2.1.326), 2026-11-21 (0.2.187, CLI 2.1.330) a
 denial measured by this plugin on 2026-11-28.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs (2.1.333 stream shapes from the changelog).
+Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.

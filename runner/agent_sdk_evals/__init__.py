@@ -62,7 +62,12 @@ MODEL_ENV_VAR = "CLAUDE_MODEL"
 #: 2.1.334 changelogs folded; no SDK release, sdk main two CLI-bump commits ahead).
 #: The pins stay at claude-agent-sdk 0.2.189 with its bundled 2.1.332; 2.1.333 and
 #: 2.1.334 are read, not bundled.
-DOCS_READ_AT_CLI = "2.1.334"
+#: docs re-read 2026-12-05 (67 of 91 pages changed, 0 new), CLI 2.1.337 (2.1.335,
+#: 2.1.336 and 2.1.337 changelogs folded); claude-agent-sdk 0.2.190 (2026-12-04)
+#: bundles 2.1.337, so read and bundled agree again. Its `types.py` gains one
+#: docstring line (citations past line 2568 move by one); its CHANGELOG.md has no
+#: entry past 0.2.178; sdk main `6a1d71e` is one unreleased commit ahead.
+DOCS_READ_AT_CLI = "2.1.337"
 
 #: The plugin's model policy, copied here so a run can grade a model id without
 #: the plugin's library (a test asserts the four copies are equal). `CURRENT` are
@@ -70,6 +75,7 @@ DOCS_READ_AT_CLI = "2.1.334"
 #: `RETIRING` are past or within 60 days of a "not sooner than" date; `RETIRED`
 #: are gone. Read 2026-10-11 from platform.claude.com/docs/en/models/overview;
 #: re-read 2026-11-14 (Fable 5.2 added; Fable 5.1 legacy but still available).
+#: A `None` date in `DEPRECATED` means no retirement date is announced yet.
 CURRENT_MODELS = (
     "claude-sonnet-5-5",
     "claude-opus-5-5",
@@ -77,9 +83,10 @@ CURRENT_MODELS = (
     "claude-fable-5-1",
     "claude-haiku-5-5",
 )
-DEPRECATED_MODELS = {
+DEPRECATED_MODELS: dict[str, str | None] = {
     "claude-opus-4-5-20251101": "2027-01-22",  # deprecated 2026-11-23; replacement claude-opus-5-5 (read 2026-11-28)
     "claude-opus-4-5": "2027-01-22",  # the dateless alias retires with it
+    "claude-mythos-preview": None,  # deprecated 2026-06-09, retirement date not yet announced (read 2026-12-05)
 }
 RETIRING_MODELS = (
     "claude-haiku-4-5-20251001",  # retirement not sooner than 2026-10-15
@@ -96,7 +103,6 @@ RETIRED_MODELS = (
     "claude-3-5-sonnet-20240620",
     "claude-3-opus-20240229",
     "claude-3-sonnet-20240229",
-    "claude-mythos-preview",
     # Retired 2026-11-30 on Anthropic-operated platforms (the Claude API answers
     # with an error); still a deprecated model on Amazon Bedrock (`bedrock-runtime`).
     # Deprecations page, read 2026-12-01; replacement claude-sonnet-5-5.
@@ -231,6 +237,32 @@ RUN_ENV_DEFAULTS = {"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
 #:   options' `env` (the variable wins over the command, the flag and the setting),
 #:   `settings` with `modelSettings.<model>.autoCompactWindow`, or
 #:   `extra_args={"autocompact": "1M"}`. Not set by default: on 2.1.332 nothing changes.
+#: Read 2026-12-05 against the Claude Code 2.1.335-2.1.337 changelogs (2.1.337 is
+#: bundled with the pinned 0.2.190), again left out of the defaults:
+#: - From 2.1.337 a `-p` or SDK run ends with `is_error: true` (exit code 1 for
+#:   `-p`) when auto mode never got to review one of its actions; the TypeScript SDK names the
+#:   reason `auto_mode_unchecked` on the `permission_denials` entry (Python types
+#:   that list as `list[Any]`, so the entry passes through untouched). The
+#:   launch-only opt-out is `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1`. Not
+#:   defaulted: it concerns `auto` only. Measured 2026-12-05 on 2.1.337 (API key,
+#:   Haiku 5.5): a `dontAsk` denial, the runner's default mode, still ends with
+#:   `is_error: false` (a `permission_denied` system message with reason type
+#:   `mode`, no `auto_mode_unchecked`), and two `auto` runs never hit the path.
+#:   The runner reports such a result as `unchecked_action` (`session.py`).
+#: - 2.1.336 adds `BASH_DEFAULT_BACKGROUND_TIMEOUT_MS`, how long background shell commands may run by
+#:   default in SDK sessions (changelog only); 2.1.333 already
+#:   stops them once the host exits.
+#: - From 2.1.335 a plugin fetched during a headless first start (`-p`, SDK) may not
+#:   load until a later start; runs here load no plugins unless a case adds one.
+#: - From 2.1.336 `claude plugin eval` loads a plugin that managed settings require,
+#:   or fails the case with an error.
+#: - Other new variables, documented and not set here:
+#:   `CLAUDE_CODE_WEBFETCH_SILENCE_MS` (how long WebFetch waits without data, 30 s
+#:   by default), `CLAUDE_CODE_DISABLE_STREAM_DAMAGE_CHECK` (2.1.337) and, in the
+#:   errors page only, `CLAUDE_CODE_RETRY_WATCHDOG_MAX_SUBAGENT_MODEL_LIMIT_WAIT_MS`.
+#: - The 0.2.190 transport sends valued options as one `--flag=value` argument;
+#:   `--settings` and `extra_args` with a plain value stay two (measured argv:
+#:   `--settings <path>`, `--autocompact 1M`). The runner builds no argv itself.
 
 PERMISSION_MODES = ("default", "acceptEdits", "plan", "bypassPermissions", "dontAsk", "auto")
 SETTING_SOURCES = ("user", "project", "local")

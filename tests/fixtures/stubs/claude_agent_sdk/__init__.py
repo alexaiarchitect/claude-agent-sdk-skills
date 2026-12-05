@@ -15,7 +15,8 @@ whose `types.py` adds `client_app` as the 50th option and 21 lines, and to 0.2.1
 on 2026-11-17, whose `types.py` adds `user_message_uuid` and `user_message_uuids` to
 `AssistantMessage`, `ResultMessage` and `StreamEvent` and 51 lines, and to 0.2.187 / 2.1.330
 on 2026-11-21, whose `types.py` (0.2.184's `PermissionUpdate` wire fix) adds 38 lines, and to 0.2.189 / 2.1.332
-on 2026-11-28, whose `types.py` is byte-identical to 0.2.187; the stub mirrors a subset of the wheel's 159 exports); `ClaudeAgentOptions` carries all 50 fields in declaration
+on 2026-11-28, whose `types.py` is byte-identical to 0.2.187, and to 0.2.190 / 2.1.337 on 2026-12-05,
+whose `types.py` adds one docstring line to `ClaudeAgentOptions.settings` and no field; the stub mirrors a subset of the wheel's 159 exports); `ClaudeAgentOptions` carries all 50 fields in declaration
 order, so a test can compare the runner's pinned option list against
 `__dataclass_fields__` exactly as the runner does at run time.
 
@@ -49,8 +50,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, AsyncIterator, Awaitable, Callable, Generic, Literal, TypedDict, TypeVar
 
-__version__ = "0.2.189"
-__cli_version__ = "2.1.332"
+__version__ = "0.2.190"
+__cli_version__ = "2.1.337"
 
 T = TypeVar("T")
 

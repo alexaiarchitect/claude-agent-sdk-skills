@@ -73,7 +73,7 @@ from . import graders as graders_mod
 from .report import Finding
 
 _SRC_CASE = "this plugin's case format (CONTRACTS §1)"
-_SRC_OPTIONS = "claude_agent_sdk types.py:2430 ClaudeAgentOptions (0.2.189) (50 fields)"
+_SRC_OPTIONS = "claude_agent_sdk types.py:2430 ClaudeAgentOptions (0.2.190) (50 fields)"
 _SRC_ISOLATION = "measured: VERIFIED-FACTS §8.4 (17x cost with ambient settings loaded)"
 _SRC_MCP_NAMES = "code.claude.com/en/docs/claude-code/mcp (tools are mcp__<server>__<tool>)"
 
