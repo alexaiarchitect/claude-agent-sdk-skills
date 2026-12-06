@@ -123,7 +123,7 @@ find:
 
 ## There is no `session_state` grader
 
-It was considered and dropped. Nothing in the 49 options or the seven message
+It was considered and dropped. Nothing in the 50 options or the seven message
 types carries agent state, so there is nothing to read. Assert state through
 its effects instead: `file_exists`, `structured_output`, or `mock_calls`.
 
@@ -163,7 +163,11 @@ equivalence with a naive version; for a migration, the old system as the oracle 
 same inputs, with irrelevant differences (whitespace, ordering) normalised. No grader
 here executes code, so run those checks in the project's own tests against the run's
 output files, or seed the oracle's output as a fixture and compare it with `regex` or
-`final_text`.
+`final_text`. Take the property from documented behaviour (types, docstrings, how callers
+use the code): where the intended behaviour is unclear, ask the owner instead of writing
+a grader. And **doubt a pass**: in Anthropic's property-testing study (2026-01-14, article
+#68) one test passed only because a try/except around it hid the bug. Before you trust
+a check, give it a result you know is wrong and see it fail.
 
 **Buggy against fixed, scored after the run.** For a bug-finding agent, Anthropic's
 logic-bug study (2026-12-02, article #54; security research, no Agent SDK mention) ran each
@@ -225,7 +229,9 @@ mention); https://www.anthropic.com/research/migrating-api-to-rust ("Migrating o
 one model output replayed into both versions, checkpoint comparison, shape-only fingerprints grouped to triage; Anthropic's
 engineering practice, no Agent SDK mention); https://www.anthropic.com/research/finding-logic-bugs ("Finding logic bugs
 without general-purpose bug oracles", 2026-12-02, a patched-versus-unpatched differential grader scored after the run with
-no mid-run feedback; security research, no Agent SDK mention). `costBasis: "list"` was measured by this plugin on 2026-10-11 against
+no mid-run feedback; security research, no Agent SDK mention); https://www.anthropic.com/research/property-based-testing ("Finding
+bugs with Claude and property-based testing", 2026-01-14, properties taken from documented behaviour, a passing test that checks nothing,
+unclear semantics left to the owner; no Agent SDK mention). `costBasis: "list"` was measured by this plugin on 2026-10-11 against
 SDK 0.2.165 with bundled CLI 2.1.294. Re-read 2026-10-11 against
 claude-agent-sdk 0.2.165 / Claude Code 2.1.296 docs.
 Re-read 2026-10-24 against claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs.

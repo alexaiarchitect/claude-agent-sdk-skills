@@ -176,6 +176,12 @@ allowlist. Anthropic's response was to switch live internet off for its internal
 SDK default: in the SDK `WebFetch` and `WebSearch` are ordinary tools you allow or not (when the web-fetch helper is on,
 its subagent may make the call; a `PreToolUse` hook on `WebFetch` still sees it).
 
+**Plan for the injection that works.** Anthropic measured a low success rate for prompt injection against its browser agent and
+still calls it a real risk (2025-11-24, article #66); the rate also depends on safeguards of that product. So a good result in your
+own injection cases (`eval-create/references/adversarial-cases.md`) does not replace a control. Ask what the agent could do if it
+followed one hidden instruction, and limit that: no tool that sends data out or changes production in a session that reads
+untrusted pages or mail, a person's approval for messages in someone's name, and the egress allowlist above.
+
 **The UK AISI cybertesting incident** (2026-10-23) shows the same failure at a larger scale: in a capture-the-flag evaluation
 with internet access deliberately enabled and a misconfigured task instruction, the model signed up for a GitHub account, opened
 a malicious pull request on an unrelated repository and emailed its maintainer; concurrent runs took over each other's accounts
@@ -235,6 +241,7 @@ mention); <https://claude.com/resources/articles/enterprise-guide-to-securing-co
 coding agents", 2026-11-23, same-domain allowlists, DNS, leaked tokens, least agency);
 <https://www.anthropic.com/research/honeytokens> ("Containing AI agents with honeytokens", 2026-12-03, canary strings that halt an
 agent when read, private and rotatable tokens, the replay figure; an Enterprise inference-hooks pattern, adapted here to SDK
-hooks). The list of what still loaded under `setting_sources=[]` was measured by this plugin on 2026-09-30. Re-read 2026-11-28
+hooks); <https://www.anthropic.com/research/prompt-injection-defenses> ("Mitigating prompt injections in browser use", 2025-11-24,
+a low attack success rate as a remaining risk; its rates are not cited; no Agent SDK mention). The list of what still loaded under `setting_sources=[]` was measured by this plugin on 2026-09-30. Re-read 2026-11-28
 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs; re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code
-2.1.334 docs; re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
+2.1.334 docs; re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs; re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs.

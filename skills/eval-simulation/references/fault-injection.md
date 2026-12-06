@@ -184,8 +184,9 @@ telemetry, propose a fix". Four of its habits fit a fault suite:
 - **Each result names its scenario.** A loop left running writes many result files; `<case>.result.json` carries
   `case`, so name the case after the scenario and keep the faults file's `seed`: a red run then says which fault
   it met, and replays the same draw.
-- **Fixes behind a flag.** The team shipped its fixes behind runtime flags. For an agent, gate a fix on an `EVAL_`
-  variable in the case's `env` (or an option the case overrides), so the next run compares with and without it.
+- **Fixes behind a flag.** The team shipped its fixes behind runtime flags. For an agent, put the fix behind an
+  option the case overrides or a second builder named in the case's `agent:`, so the next run compares with and
+  without it. A case's `env` reaches only its `scaffold_script`, not the agent.
 
 ## Generating one
 

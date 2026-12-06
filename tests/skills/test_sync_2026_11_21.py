@@ -46,6 +46,14 @@ LATER_REREAD_NOTES = (
 )
 
 
+#: Superseded by the 2026-12-08 re-read: Claude Code 2.1.339 removed auto mode's first-read
+#: prompt, so the sentence about where it appears is gone.
+SUPERSEDED_2026_12_08: dict[str, tuple[str, ...]] = {
+    "skills/agent-harness/references/permission-model.md": (
+        "The first-read prompt for a read outside the working directories doesn't appear in Agent SDK sessions",
+    ),
+}
+
 #: Needles a later sync superseded: the sentence named a version, date or claim
 #: that the 2026-12-05 re-read (claude-agent-sdk 0.2.190 / Claude Code 2.1.337)
 #: rewrote. Moved forward on 2026-12-05; `test_sync_2026_12_05.py` pins the new wording.
@@ -128,12 +136,12 @@ def test_the_pins_moved_to_0_2_187_and_2_1_330():
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     import agent_sdk_skills as plugin
 
-    # Moved forward on 2026-12-05 (0.2.190 / 2.1.337 / release 0.2.10).
+    # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
     assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.190", "2.1.337")
-    assert plugin.DOCS_READ_AT_CLI == "2.1.337"
+    assert plugin.DOCS_READ_AT_CLI == "2.1.339"
     assert plugin.SDK_MIN_SUPPORTED == "0.2.140", "the minimum does not move with the pin"
-    assert 'DOCS_READ_AT_CLI = "2.1.337"' in read("runner/agent_sdk_evals/__init__.py")
-    assert _runner().DOCS_READ_AT_CLI == "2.1.337"
+    assert 'DOCS_READ_AT_CLI = "2.1.339"' in read("runner/agent_sdk_evals/__init__.py")
+    assert _runner().DOCS_READ_AT_CLI == "2.1.339"
 
 
 def test_the_docs_re_read_is_dated_next_to_the_constant():
@@ -151,7 +159,7 @@ def test_the_library_records_the_0_2_184_fix_as_shipped():
     assert "267 on +38" in text and "checked 2026-11-21" in text
     assert "`claudeagentoptions` 2430, `client_app` 2902" in text
     assert "all of its `updated_permissions` or none" in text
-    # Moved forward on 2026-12-05 (0.2.190 / 2.1.337 / release 0.2.10).
+    # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
     assert "claude-agent-sdk 0.2.190, 50 fields" in text, "the OPTION_NAMES comment"
 
 
@@ -160,17 +168,17 @@ def test_the_release_is_0_2_7_everywhere_lane_a_owns():
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     import agent_sdk_skills as plugin
 
-    # Moved forward on 2026-12-05 (0.2.190 / 2.1.337 / release 0.2.10).
-    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.10"
-    assert _runner().RUNNER_VERSION == "0.2.10"
-    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.10"
-    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.10"
-    assert 'version = "0.2.10"' in read("pyproject.toml")
+    # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
+    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.11"
+    assert _runner().RUNNER_VERSION == "0.2.11"
+    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.11"
+    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.11"
+    assert 'version = "0.2.11"' in read("pyproject.toml")
     assert (
         read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip()
-        == "0.2.10"
+        == "0.2.11"
     )
-    assert 'return "0.2.10"' in read("tests/fixtures/bin/fake_sdk.py")
+    assert 'return "0.2.11"' in read("tests/fixtures/bin/fake_sdk.py")
 
 
 def test_the_fixtures_carry_0_2_7_and_the_new_pins():
@@ -180,22 +188,22 @@ def test_the_fixtures_carry_0_2_7_and_the_new_pins():
     for aggregate in (PLUGIN_ROOT / "tests" / "fixtures" / "results").glob("*/aggregate.json"):
         payload = json.loads(aggregate.read_text(encoding="utf-8"))
         assert (payload["runner_version"], payload["sdk_version"], payload["cli_version"]) == (
-            # Moved forward on 2026-12-05 (0.2.190 / 2.1.337 / release 0.2.10).
-            "0.2.10",
+            # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
+            "0.2.11",
             "0.2.190",
             "2.1.337",
         ), aggregate
     for config in (PLUGIN_ROOT / "tests").rglob("eval_config.json"):
         if "stale_runner" in config.parts:
             continue  # stale on purpose (0.0.1)
-        assert json.loads(config.read_text(encoding="utf-8"))["runner_version"] == "0.2.10", config
+        assert json.loads(config.read_text(encoding="utf-8"))["runner_version"] == "0.2.11", config
     assert "claude-agent-sdk==0.2.190" in read("tests/fixtures/agents/ci_ready/requirements.txt")
 
 
 def test_the_stubs_report_the_new_pins():
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     stub = read("tests/fixtures/stubs/claude_agent_sdk/__init__.py")
-    # Moved forward on 2026-12-05 (0.2.190 / 2.1.337 / release 0.2.10).
+    # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
     assert '__version__ = "0.2.190"' in stub and '__cli_version__ = "2.1.337"' in stub
     assert '__cli_version__ = "2.1.337"' in read(
         "tests/fixtures/stubs/claude_agent_sdk/_cli_version.py"
@@ -207,7 +215,7 @@ def test_the_stubs_report_the_new_pins():
 def test_the_sdk_venv_and_the_live_command_name_the_pin():
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     conftest = read("tests/conftest.py")
-    # Moved forward on 2026-12-05 (0.2.190 / 2.1.337 / release 0.2.10).
+    # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
     assert 'SDK_VENV_NAME = "casdk-venv-0.2.190"' in conftest
     assert 'SDK_VENV_FALLBACK = "casdk-venv-0.2.189"' in conftest, (
         "the previous pin stays a fallback"
@@ -218,14 +226,14 @@ def test_the_sdk_venv_and_the_live_command_name_the_pin():
 def test_the_surface_test_measured_the_new_pin():
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     text = read("tests/lib/test_sdk_surface_live.py")
-    # Moved forward on 2026-12-05 (0.2.190 / 2.1.337 / release 0.2.10).
+    # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
     assert 'MEASURED_SDK = "0.2.190"' in text and 'MEASURED_CLI = "2.1.337"' in text
     assert "Re-run 2026-11-21 against 0.2.187" in text
     assert '"PermissionUpdate": (148, "class PermissionUpdate:")' in text
     assert '"PermissionResultAllow": (296, "class PermissionResultAllow:")' in text
     assert '"ClaudeAgentOptions": (2430, "class ClaudeAgentOptions:")' in text
     assert '"ResultMessage": (1766, "class ResultMessage:")' in text
-    # Moved forward on 2026-12-05 (0.2.190 / 2.1.337 / release 0.2.10).
+    # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
     assert '"client_app": (2903, "client_app: str | None = None")' in text
     assert "def test_permission_update_to_dict_has_the_0_2_184_shape" in text
 
@@ -1134,6 +1142,7 @@ def test_lane_facts_are_present(relative, needles):  # awaits lanes B/C
         if flat(n) not in text
         and not (later and flat(n).startswith(NEW_NOTE))
         and n not in SUPERSEDED_2026_12_05.get(relative, ())
+        and n not in SUPERSEDED_2026_12_08.get(relative, ())
     ]
     assert missing == [], f"{relative}: missing {missing}"
 

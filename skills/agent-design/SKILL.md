@@ -13,8 +13,9 @@ description: >-
   docs page it cites. Writes nothing unless asked. Use when asked "is my tool
   set well designed", "too many tools", "should this be a subagent", "fold my
   subagents", "my agent runs out of context", "how do I make it run for hours",
-  "design review", "which pattern should I use", or "how should my agent
-  remember across sessions". Don't use for wiring checks of hooks,
+  "design review", "which pattern should I use", "slim down my harness after
+  a model upgrade", or "how should my agent remember across sessions". Don't
+  use for wiring checks of hooks,
   permissions and MCP servers (use `/agent-sdk:agent-harness`), a
   static lint of the code (use `/agent-sdk:agent-review`), a run that
   misbehaved (use `/agent-sdk:agent-debug`), hosting (use
@@ -111,8 +112,9 @@ finding is a question for the evals to settle, not a defect to fix blindly.
    (DSG007) → [subagent-decisions.md](references/subagent-decisions.md)
 5. **Long runs.** Does work span sessions? Then: init script, JSON feature
    list, progress file, one feature per session, git checkpoints, an
-   end-to-end check at session start, and an evaluator separate from the
-   generator. (DSG008) → [long-running-harness.md](references/long-running-harness.md)
+   end-to-end check at session start, and, where the model is not reliable
+   alone, a separate evaluator that checks the finished work once.
+   (DSG008) → [long-running-harness.md](references/long-running-harness.md)
 6. **Memory across sessions.** Must a later session know what this one
    learned? Then: notes as predictions of what will be needed, a small top file
    loaded at start, consolidation in a separate scheduled run, and Claude Code's
@@ -132,7 +134,9 @@ finding is a question for the evals to settle, not a defect to fix blindly.
   more than 25,000 tokens; the SDK then saves it to a file and the agent has
   to recover.
 - **Simplest thing that works.** Add a harness component only when an eval
-  shows the model needs it, and re-examine each one when the model changes.
+  shows the model needs it, and re-examine each one when the model changes:
+  remove one at a time and rerun the evals. Permissions, approvals and hard
+  limits stay. → [harness-pruning.md](references/harness-pruning.md)
 - **Report, don't rewrite.** The user asked a design question; the answer is
   an explanation and a choice, not a diff.
 
@@ -158,7 +162,8 @@ finding is a question for the evals to settle, not a defect to fix blindly.
 | Right-altitude prompts, just-in-time retrieval, compaction, note-taking, skills, code execution | [context-engineering.md](references/context-engineering.md) |
 | Each DSG tool rule and why, `response_format`, output limits, `@tool` annotations, eval-driven iteration | [tool-design.md](references/tool-design.md) |
 | Keep or fold, the fold procedure, delegation rules, background/fork/caps facts | [subagent-decisions.md](references/subagent-decisions.md) |
-| Initializer and coding sessions, feature list, progress file, generator/evaluator, the session log | [long-running-harness.md](references/long-running-harness.md) |
+| Initializer and coding sessions, feature list, progress file, generator/evaluator, stepping in, the session log | [long-running-harness.md](references/long-running-harness.md) |
+| What to remove after a model upgrade or when cost grows: double-check lines, per-step review, forced delegation, boosters, small budgets; what to keep; how to test a cut | [harness-pruning.md](references/harness-pruning.md) |
 | Memory notes, the memory hierarchy, salience, consolidation ("dreaming"), inherited auto memory against an app-designed memory folder | [memory-design.md](references/memory-design.md) |
 
 ## Scripts

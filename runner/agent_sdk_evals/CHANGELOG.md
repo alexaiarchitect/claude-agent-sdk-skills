@@ -3,6 +3,58 @@
 The runner is versioned separately from the plugin that ships it; `VERSION` is
 what a project's copy carries and what the plugin's staleness check compares.
 
+## 0.2.11 — 2026-12-06
+
+A docs-only release. The pins stay at `claude-agent-sdk` 0.2.190 with its bundled
+CLI 2.1.337 (minimum supported SDK 0.2.140); the documentation was re-read on
+2026-12-08 at Claude Code 2.1.339 (31 of 91 pages changed, none new), and the 2.1.339
+changelog is folded in (2.1.338 was never published; 2.1.339 is npm `next`). The sdk
+`main` branch is two unreleased commits ahead (`57b4e4b`); neither touches
+`types.py`, so no citation moved. Options (50), modes (6), Python hook events (10),
+exports (159) and `ResultMessage` fields (21) are unchanged. **No runner code
+changed**; a project copy at 0.2.10 is reported as older (`DEP001`) only because the
+version moved.
+
+- **Deferred tool calls on resume (SDK 0.2.190 bug, measured).** When a session is
+  resumed after a `PreToolUse` hook returned `"defer"`, Claude Code can start the
+  pending call before the SDK's `initialize` request has registered the hooks. With
+  an allow rule for the tool, on 2026-12-08 (0.2.190, bundled 2.1.337, API key, Haiku
+  5.5) the call ran in 4 of 4 resumes although the hook would have denied it (two
+  string prompts, one empty prompt stream, one `ClaudeSDKClient`). With
+  `extra_args={"await-initialize": None}` (Claude Code 2.1.261+) the hook was asked
+  first and its deny held in 3 of 3. `57b4e4b` on the sdk's `main` passes that flag
+  itself. The runner never resumes a session, so no case is affected.
+- **Auto mode's own check is ending** (2.1.339 warning, docs 2026-12-08).
+  `CLAUDE_CODE_AUTO_MODE_SERVER=0` now only stops asking the server, and the API may
+  refuse Claude Code's fallback classifier requests. The runner's `dontAsk` default
+  is unaffected; a case that sets `auto` behind a gateway needs allow rules.
+- **Reads outside the working directories** no longer raise a first-time question in
+  `auto` (2.1.339); `permissions.blockReadsOutsideWorkingDirectories: true` refuses
+  them. `-p` and SDK runs never saw that question.
+- **Init on 2.1.339** (`claude -p`, measured 2026-12-08): 27 capabilities (2.1.337's 25
+  plus `rewind_replaces_restart_v1` and `draft_activity_no_model_request_v1`, both
+  undocumented), the same 32 init and 28 result keys, no `keep_alive` line. No new
+  fixture: the bundled CLI is still 2.1.337.
+- **What else a 0.2.10 copy should know** (2.1.339 changelog, paraphrased; none of it is
+  in the bundled 2.1.337):
+  - A numeric environment variable with a unit is read as written (`64k` is 64000),
+    and a duration such as `60s` is ignored: write plain digits in the agent options'
+    `env`.
+  - On Linux the binary needs a stack limit of 540 KB or more and may not start with
+    `vm.overcommit_memory=2`, when an x64 build runs under Rosetta, or with some
+    `ulimit -d` limits below 7 GB.
+  - After a turn without text, a `Stop` hook's `last_assistant_message` could hold
+    the reply of an earlier turn; that is fixed. The runner grades the message
+    stream, not that field.
+- **Documentation correction: a case's `env` and `trace.redact_env` reach the
+  `scaffold_script` only.** The `child_env()` docstring said the run's subprocess
+  inherits them. It never did: the agent's CLI process starts with the runner's own
+  environment plus `ClaudeAgentOptions.env`, so a name in `trace.redact_env` is still
+  visible to the agent. To keep a key from it, unset the key in the shell that starts
+  the runner. The behaviour is unchanged; only the text is.
+- `SDK_TARGET = "0.2.190"`, `CLI_BUNDLED_WITH_TARGET = "2.1.337"`,
+  `DOCS_READ_AT_CLI = "2.1.339"`; the test venv is still `casdk-venv-0.2.190`.
+
 ## 0.2.10 — 2026-12-05
 
 The pins move to `claude-agent-sdk` 0.2.190 (released 2026-12-04, tag `ffa7c11`)

@@ -26,7 +26,7 @@ Consequences, all of which shape the deployment:
   | State | Default location |
   |---|---|
   | session transcripts | `~/.claude/projects/`, or `projects/` under `CLAUDE_CONFIG_DIR` |
-  | `CLAUDE.md` memory | `~/.claude/CLAUDE.md` (user), the working directory (project) |
+  | `CLAUDE.md` memory | `~/.claude/CLAUDE.md` (user); the working directory and those above it, but never the filesystem root (project): in an image with `WORKDIR /app`, copy it to `/app/CLAUDE.md`, not `/CLAUDE.md` (`memory`, 2026-12-08) |
   | working-directory artefacts | the session's `cwd` |
 
   A `SessionStore` adapter mirrors **transcripts only** — not memory files, not
@@ -100,7 +100,7 @@ and the SDK mechanics that implement them are in the docs.
 
 | Concern | Starting point |
 |---|---|
-| Runtime | Python 3.10+; both SDKs bundle a native Claude Code binary, so no separate Node.js is needed for the spawned CLI |
+| Runtime | Python 3.10+; both SDKs bundle a native Claude Code binary, so no separate Node.js is needed for the spawned CLI. **Claude Code 2.1.339+ on Linux** (changelog; not yet bundled, 0.2.190 carries 2.1.337, so it applies when the image installs its own CLI or a later SDK) needs a stack limit of 540 KB or more (macOS too) and may not start under `vm.overcommit_memory=2`, some `ulimit -d` limits below 7 GB, or as an x64 binary under Rosetta: start the CLI once in the real container before you ship it |
 | Resources | **1 GiB RAM, 5 GiB disk, 1 CPU per agent** — a floor for a freshly started instance, not a ceiling. Memory grows with session length and tool activity (2.1.332 trimmed start-up memory for `-p` and SDK sessions) |
 | Scaling | `agents per host = (host RAM − overhead) / per-session RAM ceiling`. Measure the ceiling by running a representative session to your target length and recording peak RSS |
 | Network out | HTTPS to `api.anthropic.com`, or your provider's regional endpoint; plus whatever your MCP servers need. In production, route it through an egress proxy that allowlists domains, injects credentials and logs |
@@ -141,12 +141,14 @@ reached spend limit carries `error.details.error_code: spend_limit_reached`, a t
 longer counts as a sign-in, and `awsCredentialExport` gives up after 10 minutes. **2.1.335–2.1.337** (bundled with the pinned
 0.2.190): `--model default` in a headless run on Bedrock (Mantle) no longer fails when the newest Opus isn't enabled; after
 compaction on a third-party provider Claude still knows which MCP tools it had loaded; subagent progress summaries on Mantle and
-Claude Platform on AWS cost far fewer tokens. **Release notes:** Sonnet 4.5 is retired everywhere except Amazon Bedrock
-(`bedrock-runtime`), where the `sonnet` alias still resolves to it; Claude Managed Agents is in beta on Amazon Bedrock
-(2026-12-01); a Terraform provider is in beta (2026-12-03); and Claude Enterprise **inference hooks** gained file checks in beta
-(2026-12-04) — the server-side layer Anthropic's honeytokens post builds on, which an SDK host can only approximate with its own
-hooks (`secure-deployment.md`). An Enterprise Admin Console OTLP endpoint overrides the host's OpenTelemetry variables
-(`observability-otel.md`).
+Claude Platform on AWS cost far fewer tokens. **2.1.339** (not yet bundled): after a server error cuts off a reply on Vertex or
+Foundry, `claude -p` and subagents pause between retries and use the whole retry limit. **Release notes:** Sonnet 4.5 is retired
+everywhere except Amazon Bedrock (`bedrock-runtime`), where the `sonnet` alias still resolves to it; Claude Managed Agents is in
+beta on Amazon Bedrock (2026-12-01); a Terraform provider is in beta (2026-12-03); and Claude Enterprise **inference hooks**
+gained file checks in beta (2026-12-04) — the server-side layer Anthropic's honeytokens post builds on, which an SDK host can
+only approximate with its own hooks (`secure-deployment.md`); Managed Agents can call an OAuth-protected MCP server under their
+own identity with **workload authorization grants** (beta on request, 2026-12-08). An Enterprise Admin Console OTLP endpoint
+overrides the host's OpenTelemetry variables (`observability-otel.md`).
 
 **Claude Models on Google Cloud (Anthropic managed)** — a new provider page, read 2026-11-17 — is the Claude API run by
 Anthropic and reached through your Google Cloud project, distinct from Google Cloud's Agent Platform. It needs Claude Code
@@ -211,39 +213,28 @@ pattern here, a deployment target there, and run `deploy_check.py` before you bu
 
 ---
 
-Sources: <https://code.claude.com/docs/en/agent-sdk/hosting> (the subprocess model, state on local disk, the four session
-patterns, provisioning, resources, network, scaling, cost, known limitations),
-<https://code.claude.com/docs/en/agent-sdk/session-storage> (SessionStore, dual-write, `mirror_error`),
-<https://code.claude.com/docs/en/agent-sdk/sessions>, <https://code.claude.com/docs/en/agent-sdk/quickstart> (the install note
-about the bundled binary), <https://code.claude.com/docs/en/agent-sdk/python#bash> (the background-command limit),
-<https://code.claude.com/docs/en/permission-modes>, <https://platform.claude.com/docs/en/about-claude/models/overview>
-(cache-read percentages); `claude-agent-sdk` 0.2.190 `_internal/transport/subprocess_cli.py:320` (`_find_cli`, CLI discovery;
-`:237-264` in 0.2.189), `types.py:2555` (`cwd`), `:2867` (`session_store`), `:2515` (`max_budget_usd`), `:2484` (`permission_mode`);
-<https://code.claude.com/docs/en/claude-models-on-google-cloud-anthropic-managed> (read 2026-11-17),
-<https://code.claude.com/docs/en/model-config> (that provider's defaults), the `settings-reference` page (`allowedProviders`);
-<https://code.claude.com/docs/en/env-vars> (`CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST`),
-<https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.300–2.1.337 as dated above);
-<https://code.claude.com/docs/en/agent-sdk/hosting> ("Hosting the Agent SDK", 2026-11-28, per-tenant `SessionStore` storage);
-<https://claude.com/resources/articles/building-always-on-agents> ("Building always-on agents", 2026-11-13, the inbox pattern);
-<https://code.claude.com/docs/en/authentication> ("Authentication", 2026-11-21, `Sign-in ends`, the `-p` warning, Enterprise
-Admin Console sign-in), <https://code.claude.com/docs/en/settings-reference> ("All settings", 2026-11-21,
-`enforceAnthropicSignIn`); <https://www.anthropic.com/research/managed-agents> ("Scaling Managed Agents with stable interfaces",
-2026-04-08, session log outside the context window, stateless harness, sandbox as a tool, credentials outside the sandbox, lazy
-provisioning); <https://www.anthropic.com/research/multi-agent-research-system> ("How we built our multi-agent research system",
-2025-06-13, resume from checkpoints, rainbow deployments, tracing without contents);
-<https://www.anthropic.com/research/redesigning-source-control> ("Redesigning source control at Anthropic", 2026-10-13, agents
-as the main repository clients, post-merge testing over global locks, source-control queries as APIs); Claude Code
-`CHANGELOG.md` 2.1.316 (shell commands on self-exit), 2.1.317 (`-p` exit 1 on lost writes) and 2.1.318 (`~/.claude.json`
-handling, sign-in expiry); <https://code.claude.com/docs/en/errors> (`claude -p` exit 1 on a broken `~/.claude.json` or unloaded
-organization settings); <https://claude.dev/blog/building-effective-agent-automations/> ("Building effective agent automations",
-2026-10-08, per-source bookmarks, failed reads, destination-confirmed completion, scoped read-only credentials, a per-run budget
-cap); <https://www.anthropic.com/research/components-of-agent-memory> ("The components of agent memory", 2026-11-06, notes as
-predictions, a small injected top layer, consolidation; Managed Agents experiments);
-<https://code.claude.com/docs/en/agent-sdk/claude-code-features> (auto memory in SDK sessions);
-<https://claude.dev/blog/claude-code-in-the-cloud/> ("Claude Code in the cloud: a field guide to cloud sessions", 2026-10-06, a
-disposable VM per task, network levels, a hostname-logging egress proxy). The $0.20/Mtok cache-read price of the bundled CLI
-2.1.294 was measured by this plugin on 2026-10-11, the $0.10/Mtok of 2.1.301 on 2026-10-17 and of 2.1.310 on 2026-10-24.
-<https://platform.claude.com/docs/en/release-notes/overview> (2026-12-05: the 2026-12-03 Terraform provider and 2026-12-04
-inference-hook file checks; 2026-12-01: Managed Agents on Bedrock, the 2026-11-30 Sonnet 4.5 retirement; 2026-11-12:
-self-hosted Managed Agents, Dreams on Fable 5.2).
-Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs; re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs; re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
+Sources: <https://code.claude.com/docs/en/agent-sdk/hosting> (the subprocess model, state on local disk, the four session patterns, provisioning, resources, network, scaling, cost,
+known limitations), <https://code.claude.com/docs/en/agent-sdk/session-storage> (SessionStore, dual-write, `mirror_error`), <https://code.claude.com/docs/en/agent-sdk/sessions>,
+<https://code.claude.com/docs/en/agent-sdk/quickstart> (the install note about the bundled binary), <https://code.claude.com/docs/en/agent-sdk/python#bash> (the background-command
+limit), <https://code.claude.com/docs/en/permission-modes>, <https://platform.claude.com/docs/en/about-claude/models/overview> (cache-read percentages); `claude-agent-sdk` 0.2.190
+`_internal/transport/subprocess_cli.py:320` (`_find_cli`, CLI discovery; `:237-264` in 0.2.189), `types.py:2555` (`cwd`), `:2867` (`session_store`), `:2515` (`max_budget_usd`),
+`:2484` (`permission_mode`); <https://code.claude.com/docs/en/claude-models-on-google-cloud-anthropic-managed> (read 2026-11-17), <https://code.claude.com/docs/en/model-config>
+(that provider's defaults), the `settings-reference` page (`allowedProviders`); <https://code.claude.com/docs/en/env-vars> (`CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST`),
+<https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.300–2.1.339 as dated above); <https://code.claude.com/docs/en/agent-sdk/hosting> ("Hosting the Agent SDK",
+2026-11-28, per-tenant `SessionStore` storage); <https://claude.com/resources/articles/building-always-on-agents> ("Building always-on agents", 2026-11-13, the inbox pattern);
+<https://code.claude.com/docs/en/authentication> ("Authentication", 2026-11-21, `Sign-in ends`, the `-p` warning, Enterprise Admin Console sign-in),
+<https://code.claude.com/docs/en/settings-reference> ("All settings", 2026-11-21, `enforceAnthropicSignIn`); <https://www.anthropic.com/research/managed-agents> ("Scaling Managed
+Agents with stable interfaces", 2026-04-08, session log outside the context window, stateless harness, sandbox as a tool, credentials outside the sandbox, lazy provisioning);
+<https://www.anthropic.com/research/multi-agent-research-system> ("How we built our multi-agent research system", 2025-06-13, resume from checkpoints, rainbow deployments, tracing
+without contents); <https://www.anthropic.com/research/redesigning-source-control> ("Redesigning source control at Anthropic", 2026-10-13, agents as the main repository clients,
+post-merge testing over global locks, source-control queries as APIs); Claude Code `CHANGELOG.md` 2.1.316 (shell commands on self-exit), 2.1.317 (`-p` exit 1 on lost writes) and
+2.1.318 (`~/.claude.json` handling, sign-in expiry); <https://code.claude.com/docs/en/errors> (`claude -p` exit 1 on a broken `~/.claude.json` or unloaded organization settings);
+<https://claude.dev/blog/building-effective-agent-automations/> ("Building effective agent automations", 2026-10-08, per-source bookmarks, failed reads, destination-confirmed
+completion, scoped read-only credentials, a per-run budget cap); <https://www.anthropic.com/research/components-of-agent-memory> ("The components of agent memory", 2026-11-06,
+notes as predictions, a small injected top layer, consolidation; Managed Agents experiments); <https://code.claude.com/docs/en/agent-sdk/claude-code-features> (auto memory in SDK
+sessions), <https://code.claude.com/docs/en/memory> ("How Claude remembers your project", 2026-12-08, the filesystem root is skipped);
+<https://claude.dev/blog/claude-code-in-the-cloud/> ("Claude Code in the cloud: a field guide to cloud sessions", 2026-10-06, a disposable VM per task, network levels, a
+hostname-logging egress proxy). The $0.20/Mtok cache-read price of the bundled CLI 2.1.294 was measured by this plugin on 2026-10-11, the $0.10/Mtok of 2.1.301 on 2026-10-17 and of
+2.1.310 on 2026-10-24. <https://platform.claude.com/docs/en/release-notes/overview> (2026-12-08: workload authorization grants; 2026-12-05: the 2026-12-03 Terraform provider and
+2026-12-04 inference-hook file checks; 2026-12-01: Managed Agents on Bedrock, the 2026-11-30 Sonnet 4.5 retirement; 2026-11-12: self-hosted Managed Agents, Dreams on Fable 5.2).
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs; re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs; re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs; re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs.

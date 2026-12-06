@@ -103,6 +103,23 @@ branch on them and a test may assert them.
 | an irreversible action (a production migration, an IAM or credential change, infrastructure definitions) that no person approves | the same guide: when an action can't be undone and one mistake costs more than reviewing every instance, require human approval — in the SDK a `can_use_tool` that asks a person, never `allowed_tools` |
 | design questions: are the tools well shaped (names, descriptions, parameters, list-versus-search, too many definitions), should a subagent exist at all or be folded into the main loop, will a long run outgrow its context | these are judgements about design, not wiring, and no `OPT`/`SUB` rule makes them. Hand them to `/agent-sdk:agent-design`, which reads the same source, reports `DSG0xx` findings with the Anthropic article and doc page behind each, and writes nothing |
 
+**Is this structure still needed?** Harness code often patches a weakness of an
+older model (*Unhobbling agent harnesses*, 2026-12-08). Source cannot show whether the
+current model still has that weakness, so put these to the author as questions, not
+as findings, and never advise deleting something without an eval run:
+
+| You see | Ask |
+|---|---|
+| "double-check your work", "think step by step", IMPORTANT or MUST in a prompt or tool description | Which failure did this fix, and on which model? Would `effort` do the job? |
+| a hook that calls a model on every tool call, or a reviewer subagent after every stage | Does it judge safety or quality? A safety gate stays. Could a quality review run once, on the finished work? |
+| a prompt that says a subagent must always be used, or one subagent per team | Does the agent do worse when the subagent is only offered? |
+| a fixed list of steps in the prompt | Does the order matter? If it does, why is it not enforced in a tool or a hook? |
+| a `task_budget`, `max_turns` or countdown with a round number | How much do successful runs use on this model? Does the agent know about a timeout in the host code? |
+| an agent that runs unattended | How does it tell someone that a file is missing or a credential is refused? |
+
+Permission rules, required approvals and hard limits are not candidates. How to
+test a removal, and what to keep: `/agent-sdk:agent-design` (`harness-pruning.md`).
+
 ## Subagents (`SUB0xx`)
 
 | Id | Severity | Trigger | Why |
@@ -187,3 +204,6 @@ securing coding agents", 2026-11-23, allow rules that run arbitrary code, human 
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs (Sonnet 4.5 retired 2026-11-30 except on Bedrock).
 Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs (`claude-mythos-preview` deprecated, retirement date to be announced).
+<https://claude.dev/blog/unhobbling-agent-harnesses/> ("Unhobbling agent harnesses", 2026-12-08, the questions about structure that
+may have outlived its model; no Agent SDK mention).
+Re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs (the hooks, permissions and permission-modes pages changed; nothing here moved).

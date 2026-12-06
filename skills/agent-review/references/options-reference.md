@@ -51,7 +51,7 @@ runner-owned: a case that sets it breaks isolation or is not serialisable.
 |---|---|---|---|---|
 | `max_turns` | `int \| None` | `None` | O | count each turn with tool calls, plus one for the final text-only response; without it the run ends `error_max_turns` with no final response. Measured 2026-10-29: one needed tool call with `max_turns=1` → `subtype error_max_turns`, `stop_reason tool_use`, `is_error True`, `num_turns 2`, no final text. With streaming input the session stays alive past a cap result and "the max-turns count starts over" (`agent-sdk/configuration`, 2026-11-28) |
 | `max_budget_usd` | `float \| None` | `None` | O | client-side estimate; counts subagent spend; ends the query with `error_max_budget_usd`. A **soft** cap: the estimate can pass the value, so leave headroom |
-| `task_budget` | `TaskBudget \| None` | `None` | O | |
+| `task_budget` | `TaskBudget \| None` | `None` | O | `{"total": <tokens>}`: the model sees what is left and paces itself (an API beta). It stops nothing, and a total that is too small makes the agent wrap up early (`agent-design/references/harness-pruning.md`) |
 | `load_timeout_ms` | `int` | `60000` | O | |
 | `max_buffer_size` | `int \| None` | `None` | O | longest single message the SDK accepts from the CLI, **in characters** (the docs; the SDK's error text says bytes); `None` = 1,048,576; longer raises `CLIJSONDecodeError … exceeded maximum buffer size`. A Read of a PDF of ~393 KB or a screenshot holds base64 twice and can reach it: set `64 * 1024 * 1024`. After the error `disconnect()` the client (Claude Code keeps running) and start a new one with the larger limit and `resume` set to the stored `session_id` (troubleshooting, 2026-12-01: "keep each user's session ID and resume with it"); `continue_conversation=True` only when the app runs one conversation at a time |
 
@@ -66,7 +66,7 @@ runner-owned: a case that sets it breaks isolation or is not serialisable.
 | `add_dirs` | `list[str \| Path]` | `[]` | O | |
 | `env` | `dict[str, str]` | `{}` | O | **merged** into the inherited environment in Python (replaced, in TypeScript). Cannot remove an inherited variable. `API_TIMEOUT_MS` here is "how long each request attempt can wait for response headers" (default `600000`, `0` = no limit on 2.1.305+), not a cap on a streaming response |
 | `client_app` | `str \| None` | `None` | O | 0.2.181+: your app's label (`"my-app/1.0.0"`), sent on API requests; sets `CLAUDE_AGENT_SDK_CLIENT_APP` for the subprocess and wins over a value in `env`; must be valid in an HTTP header (a character above U+00FF stops every request); `""` sends none. With neither set, a subscription-signed-in session sends the installed distribution's name once a qualifying Claude Code exists ("No released Claude Code qualifies yet"); API-key, Bedrock, Vertex, Foundry and telemetry-off sessions send nothing (`types.py:2903`) |
-| `extra_args` | `dict[str, str \| None]` | `{}` | O | raw CLI flags |
+| `extra_args` | `dict[str, str \| None]` | `{}` | O | raw CLI flags; `await-initialize`: see `resume` |
 | `user` | `str \| None` | `None` | O | the OS user the CLI runs as; it keeps the parent's groups and environment, `HOME` included (Python page, 2026-11-28) |
 
 ## Sessions
@@ -74,7 +74,7 @@ runner-owned: a case that sets it breaks isolation or is not serialisable.
 | Field | Type | Default | | Note |
 |---|---|---|---|---|
 | `continue_conversation` | `bool` | `False` | R | as `resume`: a deferred tool call runs again unless `env` sets `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME=1` (2.1.328; Claude can still repeat the call; ignored in a settings `env`). With `session_store` set, the SDK's `main` (past 0.2.190, unreleased on 2026-12-05) no longer sends `--continue`: the store decides, and an empty one starts fresh |
-| `resume` | `str \| None` | `None` | R | a session that ended `tool_deferred_unavailable`: resumed with a prompt, the prompt by default doesn't reach Claude and the call stays pending (docs 2026-11-17; before 2.1.319 it was answered without the tool); "drop the call" to go on without it. Pass `mcp_servers`, `settings`, `tools`, `allowed_tools` and `disallowed_tools` again: the CLI restores none of them (`sessions`, 2026-11-21; `context-and-settings.md`) |
+| `resume` | `str \| None` | `None` | R | a session that ended `tool_deferred_unavailable`: resumed with a prompt, the prompt by default doesn't reach Claude and the call stays pending (docs 2026-11-17; before 2.1.319 it was answered without the tool); "drop the call" to go on without it. Pass `mcp_servers`, `settings`, `tools`, `allowed_tools` and `disallowed_tools` again: the CLI restores none of them (`sessions`, 2026-11-21; `context-and-settings.md`). **On 0.2.190 a call that your `PreToolUse` hook deferred runs again before the SDK has registered that hook**: with a matching allow rule it ran although the hook would have denied it (measured 2026-12-08 on 2.1.337, 4 of 4 resumes with a prompt, an empty prompt stream or `ClaudeSDKClient`). Pass `extra_args={"await-initialize": None}` as well (Claude Code 2.1.261+; an older one exits on it): the hook then decided first in 3 of 3. Resume with a prompt or a `ClaudeSDKClient`: with an empty prompt stream 0.2.190 closes the input at once, so a hook's `allow` may not arrive. The SDK's `main` sends the flag itself with the bundled CLI (unreleased on 2026-12-08). Details: `hooks-catalog.md` |
 | `resume_session_at` | `str \| None` | `None` | R | |
 | `resume_drops_turn` | `str \| None` | `None` | R | |
 | `fork_session` | `bool` | `False` | R | |
@@ -244,3 +244,4 @@ v0.2.190 release, and the `main` commit `6a1d71e` for `continue_conversation`); 
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs (troubleshooting resume advice; init 24 capabilities on 2.1.334).
 Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs (additive `mcpServers`; init 25 capabilities on 2.1.337).
+Re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs (`task_budget` from `types.py` `TaskBudget`; the deferred call that ran before its hook was registered, measured with the bundled 2.1.337; the `main` commit `57b4e4b`; init 27 capabilities on 2.1.339 with `claude -p`).

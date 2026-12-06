@@ -126,14 +126,12 @@ def test_a_timed_out_run_fails():
 # -- the environment scrub --------------------------------------------------
 
 
-def test_redact_env_removes_the_variable_from_the_child_copy(monkeypatch, tmp_path):
+def test_redact_env_removes_the_variable_from_the_scaffold_environment(monkeypatch, tmp_path):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-secret")
     config = Config(evals_dir=tmp_path, trace={"redact_env": ["ANTHROPIC_API_KEY"]})
     case = Case(name="c", dir=tmp_path, prompt="x", env={"EVAL_BRANCH": "main"})
     env = child_env(case, config)
-    assert "ANTHROPIC_API_KEY" not in env, (
-        "ClaudeAgentOptions.env can only override, never remove, so the scrub has to happen here"
-    )
+    assert "ANTHROPIC_API_KEY" not in env, "the scaffold_script must not see a redacted name"
     assert env["EVAL_BRANCH"] == "main"
     assert env["CLAUDE_AGENT_SDK_CLIENT_APP"]
 

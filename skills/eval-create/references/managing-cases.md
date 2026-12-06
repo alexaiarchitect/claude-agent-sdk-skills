@@ -68,6 +68,24 @@ failure nobody can act on.
   (`no_tool` naming a tool the agent does not have, a `regex` matching
   anything). `validate_cases.py` finds these as `EVC020` and `EVC060`.
 
+## Compare runs on the same version of the suite
+
+A score moves when the agent changes, and also when the cases change.
+Anthropic's forward deployed engineers therefore tune against a locked version
+of the set (2026-12-07, article #62). With a suite in git:
+
+* **Tag the commit** you start tuning from (`git tag evals-v3`) and write the
+  tag next to every result you quote.
+* **Collect new cases for the next version** while you tune.
+* **When a case is wrong, fix it and score the old agent again** before you
+  compare. If only a free grader changed, `/agent-sdk:eval-run`'s replay
+  re-grades the saved traces at no cost; a changed prompt or mock needs new
+  runs.
+* **Check whether the label is wrong before you change the agent.** A policy
+  may have changed since the case was written, and the agent may be right.
+* **Run the held-out cases before each release**, not while tuning
+  ([case-taxonomy.md](case-taxonomy.md)).
+
 ## Reviewing the suite periodically
 
 ```bash
@@ -84,4 +102,7 @@ edited, and nothing connects the two but a periodic look.
 Sources: `lib/agent_sdk_skills/evalcase.py` (`iter_cases`, `case_summary`,
 `validate_suite`, the duplicate-name `EVC002` and the no-graders `EVC060`);
 `lib/agent_sdk_skills/coverage.py` (`summarize_cases`, `shape`);
-`.dev/CONTRACTS.md` §1 (the `name` key and how results are keyed).
+`.dev/CONTRACTS.md` §1 (the `name` key and how results are keyed);
+<https://claude.com/resources/articles/how-anthropics-engineers-turn-ideas-into-ai-agents>
+("How Anthropic's engineers turn ideas into AI agents", 2026-12-07, a versioned and locked set, correcting wrong
+cases before comparing, a held-out set checked before each release; no figures).

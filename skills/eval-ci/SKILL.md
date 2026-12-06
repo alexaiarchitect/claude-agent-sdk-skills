@@ -128,7 +128,7 @@ tiers, and `--concurrency 1` in both.
 | What belongs in each tier, and what each can and cannot catch | [tiered-pipeline.md](references/tiered-pipeline.md) |
 | The generated files line by line, the exit-3 mechanism, artifacts, concurrency | [workflows.md](references/workflows.md) |
 | `claude setup-token`, secret names, expiry, the one-person caveat, `claude-code-action` | [subscription-and-secrets.md](references/subscription-and-secrets.md) |
-| The L0-L5 ladder, its evidence and the next step at each rung | [maturity.md](references/maturity.md) |
+| The L0-L5 ladder, its evidence and the next step at each rung; from a green gate to going live | [maturity.md](references/maturity.md) |
 
 Templates: `assets/templates/workflows/` plus `test_evals.py.tmpl` (the pytest
 gate, also used by `/agent-sdk:agent-create`) and `ci-readme.md.tmpl`.

@@ -28,7 +28,7 @@ evals/refuse-double-booking/
 | `overrides` | mapping | `{}` | a subset of `ClaudeAgentOptions` |
 | `mocks` | list[str] | `[]` | server names under `evals/mocks/` |
 | `faults` | path | — | fault-injection config |
-| `env` | mapping | `{}` | keys must start `EVAL_` |
+| `env` | mapping | `{}` | keys must start `EVAL_`; reaches the `scaffold_script` only, not the agent or its tools |
 | `scaffold_script` | str | — | bash, run in the fresh per-run working directory |
 
 **Blind and informed variants** of one item (article #54, 2026-12-02) are two cases with

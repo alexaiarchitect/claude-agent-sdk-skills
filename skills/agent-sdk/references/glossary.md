@@ -182,69 +182,54 @@ What a word means in this plugin. Where the SDK uses the same word, the SDK's me
 - **Unchecked action** — one auto mode could not check; from 2.1.337 a `-p`/SDK run with one ends `success` with `is_error:
   true` (`CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1` opts out). A `dontAsk` denial is not one (measured 2026-12-05).
 - **`Interrupt` (hook event)** — a 2.1.335 settings-file event for an interrupted turn; not a Python `HookEvent` (`HOK020`).
+- **Harness pruning** — removing instructions, reviews, roles or limits that patched an older model, one at a time and
+  measured against evals (article #61; `agent-design/references/harness-pruning.md`).
+- **Deferred call (resume)** — a tool call a `PreToolUse` hook paused with `"defer"`. On SDK 0.2.190 a resume can run it
+  before the hooks are registered (`agent-harness/references/hooks-catalog.md`).
 - **Canary string (honeytoken)** — a random string planted where an agent has no business looking, with a hook that halts the
   run when one appears in a tool result (adapted; `agent-deploy/references/secure-deployment.md`).
 
 
-Sources: this plugin; SDK terms from `https://code.claude.com/docs/en/agent-sdk/python` (`fork_session`, `costBasis`,
-`ResultMessage.is_error`), `https://code.claude.com/docs/en/agent-sdk/subagents` (forked subagents) and
-`https://code.claude.com/docs/en/agent-sdk/agent-loop` (the budget headroom note);
-`https://code.claude.com/docs/en/permission-modes` and `https://code.claude.com/docs/en/permissions` (the unset mode,
-mods). Re-read 2026-10-11, 2026-10-24 and 2026-11-08. The 2.1.302 unset-mode rule is stated at
-<https://code.claude.com/docs/en/permission-modes#which-mode-a-non-interactive-run-starts-in> (and in the CHANGELOG).
-The four design terms follow <https://www.anthropic.com/research/effective-context-engineering-for-ai-agents>
-("Effective context engineering for AI agents", 2025-09-29, context engineering),
-<https://www.anthropic.com/research/equipping-agents-for-the-real-world-with-agent-skills> ("Equipping agents with
-Agent Skills", 2025-10-16, progressive disclosure),
-<https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop> ("Building
-agents: When to fold subagents into your main agent loop", 2026-10-22, folding) and
-<https://www.anthropic.com/research/effective-harnesses-for-long-running-agents> ("Effective harnesses for
-long-running agents", 2025-11-26, the harness). The four 2026-11-02 terms follow
-<https://claude.com/resources/articles/message-threads> ("Make long-running agents faster with message threads",
-2026-11-02, message threads) and `https://platform.claude.com/docs/en/build-with-claude/message-threads` (expiry, beta
-status); <https://www.anthropic.com/research/advanced-tool-use> ("Introducing advanced tool use for Claude",
-2025-11-24, the Tool Search Tool) and `https://code.claude.com/docs/en/agent-sdk/tool-search` (on by default);
-<https://www.anthropic.com/research/agents-judgment-calls> ("How AI agents shape experts' judgment calls", 2026-10-27,
-deferral measured by randomising the lean; the mirrored pair is this plugin's adaptation);
-<https://www.anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation> ("Donating Agent Skills to the
-Agentic AI Foundation", 2026-10-22, the AAIF) and `https://code.claude.com/docs/en/skills` (Claude Code's extensions).
-Fail open / fail closed per `https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails`
-and `https://code.claude.com/docs/en/hooks` (`onFailure`). The three 2026-11-05 terms follow
-<https://claude.dev/blog/automating-eval-design-and-hillclimbing/> ("Automating eval design and hillclimbing with
-Claude", 2026-09-28, hillclimbing and the held-out test set) and
-<https://claude.dev/blog/building-effective-agent-automations/> ("Building effective agent automations", 2026-10-08,
-destination-confirmed completion). The five 2026-11-08 terms follow
-<https://www.anthropic.com/research/components-of-agent-memory> ("The components of agent memory", 2026-11-06, memory
-note, consolidation, salience; Managed Agents experiments),
-<https://claude.dev/blog/lessons-from-building-claude-code-prompt-caching-is-everything/> ("Lessons from building
-Claude Code: Prompt caching is everything", 2026-04-30, the cache prefix) and
-<https://claude.dev/blog/spending-your-effort/> ("Using Claude Code: Spending your effort", 2026-09-25, effort);
-`effort` per `https://code.claude.com/docs/en/agent-sdk/python`. The 2026-11-17 terms follow
-`https://code.claude.com/docs/en/agent-sdk/streaming-vs-single-mode` (response, messages sent mid-response), the
-claude-agent-sdk 0.2.183+ `MessageOrigin` and `ResultMessage` docstrings (injected turn, user message uuid),
-`https://code.claude.com/docs/en/claude-models-on-google-cloud-anthropic-managed`, and
-<https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/> ("How the Claude Code team thinks about
-verification", 2026-11-16, observe mode, differential tests, size-matched controls; the Claude Code team's practice).
-The 2026-11-21 terms follow `https://code.claude.com/docs/en/agent-sdk/hooks` ("Intercept and control agent behavior
-with hooks", 2026-11-21, no decision), `https://code.claude.com/docs/en/agent-sdk/configuration` ("Configure your
-agent", 2026-11-21, lists merge), `https://code.claude.com/docs/en/sub-agents` ("Create custom subagents", 2026-11-21,
-the nested-subagent wait), <https://claude.dev/blog/chaos-loop-claude-docs-launch/> ("Using a "chaos loop" to harden
-the Claude Docs launch: 60 server errors across billions of requests", 2026-11-17, chaos loop, goal drift across
-compactions; the Claude Docs team's Claude Code practice) and
-<https://claude.dev/blog/a-harness-for-every-task-dynamic-workflows-in-claude-code/> ("A harness for every task:
-dynamic workflows in Claude Code", 2026-06-02, goal drift in one long context).
-The 2026-11-28 terms follow `https://code.claude.com/docs/en/hooks` (2026-11-28, `PreSkillShellCommand`),
-`https://code.claude.com/docs/en/mcp` (2026-11-28, MCP skills), `https://code.claude.com/docs/en/sub-agents` (2026-11-28, `web-fetch`),
-<https://claude.com/resources/articles/building-always-on-agents> ("Building always-on agents", 2026-11-13, inbox, timers,
-outbox; Anthropic's architecture guidance) and <https://www.anthropic.com/research/migrating-api-to-rust> ("Migrating our
-Messages API to Rust", 2026-11-25, replay into both versions and shape-only fingerprints; Anthropic's engineering practice).
-The 2026-12-01 terms follow the 2.1.333 changelog (`keep_alive`), `https://code.claude.com/docs/en/permission-modes`
-("Choose a permission mode", 2026-12-01, the countdown), `https://code.claude.com/docs/en/settings-reference` (2026-12-01,
-`attributionProject`) and `https://platform.claude.com/docs/en/about-claude/model-deprecations` (2026-12-01, Sonnet 4.5).
-The 2026-12-05 terms follow the deprecations page (2026-12-05, `claude-mythos-preview`), `https://code.claude.com/docs/en/env-vars`
-(2026-12-05, the unchecked-actions variable), the 2.1.335 changelog (`Interrupt`) and
-<https://www.anthropic.com/research/honeytokens> ("Containing AI agents with honeytokens", 2026-12-03, canary strings that halt
-an agent when read; an Enterprise inference-hooks pattern, adapted here to SDK hooks).
+Sources: this plugin; SDK terms from `https://code.claude.com/docs/en/agent-sdk/python` (`fork_session`, `costBasis`, `ResultMessage.is_error`),
+`https://code.claude.com/docs/en/agent-sdk/subagents` (forked subagents) and `https://code.claude.com/docs/en/agent-sdk/agent-loop` (the budget headroom note);
+`https://code.claude.com/docs/en/permission-modes` and `https://code.claude.com/docs/en/permissions` (the unset mode, mods). Re-read 2026-10-11, 2026-10-24 and 2026-11-08. The
+2.1.302 unset-mode rule is stated at <https://code.claude.com/docs/en/permission-modes#which-mode-a-non-interactive-run-starts-in> (and in the CHANGELOG). The four design terms
+follow <https://www.anthropic.com/research/effective-context-engineering-for-ai-agents> ("Effective context engineering for AI agents", 2025-09-29, context engineering),
+<https://www.anthropic.com/research/equipping-agents-for-the-real-world-with-agent-skills> ("Equipping agents with Agent Skills", 2025-10-16, progressive disclosure),
+<https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop> ("Building agents: When to fold subagents into your main agent loop",
+2026-10-22, folding) and <https://www.anthropic.com/research/effective-harnesses-for-long-running-agents> ("Effective harnesses for long-running agents", 2025-11-26, the harness).
+The four 2026-11-02 terms follow <https://claude.com/resources/articles/message-threads> ("Make long-running agents faster with message threads", 2026-11-02, message threads) and
+`https://platform.claude.com/docs/en/build-with-claude/message-threads` (expiry, beta status); <https://www.anthropic.com/research/advanced-tool-use> ("Introducing advanced tool
+use for Claude", 2025-11-24, the Tool Search Tool) and `https://code.claude.com/docs/en/agent-sdk/tool-search` (on by default);
+<https://www.anthropic.com/research/agents-judgment-calls> ("How AI agents shape experts' judgment calls", 2026-10-27, deferral measured by randomising the lean; the mirrored pair
+is this plugin's adaptation); <https://www.anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation> ("Donating Agent Skills to the Agentic AI Foundation", 2026-10-22,
+the AAIF) and `https://code.claude.com/docs/en/skills` (Claude Code's extensions). Fail open / fail closed per
+`https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails` and `https://code.claude.com/docs/en/hooks` (`onFailure`). The three 2026-11-05 terms
+follow <https://claude.dev/blog/automating-eval-design-and-hillclimbing/> ("Automating eval design and hillclimbing with Claude", 2026-09-28, hillclimbing and the held-out test
+set) and <https://claude.dev/blog/building-effective-agent-automations/> ("Building effective agent automations", 2026-10-08, destination-confirmed completion). The five 2026-11-08
+terms follow <https://www.anthropic.com/research/components-of-agent-memory> ("The components of agent memory", 2026-11-06, memory note, consolidation, salience; Managed Agents
+experiments), <https://claude.dev/blog/lessons-from-building-claude-code-prompt-caching-is-everything/> ("Lessons from building Claude Code: Prompt caching is everything",
+2026-04-30, the cache prefix) and <https://claude.dev/blog/spending-your-effort/> ("Using Claude Code: Spending your effort", 2026-09-25, effort); `effort` per
+`https://code.claude.com/docs/en/agent-sdk/python`. The 2026-11-17 terms follow `https://code.claude.com/docs/en/agent-sdk/streaming-vs-single-mode` (response, messages sent
+mid-response), the claude-agent-sdk 0.2.183+ `MessageOrigin` and `ResultMessage` docstrings (injected turn, user message uuid),
+`https://code.claude.com/docs/en/claude-models-on-google-cloud-anthropic-managed`, and <https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/> ("How the
+Claude Code team thinks about verification", 2026-11-16, observe mode, differential tests, size-matched controls; the Claude Code team's practice). The 2026-11-21 terms follow
+`https://code.claude.com/docs/en/agent-sdk/hooks` ("Intercept and control agent behavior with hooks", 2026-11-21, no decision),
+`https://code.claude.com/docs/en/agent-sdk/configuration` ("Configure your agent", 2026-11-21, lists merge), `https://code.claude.com/docs/en/sub-agents` ("Create custom
+subagents", 2026-11-21, the nested-subagent wait), <https://claude.dev/blog/chaos-loop-claude-docs-launch/> ("Using a "chaos loop" to harden the Claude Docs launch: 60 server
+errors across billions of requests", 2026-11-17, chaos loop, goal drift across compactions; the Claude Docs team's Claude Code practice) and
+<https://claude.dev/blog/a-harness-for-every-task-dynamic-workflows-in-claude-code/> ("A harness for every task: dynamic workflows in Claude Code", 2026-06-02, goal drift in one
+long context). The 2026-11-28 terms follow `https://code.claude.com/docs/en/hooks` (2026-11-28, `PreSkillShellCommand`), `https://code.claude.com/docs/en/mcp` (2026-11-28, MCP
+skills), `https://code.claude.com/docs/en/sub-agents` (2026-11-28, `web-fetch`), <https://claude.com/resources/articles/building-always-on-agents> ("Building always-on agents",
+2026-11-13, inbox, timers, outbox; Anthropic's architecture guidance) and <https://www.anthropic.com/research/migrating-api-to-rust> ("Migrating our Messages API to Rust",
+2026-11-25, replay into both versions and shape-only fingerprints; Anthropic's engineering practice). The 2026-12-01 terms follow the 2.1.333 changelog (`keep_alive`),
+`https://code.claude.com/docs/en/permission-modes` ("Choose a permission mode", 2026-12-01, the countdown), `https://code.claude.com/docs/en/settings-reference` (2026-12-01,
+`attributionProject`) and `https://platform.claude.com/docs/en/about-claude/model-deprecations` (2026-12-01, Sonnet 4.5). The 2026-12-05 terms follow the deprecations page
+(2026-12-05, `claude-mythos-preview`), `https://code.claude.com/docs/en/env-vars` (2026-12-05, the unchecked-actions variable), the 2.1.335 changelog (`Interrupt`) and
+<https://www.anthropic.com/research/honeytokens> ("Containing AI agents with honeytokens", 2026-12-03, canary strings that halt an agent when read; an Enterprise inference-hooks
+pattern, adapted here to SDK hooks). The 2026-12-08 terms follow <https://claude.dev/blog/unhobbling-agent-harnesses/> ("Unhobbling agent harnesses", 2026-12-08, removing structure
+a newer model no longer needs), the sdk `main` commit `57b4e4b` and this plugin's deferred-resume measurement of 2026-12-08.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.
 Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
+Re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs.

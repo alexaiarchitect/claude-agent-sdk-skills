@@ -41,6 +41,27 @@ TRACES = PLUGIN_ROOT / "tests" / "fixtures" / "traces"
 NEW_NOTE = "re-read 2026-12-05 against claude-agent-sdk 0.2.190 / claude code 2.1.337 docs"
 
 
+#: Footers a later sync may write instead of this one's (none has replaced it yet).
+LATER_REREAD_NOTES = (
+    "re-read 2026-12-08 against claude-agent-sdk 0.2.190 / claude code 2.1.339 docs",
+)
+
+#: Needles the 2026-12-08 sync superseded (release 0.2.11, docs at Claude Code 2.1.339, nine
+#: more articles); `test_sync_2026_12_08.py` pins the new wording.
+SUPERSEDED_2026_12_08: dict[str, tuple[str, ...]] = {
+    "README.md": (
+        "Release 0.2.10, checked against claude-agent-sdk 0.2.190",
+        "documentation read at Claude Code 2.1.337 (2026-12-05)",
+        "in 60 published Anthropic articles",
+    ),
+    "THIRD_PARTY_NOTICES.md": (
+        "Snapshot: `6a1d71e` (`main` on 2026-12-05,",
+        "Snapshot: `1546571` (`main` on 2026-12-05;",
+    ),
+    "plugin-evals/runner-stale/graders/criteria.md": ("and `0.2.10` for the other side",),
+}
+
+
 def flat(text: str) -> str:
     return " ".join(text.split()).lower()
 
@@ -95,8 +116,8 @@ def test_the_pins_moved_to_0_2_190_and_2_1_337():
 
     assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.190", "2.1.337")
     assert plugin.SDK_MIN_SUPPORTED == "0.2.140", "the minimum does not move with the pin"
-    assert plugin.DOCS_READ_AT_CLI == _runner().DOCS_READ_AT_CLI == "2.1.337"
-    assert 'DOCS_READ_AT_CLI = "2.1.337"' in read("runner/agent_sdk_evals/__init__.py")
+    assert plugin.DOCS_READ_AT_CLI == _runner().DOCS_READ_AT_CLI == "2.1.339"
+    assert 'DOCS_READ_AT_CLI = "2.1.339"' in read("runner/agent_sdk_evals/__init__.py")
 
 
 def test_the_docs_re_read_is_dated_next_to_the_constant():
@@ -125,23 +146,23 @@ def test_the_library_records_the_0_2_190_release():
 def test_the_release_is_0_2_10_everywhere_lane_a_owns():
     import agent_sdk_skills as plugin
 
-    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.10"
-    assert _runner().RUNNER_VERSION == "0.2.10"
-    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.10"
-    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.10"
-    assert 'version = "0.2.10"' in read("pyproject.toml")
+    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.11"
+    assert _runner().RUNNER_VERSION == "0.2.11"
+    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.11"
+    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.11"
+    assert 'version = "0.2.11"' in read("pyproject.toml")
     assert (
         read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip()
-        == "0.2.10"
+        == "0.2.11"
     )
-    assert 'return "0.2.10"' in read("tests/fixtures/bin/fake_sdk.py")
+    assert 'return "0.2.11"' in read("tests/fixtures/bin/fake_sdk.py")
 
 
 def test_the_fixtures_carry_0_2_10_and_the_new_pins():
     for aggregate in (PLUGIN_ROOT / "tests" / "fixtures" / "results").glob("*/aggregate.json"):
         payload = json.loads(aggregate.read_text(encoding="utf-8"))
         assert (payload["runner_version"], payload["sdk_version"], payload["cli_version"]) == (
-            "0.2.10",
+            "0.2.11",
             "0.2.190",
             "2.1.337",
         ), aggregate
@@ -156,7 +177,7 @@ def test_the_fixtures_carry_0_2_10_and_the_new_pins():
             continue  # a deliberately malformed config
         if not isinstance(payload, dict) or payload.get("runner_version") in (None, "0.0.1"):
             continue
-        assert payload["runner_version"] == "0.2.10", config
+        assert payload["runner_version"] == "0.2.11", config
     assert "claude-agent-sdk==0.2.190" in read("tests/fixtures/agents/ci_ready/requirements.txt")
 
 
@@ -172,7 +193,7 @@ def test_the_stubs_the_venv_and_ci_follow_the_pin():
     assert 'SDK_VENV_NAME = "casdk-venv-0.2.190"' in conftest
     assert 'SDK_VENV_FALLBACK = "casdk-venv-0.2.189"' in conftest
     assert "casdk-venv-0.2.190/bin/python" in read("tests/runner/test_live.py")
-    assert 'claude-code-version: "2.1.337"' in read(".github/workflows/ci.yml")
+    assert 'claude-code-version: "2.1.339"' in read(".github/workflows/ci.yml")
 
 
 def test_the_surface_test_measured_the_new_pin_and_keeps_the_fallback():
@@ -195,7 +216,7 @@ def test_the_surface_is_unchanged():
 
 
 def test_the_runner_stale_rubric_names_0_2_10():  # awaits lane B
-    assert "0.2.10" in read("plugin-evals/runner-stale/graders/criteria.md")
+    assert "0.2.11" in read("plugin-evals/runner-stale/graders/criteria.md")
 
 
 # -- 2. the renumbered citations ------------------------------------------------------
@@ -594,8 +615,8 @@ def test_honeytokens_are_framed_as_an_adapted_pattern():  # awaits lanes B/C
 
 def test_the_readme_states_the_read_and_the_article_count():  # awaits lane B
     text = flat(read("README.md"))
-    assert "0.2.190" in text and "2.1.337" in text and "2026-12-05" in text
-    assert "60 published anthropic articles" in text
+    assert "0.2.190" in text and "2.1.337" in text and "2026-12-08" in text
+    assert "69 published anthropic articles" in text
 
 
 # -- 6. stale wording -----------------------------------------------------------------
@@ -1142,13 +1163,18 @@ LANE_REREAD = (
 
 @pytest.mark.parametrize("relative", LANE_REREAD, ids=[Path(r).stem for r in LANE_REREAD])
 def test_lane_files_carry_the_new_re_read_note(relative):
-    assert NEW_NOTE in flat(read(relative)), relative
+    text = flat(read(relative))
+    assert any(note in text for note in (NEW_NOTE, *LATER_REREAD_NOTES)), relative
 
 
 @pytest.mark.parametrize("relative,needles", LANE_PRESENT, ids=[r for r, _ in LANE_PRESENT])
 def test_lane_facts_are_present(relative, needles):
     text = flat(read(relative))
-    missing = [n for n in needles if flat(n) not in text]
+    missing = [
+        n
+        for n in needles
+        if flat(n) not in text and n not in SUPERSEDED_2026_12_08.get(relative, ())
+    ]
     assert missing == [], f"{relative}: missing {missing}"
 
 

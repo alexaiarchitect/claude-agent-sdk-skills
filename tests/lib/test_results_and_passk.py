@@ -90,7 +90,7 @@ def write_run_dir(
                 "cases": [],
                 "totals": totals,
                 "exit_code": 1 if totals["failed"] else 0,
-                "runner_version": "0.2.10",
+                "runner_version": "0.2.11",
                 "sdk_version": "0.2.190",
                 "cli_version": "2.1.337",
                 "credential": {"kind": "subscription", "subscription_type": "max"},

@@ -7,7 +7,7 @@ is no state store in the SDK, no key-value bag on the client, no field on
 asserts has to be visible in the trace, in a file, or in the final text.
 
 That constraint is why there is no `session_state` grader. It was considered
-and dropped: none of the 49 options and none of the seven message types carries
+and dropped: none of the 50 options and none of the seven message types carries
 agent state.
 
 ## Two ways to write one

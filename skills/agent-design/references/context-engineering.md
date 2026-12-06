@@ -162,7 +162,8 @@ yours. What it removed, and what it kept:
 For an SDK agent, the article's advice is that the system prompt you write is
 where to spend time; `CLAUDE.md` stays short, mostly gotchas. Re-run your evals
 after a cut — the "start minimal, add for observed failures" process above,
-in reverse. Re-run them on a model change too: the Fable 5.2 prompting guide
+in reverse; [harness-pruning.md](harness-pruning.md) covers the same question for
+hooks, subagents and budgets. Re-run them on a model change too: the Fable 5.2 prompting guide
 (platform docs, read 2026-11-14) says that model follows style rules closely (a
 hard sentence-length limit makes prose choppy), that "answer directly" lines no
 longer suppress thinking at `medium` and above, and that prompts written for

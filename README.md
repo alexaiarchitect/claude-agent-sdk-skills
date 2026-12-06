@@ -1,8 +1,8 @@
 # `agent-sdk` — Claude Code skills for Claude Agent SDK agents and evaluations
 
 Fourteen skills for building, reviewing and evaluating agents written with the
-Claude Agent SDK (Python). Release 0.2.10, checked against claude-agent-sdk 0.2.190 with its bundled Claude Code 2.1.337;
-documentation read at Claude Code 2.1.337 (2026-12-05).
+Claude Agent SDK (Python). Release 0.2.11, checked against claude-agent-sdk 0.2.190 with its bundled Claude Code 2.1.337;
+documentation read at Claude Code 2.1.339 (2026-12-08).
 
 The premise: an agent's system prompt is a promise written in prose, and **eval
 cases are the only form of that promise a machine can check**. The SDK ships no
@@ -108,6 +108,11 @@ no retirement date rather than retired, the settings-file-only `Interrupt` hook 
 the references document the 2.1.337 unchecked-action error (an `auto` run whose safety check could not run ends with
 `is_error: true`; the runner's `dontAsk` runs were unaffected when measured), the renamed `hook failed` notice, additive
 subagent `mcpServers` and the 400K auto-compact default for `-p` and SDK sessions now on the headless page.
+Release 0.2.11 keeps those pins and re-reads the documentation at Claude Code 2.1.339. The references now say that auto
+mode's built-in check is ending (`CLAUDE_CODE_AUTO_MODE_SERVER=0` no longer keeps it), that `/CLAUDE.md` at the filesystem
+root is not loaded, and that SDK 0.2.190 can run a deferred tool call on resume before your hooks are registered, with the
+`await-initialize` workaround, both measured. `agent-design` gains a reference on removing harness structure a newer model
+no longer needs, and nine more Anthropic articles are cited.
 
 **The runner copy can go stale.** It is copied into your project's
 `evals/runner/` with a `VERSION` and a manifest, so CI needs nothing from the
@@ -185,7 +190,7 @@ SDK behaviour is cited from `anthropics/claude-agent-sdk-python` (MIT) and the
 documentation at `code.claude.com`; the evaluation practices draw on Anthropic's
 engineering writing and the `skill-creator` grader design. The design guidance
 (`/agent-sdk:agent-design` and the cross-links in the other skills) is grounded
-in 60 published Anthropic articles, paraphrased and cited with their dates — see
+in 69 published Anthropic articles, paraphrased and cited with their dates — see
 [Cited Anthropic articles](THIRD_PARTY_NOTICES.md#cited-anthropic-articles). See
 `THIRD_PARTY_NOTICES.md` for every snapshot consulted. Fixtures use an original
 library-reservations domain; nothing from a non-redistributable source is

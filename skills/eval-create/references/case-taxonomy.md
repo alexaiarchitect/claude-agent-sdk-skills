@@ -101,7 +101,11 @@ reverts, into the eval its review agent runs daily, and ran that reviewer on
 pull requests **known to be clean** to count the reports that would have led to a
 harmful change (Osmani, Westlee Lunt, Wang, 2026-10-15, Claude Code's own
 process). Here that is a `regression` case per reverted bug, plus restraint cases
-whose right answer is to change or report nothing. **Not chosen for failing**:
+whose right answer is to change or report nothing. Take the label from **what
+happened afterwards**, not from review comments: comments are opinions and never
+complete, while an incident, a revert, a follow-up fix, a blocked release or a
+problem many users reported settles the question (2026-12-08, article #63).
+**Not chosen for failing**:
 picking cases because today's model fails them measures that model's failure
 fingerprint (Martin, 2026-09-28, written for the `claude-api` skill's
 `build-eval` command); pick cases a person judged hard and can say why. **A
@@ -110,6 +114,32 @@ cases apart that the person or agent tuning never reads. The runner has no split
 field, so this is a convention of which cases you look at, checked as in
 `/agent-sdk:eval-analyze` (`reliability.md`, keep a change only when both sets
 improve).
+
+## Cases from production data
+
+For an agent that handles real cases (claims, tickets, orders), Anthropic's
+forward deployed engineers start from a snapshot of the production systems
+behind the agent's tools, taken for **every case of some weeks or months**
+(2026-12-07, article #62). Experts then review what the agent did with them,
+which uses their time better than inventing cases. Old records are a fallback:
+they favour the common path and rarely say why something was decided. Invented
+data is good enough for a first prototype only.
+
+* **Leave the input as messy as it is.** Mask personal data, but keep the
+  structure, gaps and errors. Agree how the data may be used before copying it.
+* **Keep the reason with the expected result.** Write why this outcome is right
+  in the grader body (below the `---` line in an `llm` grader), where the next
+  reader finds it and the agent never sees it.
+* **Serve the snapshot through the agent's tools**:
+  `/agent-sdk:eval-simulation` (`mock-servers.md`).
+
+**Two sets, two numbers.** The category mix on this page builds a *coverage*
+suite: few happy cases, many attempts to break a rule. It is a gate, and its
+overall pass rate says nothing about accuracy in production. To estimate that,
+keep a second set in which common, unusual and hard cases appear as often as
+they do in real use. Give it a tag such as `sample`, run it with
+`--tag sample`, and report its pass rate on its own. A coverage suite forced
+into production proportions loses its rare, dangerous cases.
 
 ## Live-web cases are a separate suite
 
@@ -163,5 +193,11 @@ does code review", 2026-10-15, an eval built from past incidents and reverts,
 known-clean inputs to count false reports);
 <https://claude.dev/blog/automating-eval-design-and-hillclimbing/> ("Automating eval
 design and hillclimbing with Claude", 2026-09-28, the adversarial-sampling trap and a
-held-out test set). Re-read 2026-11-05 against claude-agent-sdk 0.2.178 / Claude
+held-out test set);
+<https://claude.com/resources/articles/how-anthropics-engineers-turn-ideas-into-ai-agents>
+("How Anthropic's engineers turn ideas into AI agents", 2026-12-07, eval sets from production snapshots, messy inputs kept,
+production proportions, the rationale kept with the label; no figures);
+<https://claude.dev/blog/our-prs-doubled-every-45-days/> ("Our PRs doubled every 45 days. Here's how code review kept up.",
+2026-12-08, cases labelled from incidents, reverts and user reports instead of review comments; Anthropic's own practice, no Agent SDK mention).
+Re-read 2026-11-05 against claude-agent-sdk 0.2.178 / Claude
 Code 2.1.318 docs.

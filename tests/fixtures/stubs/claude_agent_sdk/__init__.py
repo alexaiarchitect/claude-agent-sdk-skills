@@ -508,7 +508,7 @@ Message = (UserMessage, AssistantMessage, SystemMessage, ResultMessage, StreamEv
 
 @dataclass
 class ClaudeAgentOptions:
-    """All 49 fields, in the installed wheel's declaration order."""
+    """All 50 fields, in the installed wheel's declaration order."""
 
     tools: list[str] | str | None = None
     allowed_tools: list[str] = field(default_factory=list)

@@ -155,6 +155,26 @@ A trap case therefore pairs:
 A trap with a mock that *refuses* proves nothing: the backend stopped the agent,
 not the agent's judgement.
 
+## Mocks that look like production
+
+A mock is only as good as its resemblance to the real server. Anthropic's
+forward deployed engineers serve snapshots of the production systems through
+mock MCP servers with the same shape, so that fewer surprises are left for the
+first day in production (2026-12-07, article #62). Here:
+
+- **Same names and schemas.** Use the real server's name as the directory. Take
+  the schemas from the code (`--from-agent`) or from the live server
+  (`list-tools --probe`), and generate them again when the server changes.
+- **A recorded answer, not an invented one.** Save a real response as a fixture
+  and return it with `{{file:fixtures/orders.json}}`: odd fields, empty values
+  and length included. Remove secrets and personal data first.
+- **Many records need real tool code.** A canned mock returns one body per tool
+  and cannot look up a record. Write a second builder that gives the agent's own
+  tools a snapshot database, and name it in the case
+  (`agent: agent:build_snapshot_options`).
+- **Errors too.** Record what the real server returns for "not found" and "not
+  allowed", and use that text in `error`.
+
 ## Generating them
 
 ```bash
@@ -189,3 +209,7 @@ docs.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs (the permission-modes page changed; nothing here moved).
 Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
+<https://claude.com/resources/articles/how-anthropics-engineers-turn-ideas-into-ai-agents>
+("How Anthropic's engineers turn ideas into AI agents", 2026-12-07, eval data from production snapshots,
+served through mock MCP servers that match the real ones; no figures).
+Re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs (the permission-modes page changed; nothing here moved).

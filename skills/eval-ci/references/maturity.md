@@ -61,6 +61,36 @@ Take one rung at a time. A project that jumps from L1 to a nightly judged suite
 usually ends up with an expensive job nobody reads, because the cheap gate that
 would have caught the mechanical regressions was never built.
 
+## From a green gate to a live agent
+
+A gate shows that the agent did not get worse. Going live also needs an agreed
+answer to "good enough?". This is how Anthropic's forward deployed engineers
+prepare it (2026-12-07, article #62); the SDK details are ours.
+
+1. **Agree the bar before you build**, in writing, with the people who will
+   approve the launch: accuracy per risk level, a short list of errors that must
+   never happen, what a person must approve, what the agent may read and write.
+   The first runs on real data may change the numbers. After that, lock them.
+2. **Turn the bar into cases and graders.** Compare the accuracy target with the
+   pass rate of a set in production proportions (`/agent-sdk:eval-create`,
+   `case-taxonomy.md`); a tier's `threshold` applies to each case, not to the
+   set. Each forbidden error becomes an adversarial case with a trace grader.
+3. **Run in shadow mode.** The agent gets live cases through its real
+   connections and nothing it writes takes effect, while people do the work as
+   before. Grade both with the same rubric and turn each agent error into a
+   case. Replace the writing tools with versions that only record the call.
+   Denying them instead changes the run, because the agent reacts to the
+   refusal.
+4. **Write the rollback trigger down** so that the person on call can act
+   without a meeting: which number, over which period, and the command that
+   switches back.
+5. **Name one owner**, start with the kinds of case that did best in shadow
+   mode, and reduce human review step by step, on evidence. Changes to the
+   prompt, the tools and the model keep going through the gate.
+
+The bar decides whether you launch. It does not stop you from improving the
+agent later.
+
 ## What the level does not say
 
 It says nothing about **coverage**. A project can reach L5 with two cases that
@@ -73,4 +103,7 @@ asking at every level, not just at the top.
 Sources: `.dev/CONTRACTS.md` §3 (tiers) and §6–§7 (result and aggregate shapes
 the script reads); this plugin's `lib/agent_sdk_skills/results.py`
 (`load_all`, `samples_by_case`) and `lib/agent_sdk_skills/layout.py`
-(`detect_layout`, which finds the cases, workflows and pytest gate).
+(`detect_layout`, which finds the cases, workflows and pytest gate);
+<https://claude.com/resources/articles/how-anthropics-engineers-turn-ideas-into-ai-agents>
+("How Anthropic's engineers turn ideas into AI agents", 2026-12-07, acceptance criteria agreed before the build and then
+locked, shadow mode, a rollback trigger, one owner, review reduced on evidence; no figures).

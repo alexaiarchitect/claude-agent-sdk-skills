@@ -265,14 +265,15 @@ def make_cwd(case: str, run: int) -> Path:
 
 
 def child_env(case: Case, config: Config) -> dict[str, str]:
-    """The environment the run's subprocess inherits.
+    """The environment of the case's `scaffold_script`, and of nothing else.
 
-    `ClaudeAgentOptions.env` can only *override* an inherited variable, never
-    remove one, so `trace.redact_env` names are scrubbed from this copy here — the
-    only level at which removal is possible. It still cannot promise the child
-    never sees a variable the parent shell exported into some other name; the
-    `init` event's `api_key_source` is the honest read-back of what the child
-    actually resolved.
+    A copy of the runner's environment without the `trace.redact_env` names, plus
+    the case's `env`. The agent and its tools do not get it: the SDK starts the CLI
+    with the runner's own environment merged with `ClaudeAgentOptions.env`
+    (:func:`run_options_env`), which can only *override* an inherited variable,
+    never remove one. So `trace.redact_env` does not hide a key from the agent;
+    unset the key in the shell that starts the runner. The `init` event's
+    `api_key_source` is the read-back of what the CLI actually resolved.
     """
     env = dict(os.environ)
     for name in config.trace.get("redact_env") or []:

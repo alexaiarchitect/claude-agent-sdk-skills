@@ -139,7 +139,7 @@ Use it verbatim; a sibling skill's scripts are at
 |---|---|
 | How the runner drives a persona, and what it costs per turn | [user-simulation.md](references/user-simulation.md) |
 | The persona file shape, behaviour instructions, rubrics, worked examples | [personas.md](references/personas.md) |
-| Mock file format, substitutions, `expect`, trap mocks, `mock_calls` | [mock-servers.md](references/mock-servers.md) |
+| Mock file format, substitutions, `expect`, mocks that match production, trap mocks, `mock_calls` | [mock-servers.md](references/mock-servers.md) |
 | The faults file, deny vs. updatedInput vs. updatedToolOutput, seeded probability | [fault-injection.md](references/fault-injection.md) |
 
 ## Scripts

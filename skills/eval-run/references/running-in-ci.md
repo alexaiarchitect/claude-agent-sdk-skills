@@ -151,6 +151,13 @@ exit on an unreachable plugin registry (2.1.336); and an `auto`-mode run whose s
 were unaffected in the 2026-12-05 probe. The `plugin-evals` page (2026-12-05) drops `NotebookRead` and `AskUserQuestion`
 from the pre-approved read-only tools and withholds most of the shell environment from a case.
 
+From 2.1.339 (changelog, paraphrased; **not** in the bundled 2.1.337, so it matters when a job installs `claude`
+itself): the Linux binary needs a stack limit of 540 KB or more and may not start with `vm.overcommit_memory=2`, when an
+x64 build runs under Rosetta, or with some `ulimit -d` limits below 7 GB, so a locked-down runner can fail before the
+first case; and a duration such as `60s` in a numeric environment variable is ignored, so write `60000`. An `auto` run
+behind a gateway that drops the server's check needs allow rules, because nobody can answer the prompt (docs
+2026-12-08); the runner's `dontAsk` already works that way.
+
 Two docs points of 2026-11-17 for parallel jobs. Two `claude -p` runs (or SDK clients) that resume **the same
 session at once** write to one transcript and can lose messages: a matrix that resumes a shared session gives each
 leg `--fork-session` (`fork_session=True`). `--permission-prompts none` lasts one run, while
@@ -203,3 +210,4 @@ Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs (the 2.1.333–2.1.334 changelog sections).
 Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
+Re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs (the 2.1.339 changelog section, `permission-modes`).

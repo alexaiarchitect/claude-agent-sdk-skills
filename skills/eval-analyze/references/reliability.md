@@ -136,6 +136,32 @@ guards against it. Lance Martin's write-up (2026-09-28; the `claude-api` skill's
   regression, and treat train up with held-out flat as overfitting;
 - a gain within noise is not a gain: do not merge it.
 
+**A removal has a different bar.** When you take something out of the agent (a rule, a
+review step, a subagent), the score need not improve: keep the cut if neither set gets
+worse by more than the noise and the cost does not rise. "No worse" is hard to show with
+few runs, so use more of them than for an improvement (`/agent-sdk:agent-design`,
+`harness-pruning.md`).
+
+## With and without: is this part still needed?
+
+Run the same cases twice, once with the part and once without it. For skills,
+Anthropic's skill-creator team uses this to see when one has become unnecessary
+(2026-03-03, article #67): if the model passes the skill's cases without the skill, it
+may no longer need it. That applies to skills that teach an ability. A skill that
+records how your team works stays, and its cases check that the work still follows it.
+
+- **Without** means `skills=[]`, which hides all skills from the main agent; `None` does
+  not switch them off. Keep the skill files out of the run directory too, because the
+  agent can still read them with `Read` or `Bash`.
+- **With** needs a step in this runner: it sets `setting_sources=[]` and a new working
+  directory, so project skills don't load. Load the skill as a local plugin (`plugins`)
+  in the builder, and check in the trace that the agent used it.
+- **Test the trigger separately**: prompts that should start the skill, and similar ones
+  that should not.
+- **When both versions pass, compare them blind.** Show a judge both answers without
+  saying which is which, and again in the opposite order, because judges favour a
+  position. An `llm` grader sees one run only, so this is a script you write.
+
 ## Scoring a checker: reviewers, bug finders and judges
 
 When the thing under test is itself a checker — a review agent, a bug finder, an
@@ -154,6 +180,12 @@ team's code-review eval (2026-10-15, article #27):
   next change would only fit the tuning set;
 - **prune** checks, verification steps and written rules on a routine, not only
   when they break.
+- **replay it on history before it decides anything**: Anthropic's team for code review
+  (2026-12-08, article #63) tuned a classifier that decides which changes need a person
+  on a year of past changes, with part of them held out. A decision tree over files,
+  size and risk flagged too many safe changes; a plain description of the system, with
+  its risks and what is expensive to repair, did better. So try the description first,
+  measure precision as well as recall, and keep adding what really happened to the set;
 - **earn a rule, and keep the verifier trustworthy**: the team's PR-follow-up guide
   (2026-11-24, article #50) writes a review rule only after a pattern repeats on at
   least two PRs, has a person approve the change that adds it, and deletes rules that
@@ -205,7 +237,11 @@ differences, power analysis; written for 2024 model benchmarks, applied here to 
 <https://www.anthropic.com/research/finding-logic-bugs> ("Finding logic bugs without general-purpose bug oracles",
 2026-12-02, three runs per item, blind and informed variants, no feedback during a run; security research, no Agent SDK mention);
 <https://claude.dev/blog/the-work-after-you-open-a-pr/> ("A practical guide to shipping with Claude Code", 2026-11-24, a rule only after a pattern repeats on two PRs, a person approves it,
-rules deleted, flaky verification fixed first; the Claude Code team's practice, no Agent SDK mention).
+rules deleted, flaky verification fixed first; the Claude Code team's practice, no Agent SDK mention);
+<https://claude.com/resources/articles/improving-skill-creator-test-measure-and-refine-agent-skills> ("Improving skill-creator: Test, measure, and
+refine Agent Skills", 2026-03-03, runs with and without a skill, ability against preference skills, blind comparison, trigger tests; no Agent SDK mention);
+<https://claude.dev/blog/our-prs-doubled-every-45-days/> ("Our PRs doubled every 45 days. Here's how code review kept up.", 2026-12-08, a classifier replayed on
+held-out history, a description instead of a decision tree, outcomes fed back; Anthropic's own practice, no Agent SDK mention).
 Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.

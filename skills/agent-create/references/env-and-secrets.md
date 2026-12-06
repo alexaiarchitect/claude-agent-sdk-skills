@@ -20,10 +20,11 @@ that takes effect on its own.
 
 `ClaudeAgentOptions.env` passes variables down to the CLI subprocess, but it
 can only *override* an inherited variable, never remove one. If the parent
-shell exported `ANTHROPIC_API_KEY`, the child sees it. That is why the runner
-scrubs the names listed in `trace.redact_env` from its own environment copy
-before spawning, and why the trace records what the child actually resolved
-rather than what the config asked for.
+shell exported `ANTHROPIC_API_KEY`, the child sees it. The runner's
+`trace.redact_env` does not change that: it removes the listed names only from
+the environment of a case's `scaffold_script`. To keep a key from the agent,
+unset it in the shell that starts the runner. The trace records what the child
+actually resolved, not what the config asked for.
 
 ## 2. The credential is resolved by the CLI, not by your code
 

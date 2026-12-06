@@ -13,11 +13,11 @@ named in `.dev/VERIFIED-FACTS.md` and is re-pinned at each upstream sync.
 
 from __future__ import annotations
 
-__version__ = "0.2.10"
+__version__ = "0.2.11"
 
 #: The runner package version this plugin ships under `runner/agent_sdk_evals/`.
 #: A project's copy carries its own `VERSION`; `runner_version.py` compares them.
-RUNNER_VERSION = "0.2.10"
+RUNNER_VERSION = "0.2.11"
 
 #: The `claude-agent-sdk` release the rules were checked against, and the
 #: oldest release the runner is known to work with (`ResultError` and the
@@ -75,7 +75,12 @@ RUNNER_VERSION = "0.2.10"
 #: unchanged (50 options, 6 permission modes, 10 hook events). Its CHANGELOG.md has
 #: no entry past 0.2.178; cite the release page. sdk `main` `6a1d71e` is one
 #: unreleased commit ahead (with `session_store` set, `continue_conversation` no
-#: longer sends `--continue`; checked 2026-12-05).
+#: longer sends `--continue`; checked 2026-12-05). On 2026-12-08 sdk `main` is
+#: `57b4e4b`, two unreleased commits past v0.2.190: `57b4e4b` passes
+#: `--await-initialize` on a resume with the bundled CLI, so a call that a
+#: `PreToolUse` hook deferred waits for the hooks. 0.2.190 has the bug (measured
+#: 2026-12-08). Neither commit touches `types.py`, so no citation moves and the
+#: pins stay.
 SDK_TARGET = "0.2.190"
 SDK_MIN_SUPPORTED = "0.2.140"
 CLI_BUNDLED_WITH_TARGET = "2.1.337"
@@ -96,7 +101,9 @@ CLI_BUNDLED_WITH_TARGET = "2.1.337"
 #: 2.1.334 changelogs folded; no SDK release, sdk main two CLI-bump commits ahead).
 #: docs re-read 2026-12-05 (67 of 91 pages changed, 0 new), CLI 2.1.337 (2.1.335,
 #: 2.1.336 and 2.1.337 changelogs folded; bundled with claude-agent-sdk 0.2.190).
-DOCS_READ_AT_CLI = "2.1.337"
+#: docs re-read 2026-12-08 (31 of 91 pages changed, 0 new), CLI 2.1.339 (changelog
+#: folded; 2.1.338 was never published). 2.1.339 is npm `next`, read but not bundled.
+DOCS_READ_AT_CLI = "2.1.339"
 
 #: Model policy. Ids from platform.claude.com/docs/en/models/overview and
 #: .../about-claude/model-deprecations (read 2026-10-11, re-read 2026-11-14:

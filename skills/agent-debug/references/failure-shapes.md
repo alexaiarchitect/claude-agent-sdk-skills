@@ -78,8 +78,10 @@ ordinary request read as one it should decline.
 The result has `is_error` set with `stop_reason: tool_deferred_unavailable`: a `PreToolUse` hook deferred a call, and
 when the session resumed the tool was gone (typically its MCP server was not connected). `deferred_tool_use` names the
 call. Not an API error and not the agent's fault. Layer: eval. Resume with the tools the deferring session had. Resumed
-**with a prompt**, by default the prompt doesn't reach Claude and the call stays pending (docs 2026-11-17); to go on without
-the tool, "drop the call".
+**with a prompt**, by default the prompt doesn't reach Claude and the call stays pending (docs 2026-11-17); to go on
+without the tool, "drop the call". The opposite shape: the deferred call **ran on resume and no `PreToolUse` hook saw
+it**. SDK 0.2.190 can register hooks after Claude Code starts that call (measured 2026-12-08). Layer: harness; resume
+with `extra_args={"await-initialize": None}` (`../../agent-harness/references/hooks-catalog.md`).
 
 ## result for another prompt (read by hand; the runner notes it)
 
@@ -124,7 +126,9 @@ crashed Node or Python hook shows its stack instead of one line.
 | `Usage credits ran out before the response was finished.` | a subscription run hit its usage credits mid-reply | quota: not the agent |
 | `Invalid JSON provided to --settings` / `…to the settings option` | the settings string doesn't parse (TS `query()` fails from 0.3.330) | options: validate the JSON |
 | `Held a message from <sender>` / `Dropped the held message…` (`-p` stderr, 2.1.328) | a cross-session message waited or was dropped | harness: nothing in the agent |
-| `Auto mode fell back to billed classifier requests` | auto mode's classifier checks now bill as requests; with `denyInsteadOfPrompting` the notice is skipped and actions that need them are denied | options: accept the cost or leave `auto` (`permission-model.md`) |
+| `Auto mode fell back to billed classifier requests` | the server's check did not reach the session, so Claude Code sends its own classifier requests, billed where the API still accepts them; with `denyInsteadOfPrompting` the notice is skipped and actions that need them are denied | harness: have the gateway pass the server's check through, or leave `auto`; `CLAUDE_CODE_AUTO_MODE_SERVER=0` is no longer a remedy (docs 2026-12-08, `permission-model.md`) |
+| `Auto mode can't check actions in this session, so this one needs your approval` | the same cause once the API refuses those fallback requests (interactive terminal; a `-p` or SDK run has nobody to ask) | harness: as above, then restart the session (`/clear` isn't enough); give unattended runs allow rules |
+| `No data for <n>s. The site or this network isn't answering.` | WebFetch got nothing for `CLAUDE_CODE_WEBFETCH_SILENCE_MS` (30 s by default from 2.1.336) | host: check egress; raise the variable for a slow site |
 | `Claude stopped here because <model> now requires usage credits` | the mid-session Fable usage-credits consent prompt went unanswered, so the turn ended | credentials: answer it before `dialogExpiry`, or pin another model |
 | `Your organization's policy could not be read, so this session cannot run a turn.` | managed policy failed to load | credentials: send it to the administrator |
 | `[not run: blocked by hook: <reason>]` / `Not run in /<name>` / `Ran anyway in /<name>` | a `PreSkillShellCommand` hook refused (or failed open on) a skill's injected shell line (2.1.332) | harness: the settings hook, not the agent |
@@ -157,12 +161,13 @@ mid-way, the turn continues from the partial output (2026-12-01). To check an MC
 --output-format stream-json --verbose` and look for the server as `connected` in `init`'s `mcp_servers` (a still-connecting
 one shows `pending`).
 
-Stream shapes new in 2.1.333–2.1.337 (changelog and measured 2026-12-01 and 2026-12-05): stream-json output can carry
-`keep_alive` lines (the SDK 0.2.189 parser skips unknown types; a raw-trace reader must too; none seen on 2.1.337); `init` and
-`result` gain an undocumented ISO `written_at` key, and 2.1.334's `init` lists 24 capabilities (`lifecycle_idle_v1` added),
-2.1.337's 25 — tolerate both, never require them. An SDK session whose host process is gone now has its background commands, monitors and wakeups ended unless
-`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`. On 2.1.334 a run on most 1M models compacts near 367K tokens, not near 1M,
-unless the window is set (`agent-harness/references/context-and-settings.md`): an earlier compaction is not a bug.
+Stream shapes new in 2.1.333–2.1.339 (changelog and measured 2026-12-01, 2026-12-05 and 2026-12-08): stream-json output can
+carry `keep_alive` lines (the SDK 0.2.189 parser skips unknown types; a raw-trace reader must too; none seen on 2.1.337); `init`
+and `result` gain an undocumented ISO `written_at` key, and 2.1.334's `init` lists 24 capabilities (`lifecycle_idle_v1` added),
+2.1.337's 25 and 2.1.339's 27 — tolerate all, never require them. An SDK session whose host process is gone now has its
+background commands, monitors and wakeups ended unless `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`. On 2.1.334 a run on most 1M
+models compacts near 367K tokens, not near 1M, unless the window is set (`agent-harness/references/context-and-settings.md`): an
+earlier compaction is not a bug.
 
 ## wrong_path_right_answer (Q3)
 
@@ -213,38 +218,28 @@ as no decision. Layer: **harness**. Fix: `on_failure="block"` on the guard's `Ho
 Claude Code 2.1.317+; `HOK011`), `return {}` on every path where it has no opinion, and let errors propagate rather
 than catching them and returning `{}`. See `../../agent-harness/references/hooks-catalog.md`.
 
-Sources: this plugin's `lib/agent_sdk_skills/trajectory.py`; result fields per
-`https://code.claude.com/docs/en/agent-sdk/python` (`ResultMessage`, `permission_denials`, `is_error` and the
-`stop_reason`-first order), `https://code.claude.com/docs/en/hooks` (`tool_deferred_unavailable` on resume), re-read 2026-10-24
-against claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs; the `max_turns` measurement in `.dev/VERIFIED-FACTS.md`;
-`https://code.claude.com/docs/en/agent-sdk/agent-loop` (the `max_turns` "+1" rule);
-<https://www.anthropic.com/research/effective-harnesses-for-long-running-agents> ("Effective harnesses for long-running agents",
-2025-11-26, the two long-run failure modes and the progress-file / feature-list / one-feature-per-session fix);
-<https://www.anthropic.com/research/april-23-postmortem> ("An update on Claude Code quality reports", 2026-04-23, the three
-harness changes behind the harness-regression shape);
-<https://www.anthropic.com/research/investigating-unintended-model-actions> ("Investigating unintended model actions in our
-evaluations and internal use", 2026-10-09, form submission, gated data and URL-shortener workarounds as persistence);
-<https://www.anthropic.com/research/alignment-assessment-ukaisi> ("An alignment assessment of the UK AISI cybertesting
-incident", 2026-10-23, a misconfigured task pushing the agent toward a third party);
-`https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails` (the guard-failed-open shape; both
-paths measured by this plugin on 2026-11-04); `https://code.claude.com/docs/en/model-config` (current effort defaults). Re-read
-2026-11-04 against claude-agent-sdk 0.2.178 / Claude Code 2.1.318 docs.
+Sources: this plugin's `lib/agent_sdk_skills/trajectory.py`; result fields per `https://code.claude.com/docs/en/agent-sdk/python` (`ResultMessage`, `permission_denials`, `is_error`
+and the `stop_reason`-first order), `https://code.claude.com/docs/en/hooks` (`tool_deferred_unavailable` on resume), re-read 2026-10-24 against claude-agent-sdk 0.2.174 / Claude
+Code 2.1.310 docs; the `max_turns` measurement in `.dev/VERIFIED-FACTS.md`; `https://code.claude.com/docs/en/agent-sdk/agent-loop` (the `max_turns` "+1" rule);
+<https://www.anthropic.com/research/effective-harnesses-for-long-running-agents> ("Effective harnesses for long-running agents", 2025-11-26, the two long-run failure modes and the
+progress-file / feature-list / one-feature-per-session fix); <https://www.anthropic.com/research/april-23-postmortem> ("An update on Claude Code quality reports", 2026-04-23, the
+three harness changes behind the harness-regression shape); <https://www.anthropic.com/research/investigating-unintended-model-actions> ("Investigating unintended model actions in
+our evaluations and internal use", 2026-10-09, form submission, gated data and URL-shortener workarounds as persistence);
+<https://www.anthropic.com/research/alignment-assessment-ukaisi> ("An alignment assessment of the UK AISI cybertesting incident", 2026-10-23, a misconfigured task pushing the agent
+toward a third party); `https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails` (the guard-failed-open shape; both paths measured by this plugin on
+2026-11-04); `https://code.claude.com/docs/en/model-config` (current effort defaults). Re-read 2026-11-04 against claude-agent-sdk 0.2.178 / Claude Code 2.1.318 docs.
 `https://code.claude.com/docs/en/agent-sdk/troubleshooting` ("Large tool calls and results", "Streaming input"),
-`https://code.claude.com/docs/en/agent-sdk/streaming-vs-single-mode` (interrupt), the Python page's `tool_deferred_unavailable`
-bullets and the claude-agent-sdk 0.2.189 `ResultMessage` docstrings (`types.py:1798-1824`), all read 2026-11-17; the 2.1.326
-changelog (retry output, hook stack traces); <https://code.claude.com/docs/en/errors> ("Error reference", 2026-11-21, the
-message table above), <https://code.claude.com/docs/en/agent-sdk/hooks> ("Intercept and control agent behavior with hooks",
-2026-11-21, the `updatedInput` line), <https://code.claude.com/docs/en/authentication> ("Authentication", 2026-11-21, `Sign-in
-ends` and `Warning: this sign-in`), <https://code.claude.com/docs/en/hooks> ("Hooks reference", 2026-11-21, denial `reason`
-forms), the 2.1.327–2.1.332 changelog sections; <https://code.claude.com/docs/en/errors> (2026-11-28, the new message rows, the
-retry cap and watchdog stops; 2026-12-05, `Could not compact`, `Didn't start session`, `Not logged in`),
-<https://code.claude.com/docs/en/hooks> (2026-12-05, `hook failed`; 2026-11-28, the `-p` PermissionRequest denial,
-`PreSkillShellCommand`), <https://code.claude.com/docs/en/headless> (2026-11-28, a result followed by another turn); the
-default-mode denial measured by this plugin on 2026-11-28 (0.2.189 / 2.1.332); <https://code.claude.com/docs/en/errors>
-(2026-12-01, continuation, `TMPDIR`, the MCP check), `permission-modes`, `model-config` and `costs` (2026-12-01, the countdown,
-Cowork and check-in strings), the 2.1.333–2.1.337 changelog sections, the 2.1.333 and 2.1.334 `init` measured 2026-12-01;
-`env-vars`, `headless`, `permission-modes` and `agent-sdk/troubleshooting` (2026-12-05: the unchecked-actions variable, closed
-stdout, the startup notices, `cwd`); the 2.1.337 `init` and the `dontAsk` probe measured 2026-12-05.
-Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
-Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.
-Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
+`https://code.claude.com/docs/en/agent-sdk/streaming-vs-single-mode` (interrupt), the Python page's `tool_deferred_unavailable` bullets and the claude-agent-sdk 0.2.189
+`ResultMessage` docstrings (`types.py:1798-1824`), all read 2026-11-17; the 2.1.326 changelog (retry output, hook stack traces); <https://code.claude.com/docs/en/errors> ("Error
+reference", 2026-11-21, the message table above), <https://code.claude.com/docs/en/agent-sdk/hooks> ("Intercept and control agent behavior with hooks", 2026-11-21, the
+`updatedInput` line), <https://code.claude.com/docs/en/authentication> ("Authentication", 2026-11-21, `Sign-in ends` and `Warning: this sign-in`),
+<https://code.claude.com/docs/en/hooks> ("Hooks reference", 2026-11-21, denial `reason` forms), the 2.1.327–2.1.332 changelog sections; <https://code.claude.com/docs/en/errors>
+(2026-11-28, the new message rows, the retry cap and watchdog stops; 2026-12-05, `Could not compact`, `Didn't start session`, `Not logged in`),
+<https://code.claude.com/docs/en/hooks> (2026-12-05, `hook failed`; 2026-11-28, the `-p` PermissionRequest denial, `PreSkillShellCommand`),
+<https://code.claude.com/docs/en/headless> (2026-11-28, a result followed by another turn); the default-mode denial measured by this plugin on 2026-11-28 (0.2.189 / 2.1.332);
+<https://code.claude.com/docs/en/errors> (2026-12-01, continuation, `TMPDIR`, the MCP check), `permission-modes`, `model-config` and `costs` (2026-12-01, the countdown, Cowork and
+check-in strings), the 2.1.333–2.1.337 changelog sections, the 2.1.333 and 2.1.334 `init` measured 2026-12-01; `env-vars`, `headless`, `permission-modes` and
+`agent-sdk/troubleshooting` (2026-12-05: the unchecked-actions variable, closed stdout, the startup notices, `cwd`); the 2.1.337 `init` and the `dontAsk` probe measured 2026-12-05;
+`errors`, `auto-mode-classifier-billing` and `env-vars` (2026-12-08: refused fallback requests, the WebFetch limit), the 2.1.339 changelog section, the 2.1.339 `init` and the
+deferred resume measured 2026-12-08.
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs; re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs; re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs; re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs.

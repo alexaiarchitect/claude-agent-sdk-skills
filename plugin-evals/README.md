@@ -68,6 +68,10 @@ files in a plugin's `bin/` folder, with `--strict` failing on them (this plugin 
 notes into personal and project configuration, and says most of the shell environment is withheld from a case; no
 grammar change.
 
+On 2026-12-08 the local `claude` is **2.1.339** (npm `next`; `latest` and the CLI bundled with claude-agent-sdk 0.2.190 are
+2.1.337, and 2.1.338 was never published). The 2.1.339 changelog says nothing about `claude plugin eval`, the
+`plugin-evals` page did not change, and cases were not re-run.
+
 **Run from a folder whose ancestors can all be examined (measured 2026-10-24).**
 On 2.1.310 `--scaffold` stats every ancestor of the suite first and refuses the
 whole suite if one fails: `✗ /Users/alex/Documents: Documents could not be

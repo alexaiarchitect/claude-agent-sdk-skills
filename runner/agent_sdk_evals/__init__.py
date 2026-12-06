@@ -67,7 +67,11 @@ MODEL_ENV_VAR = "CLAUDE_MODEL"
 #: bundles 2.1.337, so read and bundled agree again. Its `types.py` gains one
 #: docstring line (citations past line 2568 move by one); its CHANGELOG.md has no
 #: entry past 0.2.178; sdk main `6a1d71e` is one unreleased commit ahead.
-DOCS_READ_AT_CLI = "2.1.337"
+#: docs re-read 2026-12-08 (31 of 91 pages changed, 0 new), CLI 2.1.339 (changelog
+#: folded; 2.1.338 was never published). The pins stay at claude-agent-sdk 0.2.190
+#: with its bundled 2.1.337, so 2.1.339 is read, not bundled; sdk main `57b4e4b` is
+#: two unreleased commits ahead.
+DOCS_READ_AT_CLI = "2.1.339"
 
 #: The plugin's model policy, copied here so a run can grade a model id without
 #: the plugin's library (a test asserts the four copies are equal). `CURRENT` are
@@ -263,6 +267,16 @@ RUN_ENV_DEFAULTS = {"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
 #: - The 0.2.190 transport sends valued options as one `--flag=value` argument;
 #:   `--settings` and `extra_args` with a plain value stay two (measured argv:
 #:   `--settings <path>`, `--autocompact 1M`). The runner builds no argv itself.
+#: Read 2026-12-08 against the Claude Code 2.1.339 changelog (not bundled: the
+#: pinned 0.2.190 carries 2.1.337), again left out of the defaults:
+#: - A numeric variable with a unit is read as written (`64k` is 64000) and a
+#:   duration such as `60s` is ignored; write plain digits in the options' `env`.
+#: - `CLAUDE_CODE_AUTO_MODE_SERVER=0` only stops asking the server for auto mode's
+#:   check; the docs no longer offer it as a way to keep the built-in one. It
+#:   concerns `auto`, and the runner's default is `dontAsk`.
+#: - 0.2.190 can run a call that a `PreToolUse` hook deferred before the SDK has
+#:   registered the hooks, when the session is resumed (measured 2026-12-08). The
+#:   runner owns `resume` and never resumes a session, so a case can't hit it.
 
 PERMISSION_MODES = ("default", "acceptEdits", "plan", "bypassPermissions", "dontAsk", "auto")
 SETTING_SOURCES = ("user", "project", "local")

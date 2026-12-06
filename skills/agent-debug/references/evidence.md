@@ -111,7 +111,9 @@ keys through the SDK and 25 capabilities, no `keep_alive` line appeared, and a `
 when auto mode's check could not run for an action (2.1.337): read `is_error` as well as `subtype`. Per the TypeScript 0.3.337 notes, transcripts
 and session stores gain `api-request-route` entries (skip unknown entry types), and a `task_notification` closing a task an
 earlier process left unfinished carries `reason`/`task_type`, which Python keeps only in the message's `.data`. A `"uuid": null` input line counts as no uuid
-from 2.1.334.
+from 2.1.334. `claude -p` on 2.1.339 (measured 2026-12-08) sends 27 capabilities and the same 32 `init` keys; before 2.1.339 a
+`Stop` hook's `last_assistant_message` (0.2.166+) could hold an earlier turn's reply when a turn ended without text (changelog), so
+read the answer from the trace, not from that field.
 
 ## Capturing fresh evidence (spends)
 
@@ -147,3 +149,4 @@ denial measured by this plugin on 2026-11-28.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs (2.1.333 stream shapes from the changelog).
 Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
+Re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs (changelog and measured `init`).

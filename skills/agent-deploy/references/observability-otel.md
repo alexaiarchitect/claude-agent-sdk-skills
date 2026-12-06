@@ -61,15 +61,19 @@ the monitoring page now documents the `tool_decision` ones and those from 2.1.31
 | `tool_decision` | `decision: "cancelled"` (Claude Code stopped waiting for a permission decision and did not run the call; `source` such as `user_abort`) | documented 2026-10-24 |
 | `tool_result`, `tool_decision` | `request_id` (the API request the call came from; from 2026-11-28 the docs say it covers Code Mode code too) | documented 2026-10-24 |
 | every event | `agent_id` (the subagent that raised it) and `parent_agent_id` (the agent that spawned or last resumed it; absent when that is the main session) | 2.1.310 |
+| `user_prompt` | `delivery.mode: "mid_turn"` (a prompt taken from the queue during a turn). It **repeats that turn's `prompt.id`**, so a join on `prompt.id` duplicates the turn's rows: join only `user_prompt` events without `delivery.mode` | 2.1.324 (docs 2026-12-08) |
+| `api_request`, `claude_code.llm_request` spans | `ttft_ms` is the time to the **first stream event**, which comes before the first token: don't chart it as token latency | 2.1.268 on the event (docs 2026-12-08) |
 | subagent finished | `total_tool_uses`, which excludes `SubagentHandback` calls (as the SDK's `totalToolUseCount`) | documented 2026-11-21 |
 
 **Alert on `claude_code.tool_decision`.** Its `decision` (`accept`, `reject`, `cancelled`) and `source` say who
 settled each call; two `source` values matter to an unattended agent: **`"config"`**, which Claude Code "also
 reports … when the permission prompt request itself fails" — a `can_use_tool` callback or
-`--permission-prompt-tool` returning an invalid result, or the input stream closing while the request is pending
-— and **`"user_abort"`**, which in Agent SDK and `-p` sessions "includes interrupting the turn while a
-`canUseTool` or `--permission-prompt-tool` permission request is pending" (treated as a reject). With
-`OTEL_LOG_TOOL_DETAILS=1` the event carries the command.
+`--permission-prompt-tool` returning an invalid result, or the input stream closing while the request is
+pending; from 2.1.336 also when a TypeScript callback or the prompt tool itself answers `decisionClassification:
+"config"` (docs 2026-12-08; no such field on Python's `PermissionResultAllow`) — and **`"user_abort"`**, which
+in Agent SDK and `-p` sessions "includes interrupting the turn while a `canUseTool` or
+`--permission-prompt-tool` permission request is pending" (treated as a reject). With `OTEL_LOG_TOOL_DETAILS=1`
+the event carries the command.
 
 **`claude_code.safety_event` is withdrawn: sent 2.1.307–2.1.311, never from 2.1.312.** The monitoring page now
 says so (2026-11-12) and points refused-call audits at `tool_decision` (`decision: "reject"`, `source: "hook"`
@@ -219,30 +223,23 @@ rows returned, so a bad query showed up in the numbers (Nair, 2026-11-17; Claude
 feature). For an SDK agent the same shape is an MCP tool over your metrics store, instrumentation the agent
 may extend in its own sandbox, and queries named and counted so its readings trace back to code.
 
-Sources: <https://code.claude.com/docs/en/agent-sdk/observability> (signal catalog, enabling export, span names, trace linking,
-tagging, end-user attribution, sensitive-data flags), <https://code.claude.com/docs/en/monitoring-usage> (metric and event
-reference, traces beta, `claude_code.safety_event` withdrawn, `app.entrypoint` values, `query_source`,
-`OTEL_EXPORTER_OTLP_PROTOCOL` default, read 2026-11-14; `tool_decision` `cancelled`, `config`, `user_abort`, `request_id`,
-`agent_id`/`parent_agent_id`, Prometheus units), <https://code.claude.com/docs/en/agent-sdk/hosting#observability>,
-<https://code.claude.com/docs/en/env-vars>; <https://github.com/Arize-ai/openinference> (package
-`openinference-instrumentation-claude-agent-sdk`); `anthropics/claude-cookbooks` `observability/opentelemetry_tracing.ipynb` at
-`a162e01` (Claude API and Managed Agents tracing); <https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md>
-(2.1.300–2.1.336 as dated above); <https://code.claude.com/docs/en/permission-modes#which-mode-a-non-interactive-run-starts-in>
-(why telemetry-off sessions could start in `auto` before v2.1.302; "Default classifier model"),
-<https://code.claude.com/docs/en/agent-sdk/cost-tracking>;
-<https://claude.com/resources/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud> ("Manage costs
-and demonstrate ROI for Claude Code on Google Cloud", 2026-10-27, cost-centre tags in `OTEL_RESOURCE_ATTRIBUTES`, cost by skill,
-plugin, agent and MCP server); the 2.1.326 changelog (host attributes, managed-hook `tool_decision`, Cowork hold) and the
-monitoring page read 2026-11-17 (`marketplace.name` on mod calls); <https://code.claude.com/docs/en/monitoring-usage>
-("Monitoring", 2026-11-21, `OTEL_RESOURCE_INCLUDE_HOST` and its troubleshooting and privacy notes, `classifier_category`
-policies, `total_tool_uses`; 2026-11-28, `assistant_response` with `tool_use_id`, Code Mode `request_id`; 2026-12-01, the Admin
-Console collector, `/status` Telemetry row, `REPL` spans; 2026-12-05, `https` endpoints, `otelHeadersHelper`, the cloud
-allowlist restart, `safe_mode`); the 2.1.327–2.1.332 changelog sections (2.1.331 `gen_ai.*` span
-attributes and 2.1.332 Desktop `service.name`, neither on the monitoring page);
-<https://claude.dev/blog/chaos-loop-claude-docs-launch/> ("Using a "chaos loop" to harden the Claude Docs launch: 60 server
-errors across billions of requests", 2026-11-17, telemetry the agent reads and extends, queries reporting rows scanned against
-returned); `claude-agent-sdk` 0.2.190 `_internal/transport/subprocess_cli.py` (env merge and trace-context injection),
-`types.py:1740` (`ModelUsage`). The two-model `model_usage` and `costBasis: "list"` were measured by this plugin on 2026-10-11
-against SDK 0.2.165 with bundled CLI 2.1.294; `safety_stops` on 2026-10-24 on CLI 2.1.310. Re-read 2026-10-11 and 2026-10-24
-(0.2.165 / 2.1.296, 0.2.174 / 2.1.310). Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs; re-read
-2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs; re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
+Sources: <https://code.claude.com/docs/en/agent-sdk/observability> (signal catalog, enabling export, span names, trace linking, tagging, end-user attribution, sensitive-data
+flags), <https://code.claude.com/docs/en/monitoring-usage> (metric and event reference, traces beta, `claude_code.safety_event` withdrawn, `app.entrypoint` values, `query_source`,
+`OTEL_EXPORTER_OTLP_PROTOCOL` default, read 2026-11-14; `tool_decision` `cancelled`, `config`, `user_abort`, `request_id`, `agent_id`/`parent_agent_id`, Prometheus units),
+<https://code.claude.com/docs/en/agent-sdk/hosting#observability>, <https://code.claude.com/docs/en/env-vars>; <https://github.com/Arize-ai/openinference> (package
+`openinference-instrumentation-claude-agent-sdk`); `anthropics/claude-cookbooks` `observability/opentelemetry_tracing.ipynb` at `a162e01` (Claude API and Managed Agents tracing);
+<https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.300–2.1.336 as dated above);
+<https://code.claude.com/docs/en/permission-modes#which-mode-a-non-interactive-run-starts-in> (why telemetry-off sessions could start in `auto` before v2.1.302; "Default classifier
+model"), <https://code.claude.com/docs/en/agent-sdk/cost-tracking>; <https://claude.com/resources/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud>
+("Manage costs and demonstrate ROI for Claude Code on Google Cloud", 2026-10-27, cost-centre tags in `OTEL_RESOURCE_ATTRIBUTES`, cost by skill, plugin, agent and MCP server); the
+2.1.326 changelog (host attributes, managed-hook `tool_decision`, Cowork hold) and the monitoring page read 2026-11-17 (`marketplace.name` on mod calls);
+<https://code.claude.com/docs/en/monitoring-usage> ("Monitoring", 2026-11-21, `OTEL_RESOURCE_INCLUDE_HOST` and its troubleshooting and privacy notes, `classifier_category`
+policies, `total_tool_uses`; 2026-11-28, `assistant_response` with `tool_use_id`, Code Mode `request_id`; 2026-12-01, the Admin Console collector, `/status` Telemetry row, `REPL`
+spans; 2026-12-05, `https` endpoints, `otelHeadersHelper`, the cloud allowlist restart, `safe_mode`; 2026-12-08, `delivery.mode`, `ttft_ms`, `decisionClassification`); the
+2.1.327–2.1.332 changelog sections (2.1.331 `gen_ai.*` span attributes and 2.1.332 Desktop `service.name`, neither on the monitoring page);
+<https://claude.dev/blog/chaos-loop-claude-docs-launch/> ("Using a "chaos loop" to harden the Claude Docs launch: 60 server errors across billions of requests", 2026-11-17,
+telemetry the agent reads and extends, queries reporting rows scanned against returned); `claude-agent-sdk` 0.2.190 `_internal/transport/subprocess_cli.py` (env merge and
+trace-context injection), `types.py:1740` (`ModelUsage`). The two-model `model_usage` and `costBasis: "list"` were measured by this plugin on 2026-10-11 against SDK 0.2.165 with
+bundled CLI 2.1.294; `safety_stops` on 2026-10-24 on CLI 2.1.310. Re-read 2026-10-11 and 2026-10-24 (0.2.165 / 2.1.296, 0.2.174 / 2.1.310). Re-read 2026-11-28 against
+claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs; re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs; re-read 2026-12-05 against claude-agent-sdk
+0.2.190 / Claude Code 2.1.337 docs; re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs.

@@ -253,11 +253,13 @@ def test_the_skill_body_fits_and_routes_away_what_it_does_not_do():
 REFERENCES = sorted((SKILL / "references").glob("*.md"))
 
 
-def test_there_are_six_references():
-    # Five from 0.2.0; `memory-design.md` joined on 2026-11-08 (article 30).
+def test_there_are_seven_references():
+    # Five from 0.2.0; `memory-design.md` joined on 2026-11-08 (article 30),
+    # `harness-pruning.md` on 2026-12-08 (article 61).
     assert [p.name for p in REFERENCES] == [
         "agent-loop.md",
         "context-engineering.md",
+        "harness-pruning.md",
         "long-running-harness.md",
         "memory-design.md",
         "subagent-decisions.md",
@@ -281,8 +283,10 @@ def test_each_reference_is_sized_and_ends_in_a_dated_footer(reference):
         )
     assert "code.claude.com/docs/en/" in footer
     assert any(url in footer for url in CANONICAL_ARTICLES)
-    # "Written 2026-10-29" for the first five, "Written 2026-11-08" for memory-design.md.
-    assert "re-read" in footer or "Written 2026-10-29" in footer or "Written 2026-11-08" in footer
+    # "Written 2026-10-29" for the first five, "Written 2026-11-08" for memory-design.md,
+    # "Written 2026-12-08" for harness-pruning.md.
+    written = ("Written 2026-10-29", "Written 2026-11-08", "Written 2026-12-08")
+    assert "re-read" in footer or any(note in footer for note in written)
 
 
 def test_every_reference_has_an_in_this_plugin_section():

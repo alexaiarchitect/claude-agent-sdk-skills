@@ -148,13 +148,13 @@ def _checks():
 def test_the_pins_stay_and_the_docs_were_read_at_2_1_334():
     import agent_sdk_skills as plugin
 
-    # Moved forward on 2026-12-05 (0.2.190 / 2.1.337 / release 0.2.10).
+    # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
     assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.190", "2.1.337"), (
         "no SDK release since 0.2.189"
     )
     assert plugin.SDK_MIN_SUPPORTED == "0.2.140"
-    assert plugin.DOCS_READ_AT_CLI == _runner().DOCS_READ_AT_CLI == "2.1.337"
-    assert 'DOCS_READ_AT_CLI = "2.1.337"' in read("runner/agent_sdk_evals/__init__.py")
+    assert plugin.DOCS_READ_AT_CLI == _runner().DOCS_READ_AT_CLI == "2.1.339"
+    assert 'DOCS_READ_AT_CLI = "2.1.339"' in read("runner/agent_sdk_evals/__init__.py")
 
 
 def test_the_docs_re_read_is_dated_next_to_the_constant():
@@ -176,25 +176,25 @@ def test_the_library_says_2_1_333_and_2_1_334_are_read_not_bundled():
 def test_the_release_is_0_2_9_everywhere_lane_a_owns():
     import agent_sdk_skills as plugin
 
-    # Moved forward on 2026-12-05 (0.2.190 / 2.1.337 / release 0.2.10).
-    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.10"
-    assert _runner().RUNNER_VERSION == "0.2.10"
-    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.10"
-    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.10"
-    assert 'version = "0.2.10"' in read("pyproject.toml")
+    # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
+    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.11"
+    assert _runner().RUNNER_VERSION == "0.2.11"
+    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.11"
+    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.11"
+    assert 'version = "0.2.11"' in read("pyproject.toml")
     assert (
         read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip()
-        == "0.2.10"
+        == "0.2.11"
     )
-    assert 'return "0.2.10"' in read("tests/fixtures/bin/fake_sdk.py")
+    assert 'return "0.2.11"' in read("tests/fixtures/bin/fake_sdk.py")
 
 
 def test_the_fixtures_carry_0_2_9_and_the_unchanged_pins():
     for aggregate in (PLUGIN_ROOT / "tests" / "fixtures" / "results").glob("*/aggregate.json"):
         payload = json.loads(aggregate.read_text(encoding="utf-8"))
         assert (payload["runner_version"], payload["sdk_version"], payload["cli_version"]) == (
-            # Moved forward on 2026-12-05 (0.2.190 / 2.1.337 / release 0.2.10).
-            "0.2.10",
+            # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
+            "0.2.11",
             "0.2.190",
             "2.1.337",
         ), aggregate
@@ -209,12 +209,12 @@ def test_the_fixtures_carry_0_2_9_and_the_unchanged_pins():
             continue  # a deliberately malformed config
         if not isinstance(payload, dict) or payload.get("runner_version") in (None, "0.0.1"):
             continue
-        assert payload["runner_version"] == "0.2.10", config
+        assert payload["runner_version"] == "0.2.11", config
 
 
 def test_the_stubs_and_the_venv_keep_the_pin():
     stub = read("tests/fixtures/stubs/claude_agent_sdk/__init__.py")
-    # Moved forward on 2026-12-05 (0.2.190 / 2.1.337 / release 0.2.10).
+    # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
     assert '__version__ = "0.2.190"' in stub and '__cli_version__ = "2.1.337"' in stub
     assert 'SDK_VENV_NAME = "casdk-venv-0.2.190"' in read("tests/conftest.py")
     assert "casdk-venv-0.2.190/bin/python" in read("tests/runner/test_live.py")
@@ -232,8 +232,8 @@ def test_the_surface_is_unchanged():
 
 
 def test_the_runner_stale_rubric_names_0_2_9():  # awaits lane B
-    # Moved forward on 2026-12-05 (0.2.190 / 2.1.337 / release 0.2.10).
-    assert "0.2.10" in read("plugin-evals/runner-stale/graders/criteria.md")
+    # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
+    assert "0.2.11" in read("plugin-evals/runner-stale/graders/criteria.md")
 
 
 # -- 2. the models -------------------------------------------------------------------
@@ -537,9 +537,9 @@ def test_article_52_is_dated_wherever_it_is_cited():  # awaits lanes B/C
 
 def test_the_readme_states_the_read_and_the_article_count():  # awaits lane B
     text = flat(read("README.md"))
-    # Moved forward on 2026-12-05 (0.2.190 / 2.1.337 / release 0.2.10).
-    assert "0.2.190" in text and "2.1.337" in text and "2026-12-05" in text
-    assert "60 published anthropic articles" in text
+    # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
+    assert "0.2.190" in text and "2.1.337" in text and "2026-12-08" in text
+    assert "69 published anthropic articles" in text
 
 
 # -- 5. stale wording -----------------------------------------------------------------

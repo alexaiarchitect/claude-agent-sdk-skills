@@ -25,6 +25,12 @@ A server declared in a **plugin manifest** also accepts `requestTimeout` — a p
 **60000**, needing Claude Code **2.1.288+**. It is a manifest field, not a `ClaudeAgentOptions` one: there is no per-server
 timeout among the 50 options, so an SDK-configured server that is slow has to be wrapped or replaced by a mock instead.
 
+**API, CLI or MCP?** Anthropic's guide to reaching production systems (2026-04-22) sorts them by how many agents share the
+integration. A direct API call (one of your own `@tool` functions) is enough for one agent and one service; each further pair
+repeats the auth and the descriptions. A CLI run through `Bash` is quick where there is a shell and a filesystem, with
+credentials in a file on disk. A remote MCP server costs more up front and pays off when several agents, hosts or clients need
+the same system behind auth.
+
 ### In-process is the one to prefer
 
 No subprocess, no port, no network, no install — and the handler is ordinary Python your tests can call directly.
@@ -56,9 +62,9 @@ async def reserve_book(args: dict[str, Any]) -> dict[str, Any]:
 
 Anthropic's tool-writing guidance (2025-09-11) in brief, with the current mechanics from the docs:
 
-- **Few, deliberate tools.** Search over list (`search_contacts`, not `list_contacts`); consolidate a multi-step operation into
-  one tool (`schedule_event` instead of list-users + list-events + create-event); give each tool one clear purpose — overlapping
-  tools are the commonest failure.
+- **Few, deliberate tools.** Search over list (`search_contacts`, not `list_contacts`); group tools around **intent**, not
+  endpoints, so a multi-step operation is one tool (`schedule_event` instead of list-users + list-events + create-event); give
+  each tool one clear purpose — overlapping tools are the commonest failure.
 - **Namespace by service and resource** (`library_books_search`, `library_loans_create`): the `mcp__<server>__` prefix separates
   servers, not resources within one.
 - **Return high-signal fields** (names over opaque UUIDs) and offer a `response_format` enum (`"concise"`/`"detailed"`) when IDs
@@ -68,8 +74,10 @@ Anthropic's tool-writing guidance (2025-09-11) in brief, with the current mechan
 - **Actionable errors** (what to change, an example of valid input) and **unambiguous parameter names** (`user_id`, not `user`).
 
 The code-execution alternative (2025-11-04): present servers as code APIs the agent calls from scripts, so definitions load on
-demand and intermediate data stays out of the window — the article cites one workflow dropping from 150,000 to 2,000 tokens —
-at the price of running agent-written code in a sandbox with resource limits and monitoring (`secure-deployment.md`).
+demand and intermediate data stays out of the window — the article cites one workflow dropping from 150,000 to 2,000 tokens — at
+the price of running agent-written code in a sandbox with resource limits and monitoring (`secure-deployment.md`). The
+2026-04-22 guide puts the same idea on the server side for a service with hundreds of operations: a search tool and an execute
+tool whose script runs in the server's sandbox, so only the result returns; give it a scoped credential.
 
 The advanced-tool-use article (2025-11-24) adds three Messages API features. The **Tool Search Tool** pays off past roughly 10
 tools or 10K tokens of definitions ("Keep your three to five most-used tools always loaded, defer the rest"), and search
@@ -115,16 +123,16 @@ allowed_tools=["mcp__library__lookup"]   # one tool
 ```
 
 The SDK's MCP page (2026-12-05) puts it as: pre-approve with `allowedTools`, deny with `disallowedTools`.
-
 A glob is only honoured after a literal, glob-free server segment. From Claude Code **2.1.299** a rule reaches only the server it
 names: `mcp__a` no longer allows a server called `a__b` or `a_`, and a server whose normalised name contains `__` or ends in `_`
 must be written in the wildcard form with its whole name (`mcp__reports__v2__*`). The same release scoped an agent's `tools:` list
 to the named server's tools.
 
-Two tools escape the allow list entirely. A tool whose server sets `requiresUserInteraction`, and a connector tool an organisation
-has set to `ask`, always reach the ask step however they are pre-approved — and in `dontAsk`, or a `-p` run with nothing to answer
-the prompt, they are **denied** (docs 2026-11-21). An unattended suite that needs such a tool has to mock it; no allow rule will
-do.
+Two kinds of tool escape the allow list entirely. A tool whose server sets `requiresUserInteraction`, and a connector tool an
+organisation has set to `ask`, always reach the ask step however they are pre-approved — and in `dontAsk`, or a `-p` run with
+nothing to answer the prompt, they are **denied** (docs 2026-11-21). An unattended suite that needs such a tool has to mock it.
+Sending a local file to a claude.ai connector is for interactive local sessions only, and its first use per connector fails in
+`dontAsk` (`mcp`, 2026-12-08).
 
 Claude Code trims MCP tool descriptions and server instructions to **4096** characters (**16384** for a tool loaded through tool
 search; `CLAUDE_CODE_MAX_MCP_DESCRIPTION_LENGTH` replaces both), so keep a server's usage rules near the top of its description.
@@ -137,11 +145,12 @@ once without the token and deletes the rejected one. In a `claude -p` or SDK run
 token could not be read fails with a stored-credentials error. A plugin's `stdio` server also gets `CLAUDE_PROJECT_DIR`
 substituted, beside `CLAUDE_PLUGIN_ROOT` and `CLAUDE_PLUGIN_DATA`.
 
-Fixes that an SDK agent can feel (Claude Code 2.1.305–2.1.337, changelog, paraphrased):
+Fixes that an SDK agent can feel (Claude Code 2.1.305–2.1.339, changelog, paraphrased):
 
-- **2.1.335–2.1.337**: OAuth access tokens are reused for half their lifetime instead of refreshed per request; tools from an
-  HTTP server whose change-notification stream goes unacknowledged no longer arrive up to 25 s late; MCP-server skills survive
-  a rate-limited start; after compaction on a third-party provider Claude still knows which MCP tools it had loaded;
+- **2.1.335–2.1.339**: OAuth access tokens are reused for half their lifetime instead of refreshed per request; tools from an
+  HTTP server whose change-notification stream goes unacknowledged no longer arrive up to 25 s late; MCP-server skills survive a
+  rate-limited start; after compaction on a third-party provider Claude still knows its loaded MCP tools; images in a failed
+  tool result reach Claude (2.1.339, not yet bundled);
 - **2.1.326–2.1.333**: `claude mcp add-json <name> -` takes the JSON on stdin; `mcp add`/`remove --scope project` keep
   `.mcp.json`'s other keys (`Can't add to .mcp.json: it lists servers at the top level`); a tool whose schema can't be sent is
   left out and Claude told (2.1.328); parallel calls no longer read another call's saved result; a root `anyOf`/`oneOf` schema
@@ -218,32 +227,24 @@ run `claude -p … --output-format stream-json --verbose` and look for the serve
 `claude mcp add --web` (2.1.330+, a claude.ai login on Pro, Max or Ultra; 2.1.332+ on Team or Enterprise; `mcp`, 2026-12-05)
 adds a connector that lives on claude.ai, so `claude mcp remove` can't remove it — not a route for an API-key SDK host.
 
-Sources: <https://code.claude.com/docs/en/agent-sdk/mcp> ("Connect to external tools with MCP", 2026-12-05, the first-turn wait
-table, `pending`, `CLAUDE_CODE_MCP_STARTUP_WAIT_MS`, `allowedTools`/`disallowedTools`; naming, transports, error handling),
-<https://code.claude.com/docs/en/agent-sdk/custom-tools> (the `@tool` contract, content types, annotations, TypeScript-only
-`permission_policy`), <https://code.claude.com/docs/en/mcp> ("Connect Claude Code to tools via MCP", 2026-12-05, `--web` on
-Team/Enterprise, `taskId` length; 2026-12-01, `claude mcp add --web`; 2026-11-28, skills from MCP servers, task conditions,
-connector ranking; 2026-11-21, day-long retries, `add-json -`, `ttlMs`/`pollIntervalMs`, connector `ask` tools; 2026-11-08,
-the 7-day negotiation skip; output limits, `mcp_server_errors`, gateways, 401 reconnects), <https://code.claude.com/docs/en/settings-reference>
-(`disableDirectMcpSkills`), <https://code.claude.com/docs/en/headless> (`mcp_server_errors`),
-<https://code.claude.com/docs/en/plugins/manifest-reference#mcpservers> (`requestTimeout`, `CLAUDE_PROJECT_DIR`),
-<https://code.claude.com/docs/en/permission-modes>, <https://code.claude.com/docs/en/permissions#mcp> (rule syntax),
-<https://code.claude.com/docs/en/env-vars>, <https://code.claude.com/docs/en/errors> (the `init` MCP check, 2026-12-01),
-<https://code.claude.com/docs/en/agent-sdk/python> (`mcp_task`), <https://code.claude.com/docs/en/agent-sdk/tool-search>,
-the Claude Code CHANGELOG (2.1.299–2.1.337 MCP entries as dated above), the TypeScript SDK `CHANGELOG.md` 0.3.325–0.3.337
-(TS-only items); <https://claude.com/resources/articles/skills-over-mcp-tasks-and-more> ("MCP servers can now ship skills, run
-tasks, and more with Claude", 2026-11-24, skills shipped by servers, tasks and elicitation in the apps);
-<https://www.anthropic.com/research/writing-tools-for-agents> ("Writing effective tools for AI agents", 2025-09-11, search over
-list, consolidation, namespacing, `response_format`, truncation, actionable errors, parameter names);
-<https://www.anthropic.com/research/code-execution-with-mcp> ("Code execution with MCP for efficient agents", 2025-11-04, the
-code-API trade-off and its 150,000→2,000-token example); <https://www.anthropic.com/research/advanced-tool-use> ("Introducing
-advanced tool use for Claude", 2025-11-24, the Tool Search Tool thresholds, Tool Use Examples, Programmatic Tool Calling);
-`claude-agent-sdk` 0.2.189 `__init__.py:267` (`SdkMcpTool`), `:277` (`tool`), `:477-515` (content items), `:517`
-(`create_sdk_mcp_server`), `types.py:1269` (`ToolResultBlock`), `:2469` (`mcp_servers`), `:2477` (`strict_mcp_config`),
-`client.py:471` (`get_mcp_status`), `:540` (`get_server_info`), all unchanged in 0.2.190; this plugin's `.dev/CONTRACTS.md` §2
-for the mock format. The `is_error is None`, ambient-connector and `tools=["Read"]` observations were measured by this plugin on
-2026-09-30. Re-read 2026-10-11 against claude-agent-sdk 0.2.165 / Claude Code 2.1.296 docs; re-read 2026-10-24 against
-claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs (`__init__.py` unchanged through 0.2.189).
-Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
-Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.
-Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
+Sources: <https://code.claude.com/docs/en/agent-sdk/mcp> ("Connect to external tools with MCP", 2026-12-05, the first-turn wait table, `pending`, `CLAUDE_CODE_MCP_STARTUP_WAIT_MS`,
+`allowedTools`/`disallowedTools`; naming, transports, error handling), <https://code.claude.com/docs/en/agent-sdk/custom-tools> (the `@tool` contract, content types, annotations,
+TypeScript-only `permission_policy`), <https://code.claude.com/docs/en/mcp> ("Connect Claude Code to tools via MCP", 2026-12-08, file transfers; 2026-12-05, `--web` on
+Team/Enterprise, `taskId` length; 2026-12-01, `claude mcp add --web`; 2026-11-28, skills from MCP servers, task conditions, connector ranking; 2026-11-21, day-long retries,
+`add-json -`, `ttlMs`/`pollIntervalMs`, connector `ask` tools; 2026-11-08, the 7-day negotiation skip; output limits, `mcp_server_errors`, gateways, 401 reconnects),
+<https://code.claude.com/docs/en/settings-reference> (`disableDirectMcpSkills`), <https://code.claude.com/docs/en/headless> (`mcp_server_errors`),
+<https://code.claude.com/docs/en/plugins/manifest-reference#mcpservers> (`requestTimeout`, `CLAUDE_PROJECT_DIR`), <https://code.claude.com/docs/en/permission-modes>,
+<https://code.claude.com/docs/en/permissions#mcp> (rule syntax), <https://code.claude.com/docs/en/env-vars>, <https://code.claude.com/docs/en/errors> (the `init` MCP check,
+2026-12-01), <https://code.claude.com/docs/en/agent-sdk/python> (`mcp_task`), <https://code.claude.com/docs/en/agent-sdk/tool-search>, the Claude Code CHANGELOG (2.1.299–2.1.339
+MCP entries as dated above), the TypeScript SDK `CHANGELOG.md` 0.3.325–0.3.337 (TS-only items); <https://claude.com/resources/articles/skills-over-mcp-tasks-and-more> ("MCP servers
+can now ship skills, run tasks, and more with Claude", 2026-11-24, skills shipped by servers, tasks and elicitation in the apps);
+<https://claude.com/resources/articles/building-agents-that-reach-production-systems-with-mcp> ("Building agents that reach production systems with MCP", 2026-04-22, API, CLI or
+MCP, intent-grouped tools, a code-taking surface for very large APIs); <https://www.anthropic.com/research/writing-tools-for-agents> ("Writing effective tools for AI agents",
+2025-09-11, search over list, consolidation, namespacing, `response_format`, truncation, actionable errors, parameter names);
+<https://www.anthropic.com/research/code-execution-with-mcp> ("Code execution with MCP for efficient agents", 2025-11-04, the code-API trade-off and its 150,000→2,000-token
+example); <https://www.anthropic.com/research/advanced-tool-use> ("Introducing advanced tool use for Claude", 2025-11-24, the Tool Search Tool thresholds, Tool Use Examples,
+Programmatic Tool Calling); `claude-agent-sdk` 0.2.189 `__init__.py:267` (`SdkMcpTool`), `:277` (`tool`), `:477-515` (content items), `:517` (`create_sdk_mcp_server`),
+`types.py:1269` (`ToolResultBlock`), `:2469` (`mcp_servers`), `:2477` (`strict_mcp_config`), `client.py:471` (`get_mcp_status`), `:540` (`get_server_info`), all unchanged in
+0.2.190; this plugin's `.dev/CONTRACTS.md` §2 for the mock format. The `is_error is None`, ambient-connector and `tools=["Read"]` observations were measured by this plugin on
+2026-09-30. Re-read 2026-10-11 and 2026-10-24 (0.2.165 / 2.1.296, 0.2.174 / 2.1.310 docs).
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs; re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs; re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs; re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs.

@@ -76,11 +76,11 @@ def test_the_pins_moved_to_0_2_179_and_2_1_319():
     # 2026-11-14, 0.2.183 / 2.1.326 from 2026-11-17, 0.2.187 / 2.1.330 from 2026-11-21).
     import agent_sdk_skills as plugin
 
-    # Moved forward on 2026-12-05 (0.2.190 / 2.1.337 / release 0.2.10).
+    # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
     assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.190", "2.1.337")
-    assert plugin.DOCS_READ_AT_CLI == "2.1.337"
+    assert plugin.DOCS_READ_AT_CLI == "2.1.339"
     assert plugin.SDK_MIN_SUPPORTED == "0.2.140", "the minimum does not move with the pin"
-    assert 'DOCS_READ_AT_CLI = "2.1.337"' in read("runner/agent_sdk_evals/__init__.py")
+    assert 'DOCS_READ_AT_CLI = "2.1.339"' in read("runner/agent_sdk_evals/__init__.py")
 
 
 def test_the_docs_re_read_is_dated_next_to_the_constant():
@@ -102,14 +102,14 @@ def test_the_release_is_0_2_4_everywhere_lane_a_owns():
 
     # 0.2.4 at this sync; the release follows the current constants (0.2.5 from 2026-11-14,
     # 0.2.6 from 2026-11-17, 0.2.7 from 2026-11-21).
-    # Moved forward on 2026-12-05 (0.2.190 / 2.1.337 / release 0.2.10).
-    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.10"
-    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.10"
-    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.10"
-    assert 'version = "0.2.10"' in read("pyproject.toml")
+    # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
+    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.11"
+    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.11"
+    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.11"
+    assert 'version = "0.2.11"' in read("pyproject.toml")
     assert (
         read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip()
-        == "0.2.10"
+        == "0.2.11"
     )
 
 
@@ -120,22 +120,22 @@ def test_the_fixtures_carry_0_2_4_and_the_new_pins():
     for aggregate in (PLUGIN_ROOT / "tests" / "fixtures" / "results").glob("*/aggregate.json"):
         payload = json.loads(aggregate.read_text(encoding="utf-8"))
         assert (payload["runner_version"], payload["sdk_version"], payload["cli_version"]) == (
-            # Moved forward on 2026-12-05 (0.2.190 / 2.1.337 / release 0.2.10).
-            "0.2.10",
+            # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
+            "0.2.11",
             "0.2.190",
             "2.1.337",
         ), aggregate
     for config in (PLUGIN_ROOT / "tests").rglob("eval_config.json"):
         if "stale_runner" in config.parts:
             continue  # stale on purpose (0.0.1)
-        assert json.loads(config.read_text(encoding="utf-8"))["runner_version"] == "0.2.10", config
+        assert json.loads(config.read_text(encoding="utf-8"))["runner_version"] == "0.2.11", config
     assert "claude-agent-sdk==0.2.190" in read("tests/fixtures/agents/ci_ready/requirements.txt")
 
 
 def test_the_stubs_report_the_new_pins():
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     stub = read("tests/fixtures/stubs/claude_agent_sdk/__init__.py")
-    # Moved forward on 2026-12-05 (0.2.190 / 2.1.337 / release 0.2.10).
+    # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
     assert '__version__ = "0.2.190"' in stub and '__cli_version__ = "2.1.337"' in stub
     assert '__cli_version__ = "2.1.337"' in read(
         "tests/fixtures/stubs/claude_agent_sdk/_cli_version.py"
@@ -147,7 +147,7 @@ def test_the_stubs_report_the_new_pins():
 def test_the_sdk_venv_and_the_live_command_name_the_pin():
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     conftest = read("tests/conftest.py")
-    # Moved forward on 2026-12-05 (0.2.190 / 2.1.337 / release 0.2.10).
+    # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
     assert 'SDK_VENV_NAME = "casdk-venv-0.2.190"' in conftest
     assert 'SDK_VENV_FALLBACK = "casdk-venv-0.2.189"' in conftest, (
         "the previous pin stays a fallback"
@@ -158,7 +158,7 @@ def test_the_sdk_venv_and_the_live_command_name_the_pin():
 def test_the_surface_test_measured_the_new_pin():
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     text = read("tests/lib/test_sdk_surface_live.py")
-    # Moved forward on 2026-12-05 (0.2.190 / 2.1.337 / release 0.2.10).
+    # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
     assert 'MEASURED_SDK = "0.2.190"' in text and 'MEASURED_CLI = "2.1.337"' in text
     assert "Re-run 2026-11-08 against 0.2.179" in text
 

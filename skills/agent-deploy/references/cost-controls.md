@@ -192,59 +192,50 @@ Watch for `RateLimitEvent`. Measured, it fires on **every** run, not only near a
 stopped; `allowed_warning` is information. From 2.1.312 Claude Code's own messages call the `five_hour` window the
 "5-hour limit" (formerly "session limit"), so match on `rate_limit_type`, not on message text.
 
-From **2.1.311** a standard-context session whose request runs over 200K tokens compacts and continues instead of
-stopping, so a run that used to fail cheaply now keeps spending: keep `max_budget_usd`.
-**Smaller levers, 2026-11-17 and 2026-11-21.** A `fallback_model` chain in `auto` mode skips models auto mode doesn't support,
-so the cheap fallback you listed may never run; compaction in plan mode uses the model answering (2.1.326), which can cost more
-with `opusplan`; Claude Code's own auto-mode classifier requests count toward token usage on Enterprise plans (docs 2026-12-01);
-the auto-compact window takes any count of 100000 tokens or more (docs 2026-11-21; the 1M cap is gone), so a larger window means
-more context resent per turn; from 2.1.334 the default `auto` window on most 1M models is 400K, and the headless page now says
-`-p` and SDK sessions use it (2026-12-05; `context-and-settings.md`), so a 1M setting costs more per turn. From 2.1.336 the
-status line's `used_percentage` counts against the auto-compact window (as `/context` does), a line says when automatic
-compaction gives up (`Could not compact`: the run keeps paying for a full window), and `/model` hides retired models except the
-one in use. The `max_tokens` retry was dropped in 2.1.329 and restored in 2.1.330. Fast mode on the Anthropic API now covers
-Fable 5.2, Opus 5.5 and Opus 5 (Opus 4.8's was removed on 2026-11-30, `model-policy.md`). On an API key, new accounts get no
-free credits and the minimum purchase is $5 (pricing, 2026-12-01). `max_buffer_size` costs client memory and
-`CLAUDE_CODE_DISABLE_RESPONSE_COMPRESSION=1` (2.1.331) costs bytes, not tokens.
+From **2.1.311** a standard-context session whose request runs over 200K tokens compacts and continues instead of stopping, so a
+run that used to fail cheaply now keeps spending: keep `max_budget_usd`. **Smaller levers, 2026-11-17 and 2026-11-21.** A
+`fallback_model` chain in `auto` mode skips models auto mode doesn't support, so the cheap fallback you listed may never run;
+compaction in plan mode uses the model answering (2.1.326), which can cost more with `opusplan`; Claude Code's own auto-mode
+classifier requests count toward token usage on Enterprise plans (docs 2026-12-01), but only where the server's free check
+doesn't reach the session and the API still accepts them (2026-12-08, `permission-model.md`); the auto-compact window takes any
+count of 100000 tokens or more (docs 2026-11-21; the 1M cap is gone), so a larger window means more context resent per turn;
+from 2.1.334 the default `auto` window on most 1M models is 400K, and the headless page now says `-p` and SDK sessions use it
+(2026-12-05; `context-and-settings.md`), so a 1M setting costs more per turn. From 2.1.336 the status line's `used_percentage`
+counts against the auto-compact window (as `/context` does), a line says when automatic compaction gives up (`Could not
+compact`: the run keeps paying for a full window), and `/model` hides retired models except the one in use. The `max_tokens`
+retry was dropped in 2.1.329 and restored in 2.1.330. Fast mode on the Anthropic API now covers Fable 5.2, Opus 5.5 and Opus 5
+(Opus 4.8's was removed on 2026-11-30, `model-policy.md`). On an API key, new accounts get no free credits and the minimum
+purchase is $5 (pricing, 2026-12-01). `max_buffer_size` costs client memory and `CLAUDE_CODE_DISABLE_RESPONSE_COMPRESSION=1`
+(2.1.331) costs bytes, not tokens.
 
 For the developer's own sessions on a Pro, Max, Ultra, Team or Enterprise plan, `/usage` lists **Recommendations** (`f`
 applies them) and, from 2.1.311, **large prompt-cache misses**: an interactive view, but its rows name the ambient costs
 (oversized `CLAUDE.md`, many MCP tools) that `setting_sources=[]` removes from an agent.
 
-Sources: <https://code.claude.com/docs/en/agent-sdk/cost-tracking> (token usage, totals, cache tokens, the 1-hour TTL and its
-controls), <https://code.claude.com/docs/en/agent-sdk/agent-loop> (`#turns-and-budget`, `#budget-headroom`),
-<https://code.claude.com/docs/en/agent-sdk/subagents#cap-subagent-depth-concurrency-and-spend> (2026-12-05, the per-turn cap),
-<https://code.claude.com/docs/en/headless> (2026-12-05, compaction), <https://code.claude.com/docs/en/errors> (2026-12-05,
-`Could not compact`; 2026-11-28, the retry cap and watchdog stops), <https://code.claude.com/docs/en/agent-sdk/hosting#cost>,
-<https://code.claude.com/docs/en/costs> (2026-12-01, background check-ins; 2026-11-28, `Estimated cost`; `/usage`
-recommendations, the fix shortcut, cache misses, `modelPricing`, `#manage-costs-for-your-organization`),
-<https://code.claude.com/docs/en/agent-sdk/python#bash> (the background-command limit),
-<https://code.claude.com/docs/en/model-config> (effort order and defaults), <https://code.claude.com/docs/en/env-vars>
-("Environment variables", 2026-11-28, `CLAUDE_CODE_DISABLE_RESPONSE_COMPRESSION`; 2026-11-21, `CLAUDE_CODE_SUBAGENT_EFFORT`, the
-auto-compact window), the `permission-modes` page (classifier billing, 2026-12-01);
-<https://platform.claude.com/docs/en/about-claude/models/overview> (the cache-read percentages),
+Sources: <https://code.claude.com/docs/en/agent-sdk/cost-tracking> (token usage, totals, cache tokens, the 1-hour TTL and its controls),
+<https://code.claude.com/docs/en/agent-sdk/agent-loop> (`#turns-and-budget`, `#budget-headroom`),
+<https://code.claude.com/docs/en/agent-sdk/subagents#cap-subagent-depth-concurrency-and-spend> (2026-12-05, the per-turn cap), <https://code.claude.com/docs/en/headless>
+(2026-12-05, compaction), <https://code.claude.com/docs/en/errors> (2026-12-05, `Could not compact`; 2026-11-28, the retry cap and watchdog stops),
+<https://code.claude.com/docs/en/agent-sdk/hosting#cost>, <https://code.claude.com/docs/en/costs> (2026-12-01, background check-ins; 2026-11-28, `Estimated cost`; `/usage`
+recommendations, the fix shortcut, cache misses, `modelPricing`, `#manage-costs-for-your-organization`), <https://code.claude.com/docs/en/agent-sdk/python#bash> (the
+background-command limit), <https://code.claude.com/docs/en/model-config> (effort order and defaults), <https://code.claude.com/docs/en/env-vars> ("Environment variables",
+2026-11-28, `CLAUDE_CODE_DISABLE_RESPONSE_COMPRESSION`; 2026-11-21, `CLAUDE_CODE_SUBAGENT_EFFORT`, the auto-compact window), the `permission-modes` page (classifier billing,
+2026-12-01), `auto-mode-classifier-billing` (2026-12-08); <https://platform.claude.com/docs/en/about-claude/models/overview> (the cache-read percentages),
 <https://platform.claude.com/docs/en/about-claude/pricing> (2026-12-01, no free credits, $5 minimum, fast-mode models),
-<https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.301–2.1.337 as named above); `claude-agent-sdk` 0.2.190
-`types.py:2509` (`max_turns`), `:2515` (`max_budget_usd`), `:1766-1824` (`ResultMessage`), `:1740` (`ModelUsage`), `:1855`
-(`RateLimitInfo`; `:1849` is `RateLimitType`); <https://claude.com/resources/articles/message-threads> ("Make long-running
-agents faster with message threads", 2026-11-02, unchanged billing) and
+<https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.301–2.1.337 as named above); `claude-agent-sdk` 0.2.190 `types.py:2509` (`max_turns`), `:2515`
+(`max_budget_usd`), `:1766-1824` (`ResultMessage`), `:1740` (`ModelUsage`), `:1855` (`RateLimitInfo`; `:1849` is `RateLimitType`);
+<https://claude.com/resources/articles/message-threads> ("Make long-running agents faster with message threads", 2026-11-02, unchanged billing) and
 <https://platform.claude.com/docs/en/build-with-claude/message-threads>;
-<https://claude.com/resources/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud> ("Manage costs
-and demonstrate ROI for Claude Code on Google Cloud", 2026-10-27, gateway caps, warnings, 429, allowlists, cost per task);
-<https://claude.dev/blog/building-effective-agent-automations/> ("Building effective agent automations", 2026-10-08, a per-run
-budget cap at 3–5× a normal run, then tightened);
-<https://claude.dev/blog/lessons-from-building-claude-code-prompt-caching-is-everything/> ("Lessons from building Claude Code:
-Prompt caching is everything", 2026-04-30, prefix order, no mid-session model or tool changes);
-<https://claude.dev/blog/spending-your-effort/> ("Using Claude Code: Spending your effort", 2026-09-25, effort);
-<https://claude.dev/blog/what-a-task-costs-on-opus-5-5/> ("What a task costs on Opus 5.5", 2026-09-25, cost per task; no prices
-copied); <https://claude.dev/blog/building-with-claude-sonnet-5-5/> ("Building with Claude Sonnet 5.5", 2026-09-28, per-model
-effort, the API effort/cache rule); <https://claude.dev/blog/which-claude-model-should-you-build-with/> ("Which Claude model
-should you build with? Fable, Opus, Sonnet, or Haiku", 2026-11-09, the cache belongs to the model, price the hardest tasks;
-names the Agent SDK); <https://claude.dev/blog/chaos-loop-claude-docs-launch/> ("Using a "chaos loop" to harden the Claude Docs
-launch: 60 server errors across billions of requests", 2026-11-17, the loop's cost and the small-stack estimate). The
-default-model row was re-measured with an API key on 2026-11-10. The 17x and 4x figures, the cumulative-cost behaviour, the
-`max_turns=1 → num_turns=2` result and the `RateLimitEvent` shape were measured by this plugin on 2026-09-30 on a Claude Max
-subscription with no API key set; `costBasis` and the $0.20/Mtok cache-read price of the bundled CLI 2.1.294 were measured
-2026-10-11 with `ANTHROPIC_API_KEY` set, the $0.10/Mtok of the bundled CLI 2.1.301 on 2026-10-17 and of 2.1.310 on 2026-10-24,
-and the `usage` cache-creation split on 2026-11-28 (2.1.332).
-Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs; re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs; re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
+<https://claude.com/resources/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud> ("Manage costs and demonstrate ROI for Claude Code on Google Cloud",
+2026-10-27, gateway caps, warnings, 429, allowlists, cost per task); <https://claude.dev/blog/building-effective-agent-automations/> ("Building effective agent automations",
+2026-10-08, a per-run budget cap at 3–5× a normal run, then tightened); <https://claude.dev/blog/lessons-from-building-claude-code-prompt-caching-is-everything/> ("Lessons from
+building Claude Code: Prompt caching is everything", 2026-04-30, prefix order, no mid-session model or tool changes); <https://claude.dev/blog/spending-your-effort/> ("Using Claude
+Code: Spending your effort", 2026-09-25, effort); <https://claude.dev/blog/what-a-task-costs-on-opus-5-5/> ("What a task costs on Opus 5.5", 2026-09-25, cost per task; no prices
+copied); <https://claude.dev/blog/building-with-claude-sonnet-5-5/> ("Building with Claude Sonnet 5.5", 2026-09-28, per-model effort, the API effort/cache rule);
+<https://claude.dev/blog/which-claude-model-should-you-build-with/> ("Which Claude model should you build with? Fable, Opus, Sonnet, or Haiku", 2026-11-09, the cache belongs to the
+model, price the hardest tasks; names the Agent SDK); <https://claude.dev/blog/chaos-loop-claude-docs-launch/> ("Using a "chaos loop" to harden the Claude Docs launch: 60 server
+errors across billions of requests", 2026-11-17, the loop's cost and the small-stack estimate). The default-model row was re-measured with an API key on 2026-11-10. The 17x and 4x
+figures, the cumulative-cost behaviour, the `max_turns=1 → num_turns=2` result and the `RateLimitEvent` shape were measured by this plugin on 2026-09-30 on a Claude Max
+subscription with no API key set; `costBasis` and the $0.20/Mtok cache-read price of the bundled CLI 2.1.294 were measured 2026-10-11 with `ANTHROPIC_API_KEY` set, the $0.10/Mtok
+of the bundled CLI 2.1.301 on 2026-10-17 and of 2.1.310 on 2026-10-24, and the `usage` cache-creation split on 2026-11-28 (2.1.332).
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs; re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs; re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs; re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs.

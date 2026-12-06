@@ -136,7 +136,7 @@ HINTS = {
     "`build_options() -> ClaudeAgentOptions`, or name yours with "
     "--entry module:function.",
     "TypeError": "ClaudeAgentOptions rejected a keyword. It is a plain dataclass, so an unknown "
-    "or misspelled field raises immediately - compare the name against the 49 fields "
+    "or misspelled field raises immediately - compare the name against the 50 fields "
     "in references/options-reference.md.",
     "ValueError": "a value was rejected at construction. The `skills` option validates names "
     "strictly (no parentheses, commas, wildcards or leading slash) since SDK 0.2.129.",

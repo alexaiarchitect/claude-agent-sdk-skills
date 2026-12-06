@@ -63,7 +63,14 @@ items no model recalls separately (article #54, 2026-12-02).
 - **unknown tool**: a call to a name the agent does not have (often a mock
   named differently from the real server);
 - **error cascade**: two or more consecutive tool results with `is_error`;
-- **capped**: `terminal_reason` of `max_turns` or a `max_budget_usd` subtype.
+- **capped**: `terminal_reason` of `max_turns` or a `max_budget_usd` subtype;
+- **asked and stopped**: the last message is a question, and a single-turn case
+  has nobody to answer it. Decide what the question shows. If the task is really
+  unclear, the case is at fault, or asking is the right answer and the grader
+  should accept it. If the agent could have looked the answer up, it is a failure.
+  In production, count these stops: an agent that stops to ask is one kind of
+  oversight, and the same question again and again points to a gap in the task
+  (2026-02-18, article #69).
 
 ---
 
@@ -78,5 +85,7 @@ design and hillclimbing with Claude", 2026-09-28, one change per round, sorting 
 skill's `hillclimb` command, cited for its method).
 <https://www.anthropic.com/research/finding-logic-bugs> ("Finding logic bugs without general-purpose
 bug oracles", 2026-12-02, a memorization check with invented items as a control and results on the
-never-remembered subset; security research, no Agent SDK mention).
+never-remembered subset; security research, no Agent SDK mention);
+<https://www.anthropic.com/research/measuring-agent-autonomy> ("Measuring AI agent autonomy in practice", 2026-02-18,
+stops that the agent starts itself as a form of oversight; a usage study, no Agent SDK mention).
 Re-read 2026-11-05 against claude-agent-sdk 0.2.178 / Claude Code 2.1.318 docs.

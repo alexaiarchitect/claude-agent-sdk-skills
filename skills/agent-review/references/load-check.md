@@ -51,7 +51,7 @@ has no SDK is skipped rather than chosen and then failed on.
 | `ModuleNotFoundError` | the project is not on `sys.path` (run from the project root), or a dependency is missing from the interpreter that has the SDK. Install the project's requirements into the same environment |
 | `ImportError` | a name moved. Several did when `claude_code_sdk` became `claude_agent_sdk`. Note `MessageParseError` is **not** exported from the package root: it lives in `claude_agent_sdk._errors`, so code importing it from the root raises `AttributeError`/`ImportError` |
 | `AttributeError` | the module imports but exposes no builder. Define `build_options()`, or pass `--entry module:function` |
-| `TypeError` | `ClaudeAgentOptions` rejected a keyword: a typo, or a field from a newer SDK than the one installed. Compare against the 49 in [options-reference.md](options-reference.md) |
+| `TypeError` | `ClaudeAgentOptions` rejected a keyword: a typo, or a field from a newer SDK than the one installed. Compare against the 50 in [options-reference.md](options-reference.md) |
 | `ValueError` | a value was rejected at construction. Since 0.2.129 the `skills` option rejects parentheses, commas, wildcards, a leading `/` and surrounding whitespace |
 | `FileNotFoundError` | the builder read a file relative to the working directory that is not there — a prompt loaded from disk, a catalog fixture |
 | `CLINotFoundError` | no `claude` binary. Most installs bundle one at `claude_agent_sdk/_bundled/claude`; a source checkout may not. Install Claude Code or pass `cli_path` |

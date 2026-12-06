@@ -293,7 +293,8 @@ class Capture:
             # `served_by_anthropic` (2.1.330), `sandbox_enabled` (2.1.332), `written_at` (2.1.333,
             # also on `result`; 24 capabilities on 2.1.334 with `lifecycle_idle_v1`, read 2026-12-01;
             # 25 on 2.1.337 with `comment_images_v1` and `file_attachments_keep_existing_v1` added
-            # and `silent_resend_files_v1` gone, measured 2026-12-05),
+            # and `silent_resend_files_v1` gone, measured 2026-12-05; 27 on 2.1.339 with
+            # `rewind_replaces_restart_v1` and `draft_activity_no_model_request_v1`, 2026-12-08),
             # `ultrathink_available` from 2.1.316, `ultrathink_typed_raises` from 2.1.318, ...) are ignored, and `plugins[]` entries are copied as they come
             # (2.1.301 and 2.1.310 send `source`, not `version`).
             extras: dict[str, Any] = {}

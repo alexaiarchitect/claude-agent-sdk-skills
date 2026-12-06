@@ -28,7 +28,7 @@ jobs:
       # 3.10 and 3.13 and macOS runs 3.10, as the explicit list did.
       # Exact CLI version; Dependabot does not bump this input, so it is
       # bumped by hand at each upstream sync together with DOCS_READ_AT_CLI.
-      claude-code-version: "2.1.337"
+      claude-code-version: "2.1.339"
 
   lint:
     uses: alexaiarchitect/plugin-ci/.github/workflows/lint.yml@62683bacbbe281c36635983bb10d11e2f35cae6c # v0.2.0

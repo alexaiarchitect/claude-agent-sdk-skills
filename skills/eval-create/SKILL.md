@@ -124,12 +124,12 @@ at `${CLAUDE_SKILL_DIR}/../<skill>/scripts/`.
 
 | Question | File |
 |---|---|
-| Which category, and what each proves | [case-taxonomy.md](references/case-taxonomy.md) |
+| Which category, and what each proves; where cases come from, including production data | [case-taxonomy.md](references/case-taxonomy.md) |
 | Every frontmatter key, overrides, isolation | [case-schema.md](references/case-schema.md) |
 | Freezing a reviewed run; EXACT vs IN_ORDER; synthetic calls | [golden-traces.md](references/golden-traces.md) |
 | Refusal cases, trap mocks, restraint rubrics | [adversarial-cases.md](references/adversarial-cases.md) |
 | `turns`, personas, what a session carries | [memory-and-multiturn.md](references/memory-and-multiturn.md) |
-| Renaming, deleting, de-duplicating, splitting | [managing-cases.md](references/managing-cases.md) |
+| Renaming, deleting, de-duplicating, splitting, versioning the suite | [managing-cases.md](references/managing-cases.md) |
 
 ## Scripts
 
