@@ -93,16 +93,16 @@ def test_the_docs_were_read_at_2_1_339():
 def test_the_release_is_0_2_11_everywhere():
     import agent_sdk_skills as plugin
 
-    assert plugin.__version__ == plugin.RUNNER_VERSION == _runner().RUNNER_VERSION == "0.2.11"
+    assert plugin.__version__ == plugin.RUNNER_VERSION == _runner().RUNNER_VERSION == "0.2.12"
     for relative in (
         "runner/agent_sdk_evals/VERSION",
         "tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION",
     ):
-        assert read(relative).strip() == "0.2.11", relative
-    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.11"
-    assert 'version = "0.2.11"' in read("pyproject.toml")
-    assert 'return "0.2.11"' in read("tests/fixtures/bin/fake_sdk.py")
-    assert "`0.2.11` for the other side" in flat(
+        assert read(relative).strip() == "0.2.12", relative
+    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.12"
+    assert 'version = "0.2.12"' in read("pyproject.toml")
+    assert 'return "0.2.12"' in read("tests/fixtures/bin/fake_sdk.py")
+    assert "`0.2.12` for the other side" in flat(
         read("plugin-evals/runner-stale/graders/criteria.md")
     )
 
@@ -111,7 +111,7 @@ def test_the_aggregates_carry_the_release_and_the_unmoved_pins():
     for aggregate in (PLUGIN_ROOT / "tests" / "fixtures" / "results").glob("*/aggregate.json"):
         payload = json.loads(aggregate.read_text(encoding="utf-8"))
         assert (payload["runner_version"], payload["sdk_version"], payload["cli_version"]) == (
-            "0.2.11",
+            "0.2.12",
             "0.2.190",
             "2.1.337",
         ), aggregate
@@ -154,8 +154,9 @@ def test_the_runner_never_resumes_so_the_deferred_bug_cannot_reach_a_case():
     )
 
 
-def test_case_env_and_redact_env_are_documented_as_scaffold_only():
-    """`child_env()` feeds `run_scaffold` and nothing else; the agent's CLI never gets it."""
+def test_case_env_reaches_the_agent_and_redact_env_only_the_scaffold():
+    """`child_env()` feeds `run_scaffold` and nothing else. From 0.2.12 the case's `env`
+    also goes into the agent's options; `trace.redact_env` still cannot hide a key there."""
     _runner()
     from agent_sdk_evals import session
 
@@ -165,7 +166,7 @@ def test_case_env_and_redact_env_are_documented_as_scaffold_only():
     source = read("runner/agent_sdk_evals/session.py")
     assert source.count("child_env(case, config)") == 1
     assert "run_scaffold(case.scaffold_script, cwd, env)" in source
-    assert "env=run_options_env(options)" in source, "the agent's own environment"
+    assert "env=run_options_env(options, case.env)" in source, "the agent's environment"
     assert "documentation correction: a case's `env` and `trace.redact_env` reach" in flat(
         read("runner/agent_sdk_evals/CHANGELOG.md")
     )
@@ -475,7 +476,7 @@ LANE_A_PRESENT: tuple[tuple[str, tuple[str, ...]], ...] = (
     ),
     (
         "skills/agent-sdk/references/capability-map.md",
-        ("Plugin 0.2.11 still follows SDK 0.2.190",),
+        ("Plugin 0.2.11 still follows SDK 0.2.190", "Plugin 0.2.12 passes a case's `env`"),
     ),
     (
         "skills/eval-run/references/running-in-ci.md",
@@ -484,7 +485,7 @@ LANE_A_PRESENT: tuple[tuple[str, tuple[str, ...]], ...] = (
     (
         "README.md",
         (
-            "Release 0.2.11, checked against claude-agent-sdk 0.2.190",
+            "Release 0.2.12, checked against claude-agent-sdk 0.2.190",
             "documentation read at Claude Code 2.1.339 (2026-12-08)",
             "in 69 published Anthropic articles",
         ),
@@ -665,7 +666,7 @@ LANE_B_PRESENT: tuple[tuple[str, tuple[str, ...]], ...] = (
     ),
     (
         "skills/eval-create/references/case-schema.md",
-        ("reaches the `scaffold_script` only, not the agent or its tools",),
+        ("reaches the `scaffold_script` and, from runner 0.2.12, the agent's CLI process",),
     ),
     (
         "skills/eval-simulation/references/mock-servers.md",
@@ -677,7 +678,7 @@ LANE_B_PRESENT: tuple[tuple[str, tuple[str, ...]], ...] = (
     ),
     (
         "skills/eval-simulation/references/fault-injection.md",
-        ("A case's `env` reaches only its `scaffold_script`, not the agent.",),
+        ("From runner 0.2.12 a case's `env` reaches the agent's CLI process",),
     ),
     (
         "skills/eval-ci/references/maturity.md",

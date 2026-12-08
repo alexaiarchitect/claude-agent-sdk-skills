@@ -128,15 +128,15 @@ def test_the_release_is_0_2_6_everywhere_lane_a_owns():
     import agent_sdk_skills as plugin
 
     # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
-    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.11"
-    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.11"
-    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.11"
-    assert 'version = "0.2.11"' in read("pyproject.toml")
+    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.12"
+    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.12"
+    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.12"
+    assert 'version = "0.2.12"' in read("pyproject.toml")
     assert (
         read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip()
-        == "0.2.11"
+        == "0.2.12"
     )
-    assert 'return "0.2.11"' in read("tests/fixtures/bin/fake_sdk.py")
+    assert 'return "0.2.12"' in read("tests/fixtures/bin/fake_sdk.py")
 
 
 def test_the_fixtures_carry_0_2_6_and_the_new_pins():
@@ -147,14 +147,14 @@ def test_the_fixtures_carry_0_2_6_and_the_new_pins():
         payload = json.loads(aggregate.read_text(encoding="utf-8"))
         assert (payload["runner_version"], payload["sdk_version"], payload["cli_version"]) == (
             # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
-            "0.2.11",
+            "0.2.12",
             "0.2.190",
             "2.1.337",
         ), aggregate
     for config in (PLUGIN_ROOT / "tests").rglob("eval_config.json"):
         if "stale_runner" in config.parts:
             continue  # stale on purpose (0.0.1)
-        assert json.loads(config.read_text(encoding="utf-8"))["runner_version"] == "0.2.11", config
+        assert json.loads(config.read_text(encoding="utf-8"))["runner_version"] == "0.2.12", config
     assert "claude-agent-sdk==0.2.190" in read("tests/fixtures/agents/ci_ready/requirements.txt")
 
 

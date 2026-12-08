@@ -103,13 +103,13 @@ def test_the_release_is_0_2_4_everywhere_lane_a_owns():
     # 0.2.4 at this sync; the release follows the current constants (0.2.5 from 2026-11-14,
     # 0.2.6 from 2026-11-17, 0.2.7 from 2026-11-21).
     # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
-    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.11"
-    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.11"
-    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.11"
-    assert 'version = "0.2.11"' in read("pyproject.toml")
+    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.12"
+    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.12"
+    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.12"
+    assert 'version = "0.2.12"' in read("pyproject.toml")
     assert (
         read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip()
-        == "0.2.11"
+        == "0.2.12"
     )
 
 
@@ -121,14 +121,14 @@ def test_the_fixtures_carry_0_2_4_and_the_new_pins():
         payload = json.loads(aggregate.read_text(encoding="utf-8"))
         assert (payload["runner_version"], payload["sdk_version"], payload["cli_version"]) == (
             # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
-            "0.2.11",
+            "0.2.12",
             "0.2.190",
             "2.1.337",
         ), aggregate
     for config in (PLUGIN_ROOT / "tests").rglob("eval_config.json"):
         if "stale_runner" in config.parts:
             continue  # stale on purpose (0.0.1)
-        assert json.loads(config.read_text(encoding="utf-8"))["runner_version"] == "0.2.11", config
+        assert json.loads(config.read_text(encoding="utf-8"))["runner_version"] == "0.2.12", config
     assert "claude-agent-sdk==0.2.190" in read("tests/fixtures/agents/ci_ready/requirements.txt")
 
 
@@ -208,7 +208,7 @@ def test_the_runner_turns_auto_memory_off_for_every_run():
     """CONTRACTS §20.9: auto memory reaches SDK sessions whatever `setting_sources` says."""
     runner = read("runner/agent_sdk_evals/__init__.py")
     assert 'RUN_ENV_DEFAULTS = {"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}' in runner
-    assert "env=run_options_env(options)" in read("runner/agent_sdk_evals/session.py")
+    assert "env=run_options_env(options, case.env)" in read("runner/agent_sdk_evals/session.py")
     assert "claude_code_disable_auto_memory=1" in flat(read("runner/agent_sdk_evals/README.md"))
 
 

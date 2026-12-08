@@ -177,16 +177,16 @@ def test_the_release_is_0_2_9_everywhere_lane_a_owns():
     import agent_sdk_skills as plugin
 
     # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
-    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.11"
-    assert _runner().RUNNER_VERSION == "0.2.11"
-    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.11"
-    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.11"
-    assert 'version = "0.2.11"' in read("pyproject.toml")
+    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.12"
+    assert _runner().RUNNER_VERSION == "0.2.12"
+    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.12"
+    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.12"
+    assert 'version = "0.2.12"' in read("pyproject.toml")
     assert (
         read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip()
-        == "0.2.11"
+        == "0.2.12"
     )
-    assert 'return "0.2.11"' in read("tests/fixtures/bin/fake_sdk.py")
+    assert 'return "0.2.12"' in read("tests/fixtures/bin/fake_sdk.py")
 
 
 def test_the_fixtures_carry_0_2_9_and_the_unchanged_pins():
@@ -194,7 +194,7 @@ def test_the_fixtures_carry_0_2_9_and_the_unchanged_pins():
         payload = json.loads(aggregate.read_text(encoding="utf-8"))
         assert (payload["runner_version"], payload["sdk_version"], payload["cli_version"]) == (
             # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
-            "0.2.11",
+            "0.2.12",
             "0.2.190",
             "2.1.337",
         ), aggregate
@@ -209,7 +209,7 @@ def test_the_fixtures_carry_0_2_9_and_the_unchanged_pins():
             continue  # a deliberately malformed config
         if not isinstance(payload, dict) or payload.get("runner_version") in (None, "0.0.1"):
             continue
-        assert payload["runner_version"] == "0.2.11", config
+        assert payload["runner_version"] == "0.2.12", config
 
 
 def test_the_stubs_and_the_venv_keep_the_pin():
@@ -233,7 +233,7 @@ def test_the_surface_is_unchanged():
 
 def test_the_runner_stale_rubric_names_0_2_9():  # awaits lane B
     # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
-    assert "0.2.11" in read("plugin-evals/runner-stale/graders/criteria.md")
+    assert "0.2.12" in read("plugin-evals/runner-stale/graders/criteria.md")
 
 
 # -- 2. the models -------------------------------------------------------------------

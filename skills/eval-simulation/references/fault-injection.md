@@ -186,7 +186,8 @@ telemetry, propose a fix". Four of its habits fit a fault suite:
   it met, and replays the same draw.
 - **Fixes behind a flag.** The team shipped its fixes behind runtime flags. For an agent, put the fix behind an
   option the case overrides or a second builder named in the case's `agent:`, so the next run compares with and
-  without it. A case's `env` reaches only its `scaffold_script`, not the agent.
+  without it. From runner 0.2.12 a case's `env` reaches the agent's CLI process, so an `EVAL_` variable works for code
+  in a command or a stdio MCP server, but not for an in-process `@tool` or hook, which runs inside the runner.
 
 ## Generating one
 

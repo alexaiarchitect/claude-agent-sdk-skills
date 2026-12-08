@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 
 import claude_agent_sdk as sdk
 import pytest
@@ -463,14 +464,20 @@ def test_every_run_disables_claude_code_auto_memory_and_keeps_the_agents_env(tmp
         permission_mode="dontAsk",
         env={"LIBRARY_DB": "x", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "0"},
     )
-    case = Case(name="c", dir=tmp_path, prompt="say ready")
+    case = Case(name="c", dir=tmp_path, prompt="say ready", env={"EVAL_BRANCH": "main"})
     asyncio.run(
         run_once(
             case, Config(evals_dir=tmp_path), options, run=1, run_id="c.1", sdk=sdk, mock_calls=[]
         )
     )
     started = sdk.calls()[0]["options"]
-    assert started.env == {"LIBRARY_DB": "x", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
+    assert started.env == {
+        "LIBRARY_DB": "x",
+        "EVAL_BRANCH": "main",
+        "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+    }
+    assert "EVAL_BRANCH" not in options.env, "one case's env must not reach the next case"
+    assert "EVAL_BRANCH" not in os.environ, "cases run concurrently in one process"
     assert options.env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] == "0", (
         "the caller's options are not mutated"
     )
@@ -480,6 +487,18 @@ def test_an_agent_without_env_still_gets_the_switch():
     from agent_sdk_evals.session import run_options_env
 
     assert run_options_env(sdk.ClaudeAgentOptions()) == {"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
+
+
+def test_the_case_env_wins_over_the_agent_env_and_loses_to_the_run_defaults():
+    from agent_sdk_evals.session import run_options_env
+
+    options = sdk.ClaudeAgentOptions(env={"EVAL_FIX": "off", "LIBRARY_DB": "x"})
+    case_env = {"EVAL_FIX": "on", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "0"}
+    assert run_options_env(options, case_env) == {
+        "EVAL_FIX": "on",
+        "LIBRARY_DB": "x",
+        "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+    }
 
 
 # -- uuid-stamped prompts and draining to the matching result (runner 0.2.6) --

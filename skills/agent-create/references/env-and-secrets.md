@@ -22,7 +22,8 @@ that takes effect on its own.
 can only *override* an inherited variable, never remove one. If the parent
 shell exported `ANTHROPIC_API_KEY`, the child sees it. The runner's
 `trace.redact_env` does not change that: it removes the listed names only from
-the environment of a case's `scaffold_script`. To keep a key from the agent,
+the environment of a case's `scaffold_script`. (A case's own `env`, `EVAL_` names
+only, does reach the agent's CLI process from runner 0.2.12.) To keep a key from the agent,
 unset it in the shell that starts the runner. The trace records what the child
 actually resolved, not what the config asked for.
 

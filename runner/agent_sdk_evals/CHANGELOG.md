@@ -3,6 +3,21 @@
 The runner is versioned separately from the plugin that ships it; `VERSION` is
 what a project's copy carries and what the plugin's staleness check compares.
 
+## 0.2.12 — 2026-12-08
+
+- **A case's `env` now reaches the agent.** Until 0.2.11 only the `scaffold_script`
+  got it. The runner now adds it to the run's `ClaudeAgentOptions.env`, so the CLI
+  process sees it, and so do the commands and stdio MCP servers the CLI starts. Order: the
+  agent's own `env`, then the case's `env`, then `RUN_ENV_DEFAULTS`, which still wins.
+- **Check before you upgrade a project copy:** a case that already sets `env` can behave
+  differently if a command, a script or a stdio server of the agent reads that `EVAL_`
+  name. Take a new baseline for such cases. Cases without `env` are unaffected.
+- **Not covered:** an in-process `@tool` function or hook runs in the runner's process,
+  where cases run concurrently, so the runner does not write a case's `env` to
+  `os.environ`. `trace.redact_env` is unchanged: it applies to the `scaffold_script`
+  only and does not hide a key from the agent.
+- Pins and documentation version are those of 0.2.11.
+
 ## 0.2.11 — 2026-12-06
 
 A docs-only release. The pins stay at `claude-agent-sdk` 0.2.190 with its bundled

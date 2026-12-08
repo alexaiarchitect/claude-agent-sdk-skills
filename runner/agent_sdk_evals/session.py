@@ -97,6 +97,7 @@ import os
 import shutil
 import tempfile
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -268,12 +269,13 @@ def child_env(case: Case, config: Config) -> dict[str, str]:
     """The environment of the case's `scaffold_script`, and of nothing else.
 
     A copy of the runner's environment without the `trace.redact_env` names, plus
-    the case's `env`. The agent and its tools do not get it: the SDK starts the CLI
-    with the runner's own environment merged with `ClaudeAgentOptions.env`
-    (:func:`run_options_env`), which can only *override* an inherited variable,
-    never remove one. So `trace.redact_env` does not hide a key from the agent;
-    unset the key in the shell that starts the runner. The `init` event's
-    `api_key_source` is the read-back of what the CLI actually resolved.
+    the case's `env`. The agent does not get this copy: the SDK starts the CLI with
+    the runner's own environment merged with `ClaudeAgentOptions.env`, where
+    :func:`run_options_env` puts the case's `env` too. That option can only
+    *override* an inherited variable, never remove one. So `trace.redact_env` does
+    not hide a key from the agent; unset the key in the shell that starts the
+    runner. The `init` event's `api_key_source` is the read-back of what the CLI
+    actually resolved.
     """
     env = dict(os.environ)
     for name in config.trace.get("redact_env") or []:
@@ -283,10 +285,18 @@ def child_env(case: Case, config: Config) -> dict[str, str]:
     return env
 
 
-def run_options_env(options: Any) -> dict[str, str]:
-    """The `ClaudeAgentOptions.env` a run starts with: the agent's own entries,
-    kept, plus `RUN_ENV_DEFAULTS`, which no agent or case value overrides."""
+def run_options_env(options: Any, case_env: Mapping[str, str] | None = None) -> dict[str, str]:
+    """The `ClaudeAgentOptions.env` a run starts with.
+
+    The agent's own entries, then the case's `env` (from runner 0.2.12; it wins over
+    the agent's, so a case can switch something the builder sets), then
+    `RUN_ENV_DEFAULTS`, which no agent or case value overrides. The CLI process gets
+    it, and so do the commands and stdio MCP servers it starts. An in-process `@tool`
+    function or hook runs in the runner's own process and does not: cases run
+    concurrently there, so the runner never writes a case's `env` to `os.environ`.
+    """
     env = {str(k): str(v) for k, v in (getattr(options, "env", None) or {}).items()}
+    env.update({str(k): str(v) for k, v in (case_env or {}).items()})
     env.update(RUN_ENV_DEFAULTS)
     return env
 
@@ -428,11 +438,11 @@ async def run_once(
     # Every run gets its own working directory, and the session is pointed at it:
     # the scaffold seeds it, the agent writes into it, and `file_exists` graders
     # read it. Without this the agent would write into the project itself and one
-    # run could see another's leftovers. `RUN_ENV_DEFAULTS` is added to the
-    # agent's own `env` and wins over it: Claude Code's auto memory would
+    # run could see another's leftovers. The case's `env` is added to the agent's
+    # own, and `RUN_ENV_DEFAULTS` wins over both: Claude Code's auto memory would
     # otherwise carry notes from one run into the next whatever `setting_sources`
     # says.
-    options = dataclasses.replace(options, cwd=str(cwd), env=run_options_env(options))
+    options = dataclasses.replace(options, cwd=str(cwd), env=run_options_env(options, case.env))
     user = None
     prompts = case.turns or ([case.prompt] if case.prompt else [])
     if persona is not None:

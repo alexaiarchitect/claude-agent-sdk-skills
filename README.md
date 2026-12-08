@@ -1,7 +1,7 @@
 # `agent-sdk` — Claude Code skills for Claude Agent SDK agents and evaluations
 
 Fourteen skills for building, reviewing and evaluating agents written with the
-Claude Agent SDK (Python). Release 0.2.11, checked against claude-agent-sdk 0.2.190 with its bundled Claude Code 2.1.337;
+Claude Agent SDK (Python). Release 0.2.12, checked against claude-agent-sdk 0.2.190 with its bundled Claude Code 2.1.337;
 documentation read at Claude Code 2.1.339 (2026-12-08).
 
 The premise: an agent's system prompt is a promise written in prose, and **eval
@@ -113,6 +113,9 @@ mode's built-in check is ending (`CLAUDE_CODE_AUTO_MODE_SERVER=0` no longer keep
 root is not loaded, and that SDK 0.2.190 can run a deferred tool call on resume before your hooks are registered, with the
 `await-initialize` workaround, both measured. `agent-design` gains a reference on removing harness structure a newer model
 no longer needs, and nine more Anthropic articles are cited.
+Release 0.2.12 changes the runner: a case's `env` (`EVAL_` names) now reaches the agent's CLI process, its commands and its
+stdio MCP servers, not only the `scaffold_script`. In-process tools and hooks still don't see it, and `trace.redact_env`
+still doesn't hide a key from the agent.
 
 **The runner copy can go stale.** It is copied into your project's
 `evals/runner/` with a `VERSION` and a manifest, so CI needs nothing from the
