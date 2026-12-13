@@ -172,11 +172,12 @@ SDK behaviour in general; an SDK agent you run on PRs needs its own equivalent c
 A plugin repository's CI often runs `claude plugin validate --strict` and `claude plugin
 eval` beside this suite. Two Claude Code 2.1.336 changes reach that job (changelog
 2.1.336): `validate` warns on any file in the plugin's `bin/` folder, which claude.ai
-refuses, and `--strict` turns that warning into a failure; and `plugin eval` now loads
+refuses, and `--strict` turns that warning into a failure (from 2.1.346 it is a note
+and `--strict` passes); and `plugin eval` now loads
 a plugin that managed settings require, or fails the case with an error, where it used
 to score the case without it — so a runner carrying managed settings can turn a green
 case red. Pin the CLI version the job installs and move the pin on purpose (this
-plugin's own CI moved to 2.1.337 on 2026-12-05).
+plugin's own CI moved to 2.1.337 on 2026-12-05 and to 2.1.346 on 2026-12-13).
 
 ## Regenerating
 
@@ -210,3 +211,5 @@ Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.
 <https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.336 and 2.1.337, read 2026-12-05, `plugin validate`
 and `bin/`, `plugin eval` loading managed-required plugins, the tool-list launch fix).
 Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
+<https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.346, read 2026-12-13, `bin/` files a note under `validate`).
+Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs.

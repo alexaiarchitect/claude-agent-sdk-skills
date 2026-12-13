@@ -13,17 +13,17 @@ named in `.dev/VERIFIED-FACTS.md` and is re-pinned at each upstream sync.
 
 from __future__ import annotations
 
-__version__ = "0.2.12"
+__version__ = "0.2.13"
 
 #: The runner package version this plugin ships under `runner/agent_sdk_evals/`.
 #: A project's copy carries its own `VERSION`; `runner_version.py` compares them.
-RUNNER_VERSION = "0.2.12"
+RUNNER_VERSION = "0.2.13"
 
 #: The `claude-agent-sdk` release the rules were checked against, and the
 #: oldest release the runner is known to work with (`ResultError` and the
 #: mcp 2.x transport arrived in 0.2.140). The SDK bundles its own CLI, so the
 #: CLI version is reported separately (`cli_version`), never derived.
-#: 0.2.177 (2026-11-03) added `HookMatcher.on_failure` (`types.py:904` on 0.2.187), the
+#: 0.2.177 (2026-11-03) added `HookMatcher.on_failure` (`types.py:905` on 0.2.193), the
 #: first SDK API change since 0.2.166; 0.2.178 (2026-11-04) changed only the
 #: version files and the bundled binary. `types.py` gained 13 lines against
 #: 0.2.176 (lines up to 854 unchanged, 855-2320 moved by 11, 2321 on by 13), so
@@ -32,7 +32,7 @@ RUNNER_VERSION = "0.2.12"
 #: the bundled binary (2.1.319), `types.py` is byte-identical to 0.2.178, so
 #: every citation holds (checked 2026-11-08). 0.2.180 (2026-11-09) is CLI-only
 #: again (bundled 2.1.321). 0.2.181 (2026-11-12, CLI 2.1.323) and 0.2.182
-#: (2026-11-13, CLI 2.1.325) add the `client_app` option (`types.py:2903` on 0.2.190, the
+#: (2026-11-13, CLI 2.1.325) add the `client_app` option (`types.py:3108` on 0.2.193, the
 #: 50th field), make settings that cannot be loaded or merged with `sandbox`
 #: raise `CLIConnectionError`, and read the CLI version from its `init` message.
 #: `types.py` gained 21 lines against 0.2.180 (lines up to 191 unchanged,
@@ -41,7 +41,7 @@ RUNNER_VERSION = "0.2.12"
 #: 0.2.179-0.2.182 has a CHANGELOG entry; cite the GitHub release pages.
 #: 0.2.183 (2026-11-16, CLI 2.1.326) adds `user_message_uuid` and
 #: `user_message_uuids` to `AssistantMessage`, `ResultMessage` (now 21 fields,
-#: `types.py:1766` on 0.2.187) and `StreamEvent`, and rewrites the `MessageOrigin` docstring;
+#: `types.py:1951` on 0.2.193) and `StreamEvent`, and rewrites the `MessageOrigin` docstring;
 #: `types.py` grew 51 lines (2935 -> 2986: up to 1358 unchanged, 1364-1402 +10,
 #: 1403-1741 +20, 1746-1755 +41, 1756 on +51), so every citation was renumbered
 #: again (`ClaudeAgentOptions` 2392, `client_app` 2864 on 0.2.183;
@@ -81,9 +81,23 @@ RUNNER_VERSION = "0.2.12"
 #: `PreToolUse` hook deferred waits for the hooks. 0.2.190 has the bug (measured
 #: 2026-12-08). Neither commit touches `types.py`, so no citation moves and the
 #: pins stay.
-SDK_TARGET = "0.2.190"
+#: 0.2.191 (2026-12-10, CLI 2.1.341) ships both of those commits and makes the
+#: `sandbox` option merge into `settings` key by key (until 0.2.190 it replaced the
+#: whole `sandbox` block), declares six more `SandboxSettings` keys and two network
+#: keys with eight new exported `TypedDict`s (159 -> 167), sends a blank
+#: `PermissionResultDeny` message as a default sentence, and keeps the OS credential
+#: store login on a store resume (`CLAUDE_SECURESTORAGE_CONFIG_DIR`). 0.2.192
+#: (2026-12-11) bundles 2.1.345; 0.2.193 (PyPI 2026-12-11, no git tag; code = 0.2.192)
+#: bundles 2.1.346. `types.py` 3025 -> 3230 lines: up to 312 unchanged, 313-1150 +1,
+#: 1175-1194 +168, 1241-2797 +185, 2803 on +205, so every citation past 312 was
+#: renumbered (`ClaudeAgentOptions` 2615, `client_app` 3108; checked 2026-12-13,
+#: `.dev/measured/2026-12-13/types-renumber.md`). Surface counts otherwise unchanged
+#: (50 options, 6 modes, 10 hook events, 21 `ResultMessage` fields). sdk `main`
+#: (`fbab8c5`, 2026-12-13) adds `ask_when_auto_mode_cannot_check` and
+#: `wait_for_background_agents` (52 fields), unreleased; `OPTION_NAMES` stays 50.
+SDK_TARGET = "0.2.193"
 SDK_MIN_SUPPORTED = "0.2.140"
-CLI_BUNDLED_WITH_TARGET = "2.1.337"
+CLI_BUNDLED_WITH_TARGET = "2.1.346"
 #: Claude Code 2.1.333 (2026-11-30) and 2.1.334 (2026-12-01) are read but not
 #: bundled: no SDK release followed them (sdk `main` `c34ea6b` is two CLI-bump
 #: commits past v0.2.189, so 0.2.190 is expected to bundle 2.1.334; checked
@@ -103,7 +117,11 @@ CLI_BUNDLED_WITH_TARGET = "2.1.337"
 #: 2.1.336 and 2.1.337 changelogs folded; bundled with claude-agent-sdk 0.2.190).
 #: docs re-read 2026-12-08 (31 of 91 pages changed, 0 new), CLI 2.1.339 (changelog
 #: folded; 2.1.338 was never published). 2.1.339 is npm `next`, read but not bundled.
-DOCS_READ_AT_CLI = "2.1.339"
+#: docs re-read 2026-12-13 (90 of 91 pages changed, most only by a new `agent:`
+#: front-matter block; 5 new: `sandbox-setup`, `sandbox-reference`,
+#: `sandbox-troubleshooting`, `sandbox-admin-config`, `eval-builder`), CLI 2.1.346
+#: (2.1.340-2.1.346 changelogs folded), bundled with claude-agent-sdk 0.2.193.
+DOCS_READ_AT_CLI = "2.1.346"
 
 #: Model policy. Ids from platform.claude.com/docs/en/models/overview and
 #: .../about-claude/model-deprecations (read 2026-10-11, re-read 2026-11-14:
@@ -158,8 +176,8 @@ RETIRED_MODELS = (
 #: Aliases the CLI resolves at run time; they never go stale but do move.
 ALIAS_MODELS = ("sonnet", "opus", "haiku", "fable", "best", "default", "opusplan")
 
-#: `ClaudeAgentOptions` field names in declaration order (`types.py:2430` of
-#: claude-agent-sdk 0.2.190, 50 fields). "Is this even an option?" (EVC003).
+#: `ClaudeAgentOptions` field names in declaration order (`types.py:2615` of
+#: claude-agent-sdk 0.2.193, 50 fields). "Is this even an option?" (EVC003).
 OPTION_NAMES = (
     "tools",
     "allowed_tools",

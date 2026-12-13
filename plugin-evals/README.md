@@ -72,6 +72,13 @@ On 2026-12-08 the local `claude` is **2.1.339** (npm `next`; `latest` and the CL
 2.1.337, and 2.1.338 was never published). The 2.1.339 changelog says nothing about `claude plugin eval`, the
 `plugin-evals` page did not change, and cases were not re-run.
 
+On 2026-12-13 the local and bundled `claude` are **2.1.346** (claude-agent-sdk 0.2.193); cases were not re-run. Two changes
+touch this suite (changelog, paraphrased): `claude plugin validate` downgrades `bin/` files from a warning to a note, so
+`--strict` passes with them (2.1.346; this plugin has no `bin/`), and `claude plugin eval` in a terminal no longer
+uses an `ANTHROPIC_API_KEY` you declined instead of the claude.ai login. The `plugin-evals` page (2026-12-13) now says runs use
+mocks by default, that real servers need `--allow-real-servers` (or `--mocks off`) plus a grant by name, and that mocked cases
+fail on a machine with a `managed-mcp.json` file.
+
 **Run from a folder whose ancestors can all be examined (measured 2026-10-24).**
 On 2.1.310 `--scaffold` stats every ancestor of the suite first and refuses the
 whole suite if one fails: `✗ /Users/alex/Documents: Documents could not be

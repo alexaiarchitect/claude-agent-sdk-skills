@@ -132,7 +132,7 @@ threshold). <https://www.anthropic.com/research/formal-verification> ("LLMs are
 making formal software verification feasible at a much larger scale",
 2026-10-22, three independent attempts at a 5M-token budget per task as the
 worked example); `task_budget` per the claude-agent-sdk 0.2.178 `types.py`
-docstring (`types.py:2894` in 0.2.190). Re-read 2026-11-04 against claude-agent-sdk 0.2.178 / Claude Code 2.1.318 docs.
+docstring (`types.py:3099` in 0.2.193). Re-read 2026-11-04 against claude-agent-sdk 0.2.178 / Claude Code 2.1.318 docs.
 Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
 Re-read 2026-11-17 against claude-agent-sdk 0.2.183 / Claude Code 2.1.326 docs.
 Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs (the 2.1.328 late-exit note from the changelog).

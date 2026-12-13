@@ -122,7 +122,10 @@ background one reports to the main conversation if it outlasts its spawner. From
 subagents by default with `CLAUDE_CODE_FORK_SUBAGENT=0`, and `-p` counts a chain of background subagents against one 10-minute
 wait (`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS`). From 2.1.333 an SDK session ends background commands, monitors and wakeups once
 its host process is gone and no subagent is running (`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` keeps them), and stream-json
-output can carry `keep_alive` lines, which 0.2.189 skips as an unknown type (0.2.190 too; none seen on 2.1.337 on 2026-12-05).
+output can carry `keep_alive` lines, which the SDK skips as an unknown type (none seen on 2.1.346, 2026-12-13). To keep reading
+past the first result until a background subagent's turn is done, SDK `main` adds `wait_for_background_agents=True` for
+`ClaudeSDKClient.receive_response()` (`cbb3dae`, unreleased on `main` as of 2026-12-13; it does not wait for background Bash, and
+`query()` ignores it); on 0.2.193 drain `receive_messages()` yourself, as this plugin's runner does (`MAX_FOREIGN_RESULTS`).
 "Before Python SDK v0.2.169, agents that your subagents started also ran in the background by default." With
 `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` in `env`, "Claude waits for subagents to finish before it continues". **Background
 subagents keep fewer tools:** every MCP tool, `SubagentHandback` if they report through it, and a fixed built-in list; "Don't
@@ -139,8 +142,10 @@ refuses branch-rewriting git; 2.1.327–2.1.333 a subagent resumed by a sibling 
 keeps its own model and effort, Bedrock subagents fall back to the model's own profile, a subagent's MCP server no longer gets
 the tool descriptions of a same-named server; 2.1.335–2.1.337 several worktree-isolated agents can start at once, a forked
 subagent keeps web access, teammates keep their effort, and background subagents waiting on a Monitor wake when it ends; 2.1.339
-(not yet bundled) has Claude choose a dearer model than the session's for a subagent less often when nobody asked, but set
-`model` on the definition anyway. The docs add that a `tools` list without Edit or Write still lets a subagent change files
+has Claude choose a dearer model for a subagent less often when nobody asked, but set `model` anyway; 2.1.340 skips a project or
+plugin agent whose frontmatter is over 64 KB; 2.1.345 stops worktree subagents refusing loops and `source`; 2.1.346 keeps a subagent that
+started a Monitor from stopping with no result, and a `context: fork` skill reports hitting `maxTurns`. A failed
+background subagent's message names the API error, and a mid-session `agents` directory needs a restart only before 2.1.329. The docs add that a `tools` list without Edit or Write still lets a subagent change files
 through Bash, and that inline `mcpServers` disconnect when the last agent using them finishes. **Naming a subagent asks, it
 doesn't force:** "mention it by name" asks and an @-mention "tells Claude to run" it — so an eval that needs a subagent asserts
 its `parent_tool_use_id`.
@@ -168,7 +173,7 @@ There is no `SubagentStartMessage`. Subagent activity arrives as:
 
 The **TypeScript** Agent SDK additionally puts `agent_id` on a subagent's assistant and user messages from v0.3.292, equal
 to the `task_id` of that subagent's task events, which is the reliable way to attribute interleaved parallel subagents.
-**Python has no such field** on `AssistantMessage` or `UserMessage` at 0.2.189 — `parent_tool_use_id` is what a Python
+**Python has no such field** on `AssistantMessage` or `UserMessage` at 0.2.193 — `parent_tool_use_id` is what a Python
 reader correlates on. (From 0.2.166, `agent_id` does appear on the four tool-lifecycle *hook inputs*; that is a 0.2.166+
 fact and a different surface.) Subagent transcripts record real token usage and stop reasons for streamed responses from
 2.1.307 (before, placeholders and an empty stop reason), which matters to anyone pricing or grading from the session files.
@@ -195,7 +200,10 @@ coupled work such as most coding does not. Each delegated task needs an objectiv
 a boundary. Of the five coordination patterns in Anthropic's guide (2026-04-10) only orchestrator-subagent maps to `agents`
 and the Agent tool (teams, message buses and shared stores are harness code), so start there; and subagents given the same
 definition and prompt tend to make the same choice (Anthropic's peer-agent experiments, 2026-08-13), so fan-out buys coverage
-only when each gets its own slice or context. For the decision itself use `/agent-sdk:agent-design`.
+only when each gets its own slice or context. Parallel subagents also share one API rate limit and tool quota, and nothing in the
+SDK divides them (Anthropic saw several drain a shared limit together): state each one's share in its prompt, or enforce it with a
+`PreToolUse` hook that counts calls or a counter in an in-process `@tool` (`subagent-decisions.md`). For the decision itself use
+`/agent-sdk:agent-design`.
 
 A reviewer is the clearest case for fresh context. In the Claude Code team's own process the author agent first shows
 its change working, "Then a subagent reviews the diff with fresh context" (Osmani, Westlee Lunt, Wang, 2026-10-15,
@@ -218,13 +226,15 @@ classify-and-act, fan-out-and-synthesize, adversarial verification, generate-and
 built from `agents` and the Agent tool or from several `query()` calls; keep agents that read untrusted content away from
 high-privilege tools, and keep the fold rules above: "most traditional coding tasks do not need a panel of 5 reviewers".
 
-Sources: <https://code.claude.com/docs/en/agent-sdk/subagents> ("Subagents in the SDK", 2026-12-05, additive `mcpServers`, the per-turn budget cap; 2026-11-21, `tools` not
+Sources: <https://code.claude.com/docs/en/agent-sdk/subagents> ("Subagents in the SDK", 2026-12-13, the `agents` directory before 2.1.329; 2026-12-05, additive `mcpServers`, the per-turn budget cap; 2026-11-21, `tools` not
 pre-approving, `memory` tools, Explore/Plan IDs, `autoCompactWindow`; what subagents inherit, caps, Opus 5, output scanning), <https://code.claude.com/docs/en/sub-agents> ("Create
 custom subagents", 2026-12-08, a plain-integer `autoCompactWindow`; 2026-12-05, Explore/Plan tools, permission rules, memory tools outside the directory; 2026-12-01, "at least 20";
 2026-11-28, the `web-fetch` helper, Bash without Edit/Write, worktree removal; 2026-11-21, effort precedence, background tools, the `-p`/SDK waiting rule; 2026-11-14,
 nested-subagent models; "Forked subagents", `#subagent-auto-compact-window`), <https://code.claude.com/docs/en/agent-sdk/python> (2026-12-05, `mcpServers`; `run_in_background`,
 `Task` alias, `TaskStop`), <https://code.claude.com/docs/en/env-vars>, <https://code.claude.com/docs/en/model-config> (effort after a fallback, "Effort level of subagents and
-teammates", "Subagents switch or fail without asking"), the Claude Code CHANGELOG (2.1.299–2.1.339 as named above); <https://www.anthropic.com/research/building-c-compiler>
+teammates", "Subagents switch or fail without asking"), the Claude Code CHANGELOG (2.1.299–2.1.346 as named above), <https://github.com/anthropics/claude-agent-sdk-python/commit/cbb3dae> (unreleased on `main` as of 2026-12-13);
+<https://www.anthropic.com/research/multi-agent-governance> ("The political economy of multi-agent governance", 2026-12-09, parallel subagents exhausting one shared rate
+limit, a quota per agent; Anthropic research on its own and on Claude Code multi-agent traffic, no Agent SDK mention); <https://www.anthropic.com/research/building-c-compiler>
 ("Building a C compiler with parallel Claudes", 2026-02-05, lock-file task claiming, tests as a near-perfect oracle, containers);
 <https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop> ("Building agents: When to fold subagents into your main agent loop",
 2026-10-22, when to keep a subagent, split by context, fold one at a time, the 30–50 tool threshold); <https://www.anthropic.com/research/multi-agent-research-system> ("How we
@@ -235,7 +245,6 @@ or Haiku", 2026-11-09, Explore on the session's model, small models for cheap-to
 does code review", 2026-10-15, a fresh-context reviewer); <https://www.anthropic.com/research/migrating-api-to-rust> ("Migrating our Messages API to Rust", 2026-11-25, a
 coordinator woken for new record kinds); <https://claude.com/resources/articles/multi-agent-coordination-patterns> ("Multi-agent coordination patterns: Five approaches and when to
 use them", 2026-04-10, five patterns, start with orchestrator-subagent; no Agent SDK mention); <https://www.anthropic.com/research/multiagent-systems> ("Patterns and problems in
-multiagent systems", 2026-08-13, correlated choices among identical agents; experiments with peer agents, no Agent SDK mention); `claude-agent-sdk` 0.2.190 `types.py:2754`
-(`agents`), `:2670-2680` (`parent_tool_use_id` and subagent text), `:1923` (`HookEventMessage`). The `Task` / `Agent` naming difference was measured by this plugin on 2026-09-30
-from the CLI's own `init.tools` list, the `web-fetch` agent on 2026-11-28 (2.1.332). Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
-Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs. Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs; re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs.
+multiagent systems", 2026-08-13, correlated choices among identical agents; experiments with peer agents, no Agent SDK mention); `claude-agent-sdk` 0.2.193 `types.py:2939`
+(`agents`), `:2855-2865` (`parent_tool_use_id` and subagent text), `:2108` (`HookEventMessage`). The `Task` / `Agent` naming difference was measured by this plugin on 2026-09-30
+from the CLI's own `init.tools` list, the `web-fetch` agent on 2026-11-28 (2.1.332). Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs.

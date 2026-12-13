@@ -18,19 +18,16 @@ their own case.
 So the default is one loop. A subagent has to earn its place.
 
 A third shape sits outside both: **parallel workers with no orchestrator.** In
-*Building a C compiler with parallel Claudes* (2026-02-05, article #18), 16
-agents each looped `claude -p` in its own container against one shared git
-repo; an agent claimed a task by writing a lock file into `current_tasks/`, and
-a git push conflict sent a second claimant to another task. The author is plain
-about it: "I don't use an orchestration agent." This is a harness convention,
-not an SDK feature (the SDK's own subagents are orchestrated by the main
-agent), and it ran with permissions bypassed **only because each agent was in a
-disposable container** — on a real machine use `permission_mode`, `max_turns`
-and `max_budget_usd` in a supervisor loop instead. Its precondition is a test
-suite good enough to be an oracle: with a weak verifier, parallel agents solve
-the wrong problem faster. When one giant task made every agent collide on the
-same bug, a known-good reference (another compiler building a random subset)
-split it into independent failures.
+*Building a C compiler with parallel Claudes* (2026-02-05, article #18), 16 agents
+each looped `claude -p` in its own container against one shared git repo, claiming a
+task with a lock file in `current_tasks/`; a push conflict sent a second claimant
+elsewhere. The author is plain: "I don't use an orchestration agent." It is a harness
+convention, not an SDK feature, and it bypassed permissions **only because each agent
+was in a disposable container**; on a real machine use `permission_mode`, `max_turns`
+and `max_budget_usd` in a supervisor loop. It needs a test suite good enough to be an
+oracle, or parallel agents solve the wrong problem faster. When every agent collided
+on one bug, a known-good reference compiler building a random subset split it into
+independent failures.
 
 ## When to keep a subagent
 
@@ -72,9 +69,8 @@ From article #7, one subagent at a time:
 5. **Keep it as a subagent only if the folded version scores worse.** Then the
    next one.
 
-The article also names Claude Platform tools for this (a migration kit of
-`/claude-api` skills). They are not part of this plugin; here the eval loop is
-`/agent-sdk:eval-create`, `/agent-sdk:eval-run` and `/agent-sdk:eval-analyze`.
+The article's Claude Platform migration kit (`/claude-api` skills) is not part of this
+plugin; here the loop is `/agent-sdk:eval-create`, `eval-run` and `eval-analyze`.
 
 ## If you keep it: what it must be told
 
@@ -128,20 +124,19 @@ that is the context-based reason to keep one. "This topic belongs to another
 team" is not.
 
 **Teams at scale, and what they cost.** Anthropic's 1,000-agent Lean run (2026-11-09,
-article #43; Claude Code and the API through a gateway — it never mentions the Agent
-SDK) gave one lead and 999 helpers only a shell, Git branches with merge requests and a
-shared SQL database; in ten minutes the lead designed five coordination tables (orders,
-assignments, notes, claimable subtasks, finished work) and the team later grew a task
-tree ten levels deep. Two lessons carry over to any team: **agents misjudge difficulty
-and give up early** (47 of 60 statements were judged infeasible, most were proved) — the
-harness sent the lead 19 time-remaining reminders, and a human nudge at such moments
-keeps a team from stopping; and a safety gate on every tool call that **pauses the whole
-team** on a block. On cost, the model-choice guide (2026-11-09, article #42) reports an
-Opus 5.5 lead over up to 25 Sonnet 5.5 workers costing about a third less than Opus
-alone at the same score on a 22M-token search, and tells you to skip the pattern for one
-chain of dependent steps or work that fits one context window; the Fable 5.2 prompting
-guide adds that delegation volume follows the harness's prompts and can dominate a
-session's cost — set `max_budget_usd` and per-agent `model` before inviting it.
+article #43; Claude Code and the API through a gateway, no Agent SDK mention) gave one
+lead and 999 helpers only a shell, Git branches with merge requests and a shared SQL
+database; the lead designed five coordination tables (orders, assignments, notes,
+claimable subtasks, finished work) in ten minutes. Two lessons carry over: **agents
+misjudge difficulty and give up early** (47 of 60 statements judged infeasible, most
+later proved; the lead got 19 time-remaining reminders, and a human nudge then keeps a
+team going), and a safety gate on every tool call **pauses the whole team** on a block.
+On cost, the model-choice guide (2026-11-09, article #42) reports an Opus 5.5 lead over
+up to 25 Sonnet 5.5 workers costing about a third less than Opus alone at the same score
+on a 22M-token search, and says to skip the pattern for one chain of dependent steps or
+work that fits one window; the Fable 5.2 prompting guide adds that delegation volume
+follows the harness's prompts and can dominate cost: set `max_budget_usd` and per-agent
+`model` first.
 
 **One worker per kind of failure.** Anthropic's Rust port (2026-11-25, article #47;
 engineering practice, no Agent SDK mention) fanned out by *kind*, not by item: a script
@@ -165,10 +160,9 @@ one `AgentDefinition` (or one `query()`) per kind.
 
 ## When the multi-agent posts agree
 
-Three later posts add method, not new reasons to split: two claude.com guides
-(2026-01-23 and 2026-04-10, articles #59 and #58) and Anthropic research on
-long-lived peer agents (2026-08-13, article #55). None mentions the Agent SDK;
-the mapping is ours.
+Three later posts add method, not new reasons to split: claude.com guides #59 and #58
+(2026-01-23, 2026-04-10) and research on long-lived peer agents (2026-08-13, #55). None
+mentions the Agent SDK; the mapping is ours.
 
 - **Start with orchestrator-subagent; change shape only under observed strain.**
   Of #58's five patterns (generator-verifier, orchestrator-subagent, agent
@@ -191,6 +185,29 @@ the mapping is ours.
   can be wrong, cross-check overlaps, and ask each subagent for what only it
   found. Never give two agents conflicting goals over one writable resource;
   give each its own sandbox and a rule to stop and ask a person.
+
+- **The inverse is an advisor** (2026-04-09, article #74, a Claude Platform tool): a cheaper
+  executor runs the whole task and consults a stronger model only at a hard decision, with
+  no decomposition or workers. The Python SDK has no option for it (`agent-review` skill,
+  `model-policy.md`); a subagent on a stronger `model` differs: it lacks the shared context.
+
+## When subagents fail together
+
+Anthropic's study of its own agent teams (2026-12-09, article #71; research, no Agent
+SDK mention) finds groups failing while each agent acts sensibly, and **prescriptive
+rules carrying over from human institutions where money and peer sanctions mostly did not** (those were tested less).
+The SDK place for each fix is ours:
+
+- **A shared limit drains** (an API rate limit, a quota): each agent spends because
+  holding back seems futile. State each subagent's share in its prompt, or enforce it
+  with a `PreToolUse` hook counting calls per `agent_id`, or a counter in the
+  in-process `@tool` that wraps the API. A price per call did not help.
+- **Two agents act on one request, or undo each other**: have the orchestrator name
+  who acts for each kind of work. A first-claim rule needs claims that expire, or a
+  silent claimant blocks the work.
+- **A wrong claim cascades**: later agents side with earlier verdicts. Ask subagents
+  for the evidence they saw, not a conclusion, and let the orchestrator weigh it.
+- **Rules pile up**: see [harness-pruning.md](harness-pruning.md).
 
 ## A harness written for the task
 
@@ -230,4 +247,4 @@ each subagent only when an eval says the folded version does worse.
 - `/agent-sdk:eval-create` writes the task-completion cases the fold needs;
   `/agent-sdk:eval-analyze` compares the two arms.
 
-Sources: https://claude.dev/blog/unhobbling-agent-harnesses/ ("Unhobbling agent harnesses", 2026-12-08, offering delegation with criteria instead of requiring it, no fixed roles; no Agent SDK mention); https://www.anthropic.com/research/multiagent-systems ("Patterns and problems in multiagent systems", 2026-08-13, correlated choices among identical agents, credulity toward peers and facts only one member holds, escalation under conflicting goals; experiments with peer agents, no Agent SDK mention); https://claude.com/resources/articles/multi-agent-coordination-patterns ("Multi-agent coordination patterns: Five approaches and when to use them", 2026-04-10, five coordination patterns, starting with orchestrator-subagent, verifier criteria with an iteration cap and fallback, termination for shared state; no Agent SDK mention); https://claude.com/resources/articles/building-multi-agent-systems-when-and-how-to-use-them ("When to use multi-agent systems (and when not to)", 2026-01-23, parallelism for coverage rather than speed, compaction and tool search before splitting, early-victory mitigations for verifiers; cited only where it adds to article #7; no Agent SDK mention); https://www.anthropic.com/research/migrating-api-to-rust ("Migrating our Messages API to Rust", 2026-11-25, a coordinator woken only for new kinds of difference records, one worker per kind, a thread engineers can steer; Anthropic's engineering practice, no Agent SDK mention); https://claude.dev/blog/safely-scaling-multi-agent-teams-with-fable-5-2/ ("Safely scaling multi-agent teams with Claude Fable 5.2", 2026-11-09, lead and helpers through Git and a shared database, giving up early, time reminders, a block pauses the team; no Agent SDK mention); https://claude.dev/blog/which-claude-model-should-you-build-with/ ("Which Claude model should you build with? Fable, Opus, Sonnet, or Haiku", 2026-11-09, lead over cheaper workers, when to skip it; names the Agent SDK); https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2 (read 2026-11-14, "Set expectations for subagents"); https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop ("Building agents: When to fold subagents into your main agent loop", 2026-10-22, single loop with skills, keep conditions, split by context, the staged fold procedure, ten golden examples, running tasks more than once); https://www.anthropic.com/research/multi-agent-research-system ("How we built our multi-agent research system", 2025-06-13, the 90.2 % result, about 15× tokens, 80 % of variance from token usage, delegation rules, effort scaling, 3–5 parallel subagents); https://www.anthropic.com/research/effective-context-engineering-for-ai-agents ("Effective context engineering for AI agents", 2025-09-29, 1,000–2,000-token subagent summaries); https://code.claude.com/docs/en/agent-sdk/subagents (read 2026-10-29, `AgentDefinition` fields, inheritance, background default, forks, depth, concurrency and spend caps); https://code.claude.com/docs/en/agent-sdk/python (read 2026-10-29, `run_in_background`, `async_launched`, the `Agent`/`Task` naming); https://code.claude.com/docs/en/sub-agents (read 2026-10-29, Agent-call `model` aliases; re-read 2026-11-21, a nested subagent's wait in `-p` and SDK sessions; re-read 2026-11-28, the built-in `web-fetch` helper; re-read 2026-12-01, concurrency default "at least 20"); https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md (2.1.328, read 2026-11-21, what `CLAUDE_CODE_FORK_SUBAGENT=0` now does to nested subagents); https://www.anthropic.com/research/building-c-compiler ("Building a C compiler with parallel Claudes", 2026-02-05, lock-file task claiming without an orchestrator, one container per agent, tests as a near-perfect verifier, a known-good oracle to split one large task).; https://claude.dev/blog/a-harness-for-every-task-dynamic-workflows-in-claude-code/ ("A harness for every task: dynamic workflows in Claude Code", 2026-06-02, the three failures of a single context, static against per-task harnesses, six orchestration patterns, quarantine, token cost; Claude Code's Workflow tool, cited for the patterns). Written 2026-10-29 against claude-agent-sdk 0.2.174 / Claude Code 2.1.312 docs. Re-read 2026-11-02 against claude-agent-sdk 0.2.176 / Claude Code 2.1.316 docs. Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs. Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs. Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs. Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs. Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs (additive `mcpServers`, the Explore and Plan tool sets, the per-turn budget cap). Re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs (the sub-agents page changed; nothing here moved).
+Sources: https://claude.dev/blog/unhobbling-agent-harnesses/ ("Unhobbling agent harnesses", 2026-12-08, offering delegation with criteria instead of requiring it, no fixed roles; no Agent SDK mention); https://www.anthropic.com/research/multiagent-systems ("Patterns and problems in multiagent systems", 2026-08-13, correlated choices among identical agents, credulity toward peers and facts only one member holds, escalation under conflicting goals; experiments with peer agents, no Agent SDK mention); https://claude.com/resources/articles/multi-agent-coordination-patterns ("Multi-agent coordination patterns: Five approaches and when to use them", 2026-04-10, five coordination patterns, starting with orchestrator-subagent, verifier criteria with an iteration cap and fallback, termination for shared state; no Agent SDK mention); https://claude.com/resources/articles/building-multi-agent-systems-when-and-how-to-use-them ("When to use multi-agent systems (and when not to)", 2026-01-23, parallelism for coverage rather than speed, compaction and tool search before splitting, early-victory mitigations for verifiers; cited only where it adds to article #7; no Agent SDK mention); https://www.anthropic.com/research/migrating-api-to-rust ("Migrating our Messages API to Rust", 2026-11-25, a coordinator woken only for new kinds of difference records, one worker per kind, a thread engineers can steer; Anthropic's engineering practice, no Agent SDK mention); https://claude.dev/blog/safely-scaling-multi-agent-teams-with-fable-5-2/ ("Safely scaling multi-agent teams with Claude Fable 5.2", 2026-11-09, lead and helpers through Git and a shared database, giving up early, time reminders, a block pauses the team; no Agent SDK mention); https://claude.dev/blog/which-claude-model-should-you-build-with/ ("Which Claude model should you build with? Fable, Opus, Sonnet, or Haiku", 2026-11-09, lead over cheaper workers, when to skip it; names the Agent SDK); https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2 (read 2026-11-14, "Set expectations for subagents"); https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop ("Building agents: When to fold subagents into your main agent loop", 2026-10-22, single loop with skills, keep conditions, split by context, the staged fold procedure, ten golden examples, running tasks more than once); https://www.anthropic.com/research/multi-agent-research-system ("How we built our multi-agent research system", 2025-06-13, the 90.2 % result, about 15× tokens, 80 % of variance from token usage, delegation rules, effort scaling, 3–5 parallel subagents); https://www.anthropic.com/research/effective-context-engineering-for-ai-agents ("Effective context engineering for AI agents", 2025-09-29, 1,000–2,000-token subagent summaries); https://code.claude.com/docs/en/agent-sdk/subagents (read 2026-10-29, `AgentDefinition` fields, inheritance, background default, forks, depth, concurrency and spend caps); https://code.claude.com/docs/en/agent-sdk/python (read 2026-10-29, `run_in_background`, `async_launched`, the `Agent`/`Task` naming); https://code.claude.com/docs/en/sub-agents (read 2026-10-29, Agent-call `model` aliases; re-read 2026-11-21, a nested subagent's wait in `-p` and SDK sessions; re-read 2026-11-28, the built-in `web-fetch` helper; re-read 2026-12-01, concurrency default "at least 20"); https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md (2.1.328, read 2026-11-21, what `CLAUDE_CODE_FORK_SUBAGENT=0` now does to nested subagents); https://www.anthropic.com/research/building-c-compiler ("Building a C compiler with parallel Claudes", 2026-02-05, lock-file task claiming without an orchestrator, one container per agent, tests as a near-perfect verifier, a known-good oracle to split one large task).; https://claude.dev/blog/a-harness-for-every-task-dynamic-workflows-in-claude-code/ ("A harness for every task: dynamic workflows in Claude Code", 2026-06-02, the three failures of a single context, static against per-task harnesses, six orchestration patterns, quarantine, token cost; Claude Code's Workflow tool, cited for the patterns); https://www.anthropic.com/research/multi-agent-governance ("The political economy of multi-agent governance", 2026-12-09, collective failures of agent teams: a drained shared limit, collisions, cascades, piled-up rules, and the prescriptive fixes that carried over; Anthropic research on its own systems and Claude Code traffic, no Agent SDK mention; the SDK mapping is ours); https://claude.com/resources/articles/the-advisor-strategy ("The advisor strategy: Give Sonnet an intelligence boost with Opus", 2026-04-09, the inverse of orchestrator-worker, an executor consulting a stronger advisor; a Claude Platform beta, no Agent SDK mention). Written 2026-10-29 against claude-agent-sdk 0.2.174 / Claude Code 2.1.312 docs. Re-read 2026-11-02 against claude-agent-sdk 0.2.176 / Claude Code 2.1.316 docs. Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs. Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs. Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs. Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs. Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs (additive `mcpServers`, the Explore and Plan tool sets, the per-turn budget cap). Re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs (the sub-agents page changed; nothing here moved).

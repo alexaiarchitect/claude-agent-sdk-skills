@@ -43,11 +43,11 @@ class ScriptRun:
 #: Where the target venv lives: next to the plugin repo, outside it, in
 #: `../tmp/venvs/` (macOS cleared `/tmp` on 2026-10-22 and the surface tests
 #: skipped silently until the 0.2.174 sync noticed).
-SDK_VENV_NAME = "casdk-venv-0.2.190"
-#: The previous pin's venv, kept as a fallback (0.2.190 added one docstring line to
-#: `types.py`, so the surface test keys its line table on the installed version and
-#: holds on 0.2.189 too; checked 2026-12-05).
-SDK_VENV_FALLBACK = "casdk-venv-0.2.189"
+SDK_VENV_NAME = "casdk-venv-0.2.193"
+#: The previous pin's venv, kept as a fallback (0.2.191 moved most `types.py` lines,
+#: so the surface test keys its line table on the installed version and holds on
+#: 0.2.190 too; checked 2026-12-13).
+SDK_VENV_FALLBACK = "casdk-venv-0.2.190"
 
 #: Interpreters that may have the real `claude_agent_sdk` installed, most
 #: specific first. `AGENT_SDK_TEST_PYTHON` overrides everything; then the venv

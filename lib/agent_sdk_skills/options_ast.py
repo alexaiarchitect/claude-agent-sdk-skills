@@ -97,31 +97,44 @@ HOOK_COMMON_KEYS = (
     "hookSpecificOutput",
 )
 
-#: `SandboxSettings` keys the SDK declares (`types.py:1192` of claude-agent-sdk
-#: 0.2.187), and the keys it forwards to the CLI without declaring them
-#: (`failIfUnavailable`, `filesystem` with `denyWrite` and friends; Python SDK
-#: docs and `settings-reference`, read 2026-10-17). Both sets are accepted.
+#: `SandboxSettings` keys the SDK declares (`types.py:1360` of claude-agent-sdk
+#: 0.2.193: 13 keys; 0.2.191 declared `failIfUnavailable`, `filesystem`,
+#: `credentials`, `enableWeakerNetworkIsolation`, `allowAppleEvents` and `ripgrep`,
+#: which 0.2.190 forwarded undeclared), and the keys `settings-reference` documents
+#: that the SDK still forwards without declaring (read 2026-12-13; both are "User or
+#: managed" settings there, so whether the option's flag settings apply them is not
+#: measured). Both sets are accepted. `bwrapPath` and `socatPath` are managed-only.
 SANDBOX_DECLARED_KEYS = (
     "enabled",
+    "failIfUnavailable",
     "autoAllowBashIfSandboxed",
     "excludedCommands",
     "allowUnsandboxedCommands",
     "network",
+    "filesystem",
+    "credentials",
     "ignoreViolations",
     "enableWeakerNestedSandbox",
+    "enableWeakerNetworkIsolation",
+    "allowAppleEvents",
+    "ripgrep",
 )
-SANDBOX_FORWARDED_KEYS = ("failIfUnavailable", "filesystem")
+SANDBOX_FORWARDED_KEYS = ("allowNestedUserNamespaces", "allowNewRepositories")
+#: Documented `sandbox` keys Claude Code reads from managed settings only
+#: (`settings-reference`, 2.1.346): set in the option they do nothing.
+SANDBOX_MANAGED_ONLY_KEYS = ("bwrapPath", "socatPath")
 
 
 def sandbox_problems(sandbox: Any) -> list[str]:
     """What is wrong with a literal `sandbox` dict, as plain sentences.
 
     `ignoreViolations` is `dict[str, list[str]]` from SDK 0.2.166
-    (`SandboxIgnoreViolations`, `types.py:1177` of 0.2.187): a command-pattern
+    (`SandboxIgnoreViolations`, `types.py:1345` of 0.2.193): a command-pattern
     substring (`"*"` for every command) mapped to substrings of the violation
     text. It changes which violations are *reported*, not what the sandbox
     blocks. The earlier `{file, network}` TypedDict shape is gone. Keys the SDK
-    forwards without declaring (:data:`SANDBOX_FORWARDED_KEYS`) are accepted.
+    forwards without declaring (:data:`SANDBOX_FORWARDED_KEYS`) are accepted;
+    managed-only keys (:data:`SANDBOX_MANAGED_ONLY_KEYS`) are reported.
     A non-dict value (a computed one) yields no problems: nothing is known.
     """
     if not isinstance(sandbox, dict):
@@ -129,7 +142,12 @@ def sandbox_problems(sandbox: Any) -> list[str]:
     problems: list[str] = []
     known = SANDBOX_DECLARED_KEYS + SANDBOX_FORWARDED_KEYS
     for key in sandbox:
-        if isinstance(key, str) and key not in known:
+        if isinstance(key, str) and key in SANDBOX_MANAGED_ONLY_KEYS:
+            problems.append(
+                f"`sandbox` key {key!r} is read from managed settings only; "
+                "set it in the managed settings file, not in the option"
+            )
+        elif isinstance(key, str) and key not in known:
             problems.append(
                 f"`sandbox` key {key!r} is neither declared on `SandboxSettings` "
                 f"nor forwarded by the SDK ({', '.join(known)})"
@@ -438,7 +456,7 @@ class HookRegistration:
     `None` when the call leaves it unset or passes `None`; `on_failure_dynamic`
     is true when the value is not a literal (a name, a call, a `**kwargs` splat),
     so a check cannot tell. The field arrived in claude-agent-sdk 0.2.177
-    (`types.py:904` of 0.2.187; Claude Code 2.1.317+ honours it): with `"block"`
+    (`types.py:905` of 0.2.193; Claude Code 2.1.317+ honours it): with `"block"`
     a callback that raises, returns `None` or returns a value the CLI rejects
     blocks the action; unset or `"continue"`, the failure counts as no decision.
     """

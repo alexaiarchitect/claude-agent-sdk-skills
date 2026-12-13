@@ -36,7 +36,22 @@ LATER_REREAD_NOTES = (
     "re-read 2026-11-21 against claude-agent-sdk 0.2.187 / claude code 2.1.330 docs",
     "re-read 2026-11-28 against claude-agent-sdk 0.2.189 / claude code 2.1.332 docs",
     "re-read 2026-12-01 against claude-agent-sdk 0.2.189 / claude code 2.1.334 docs",
+    "re-read 2026-12-13 against claude-agent-sdk 0.2.193 / claude code 2.1.346 docs",
 )
+
+
+#: Needles the 2026-12-13 sync superseded (release 0.2.13: claude-agent-sdk 0.2.193 / Claude
+#: Code 2.1.346, six more articles); `test_sync_2026_12_13.py` pins the new wording. Compared
+#: flattened and lower-cased.
+SUPERSEDED_2026_12_13: dict[str, tuple[str, ...]] = {
+    "skills/agent-harness/references/permission-model.md": ("denywrite",),
+    "skills/agent-harness/references/context-and-settings.md": ("sshhostcommands",),
+}
+
+
+def _superseded_2026_12_13(relative: str, needle: str) -> bool:
+    entries = SUPERSEDED_2026_12_13.get(relative, ())
+    return " ".join(needle.split()).lower() in {" ".join(e.split()).lower() for e in entries}
 
 
 def flat(text: str) -> str:
@@ -125,8 +140,29 @@ def shift_0_2_190(line: int) -> int:
     return line + 1 if line >= 2569 else line
 
 
-# Moved forward on 2026-12-05: 0.2.190 joins the chain.
-LATER_SHIFTS = (shift_0_2_177, shift_0_2_182, shift_0_2_183, shift_0_2_187, shift_0_2_190)
+def shift_0_2_193(line: int) -> int:
+    """0.2.191 (= 0.2.193) against 0.2.190 (measured 2026-12-13 with difflib): up to 312
+    stay, 313-1150 move by 1, 1175-1194 by 168, 1241-2797 by 185, 2803 on by 205 (the
+    lines between are the sandbox hunks, which no 0.2.174 citation points into)."""
+    if line <= 312:
+        return line
+    for low, high, by in ((313, 1150, 1), (1175, 1194, 168), (1241, 2797, 185)):
+        if low <= line <= high:
+            return line + by
+    if line >= 2803:
+        return line + 205
+    raise ValueError(f"types.py:{line} sits in a hunk 0.2.191 replaced")
+
+
+# Moved forward on 2026-12-05: 0.2.190 joins the chain; on 2026-12-13, 0.2.193.
+LATER_SHIFTS = (
+    shift_0_2_177,
+    shift_0_2_182,
+    shift_0_2_183,
+    shift_0_2_187,
+    shift_0_2_190,
+    shift_0_2_193,
+)
 #: 0.2.188 and 0.2.189 (measured 2026-11-28): `types.py` byte-identical to 0.2.187,
 #: so the map is the identity and no shift function joins the tuple.
 SHIFT_0_2_189_IS_IDENTITY = True
@@ -134,8 +170,9 @@ SHIFT_0_2_189_IS_IDENTITY = True
 
 #: A range that ended at the last `ClaudeAgentOptions` field keeps ending there:
 #: 0.2.174's `task_budget` (2786) is followed by `client_app` from 0.2.181
-#: (2813 on 0.2.181-0.2.182, 2864 on 0.2.183, 2902 on 0.2.184-0.2.189, 2903 from 0.2.190).
-CLASS_END = {2786: 2903}
+#: (2813 on 0.2.181-0.2.182, 2864 on 0.2.183, 2902 on 0.2.184-0.2.189, 2903 on 0.2.190,
+#: 3108 from 0.2.191).
+CLASS_END = {2786: 3108}
 
 
 def current(citation: str) -> str:
@@ -179,12 +216,12 @@ def test_each_moved_citation_carries_its_0_2_174_line(relative, citation, times)
 
 
 def test_the_later_shift_moves_what_the_measurement_says():
-    # Moved forward on 2026-12-05 (0.2.190: +1 from line 2569).
-    assert current("types.py:2326-2786") == "types.py:2430-2903"
-    assert current(":2563-2573") == ":2670-2680"
-    assert current(":840") == ":880" and current(":1126") == ":1177"
-    assert SHIFT_0_2_189_IS_IDENTITY and len(LATER_SHIFTS) == 5, (
-        "0.2.189 adds no shift (2026-11-28); 0.2.190 adds one (2026-12-05)"
+    # Moved forward on 2026-12-13 (0.2.193: +1 from 313, +185 past the sandbox keys).
+    assert current("types.py:2326-2786") == "types.py:2615-3108"
+    assert current(":2563-2573") == ":2855-2865"
+    assert current(":840") == ":881" and current(":1126") == ":1345"
+    assert SHIFT_0_2_189_IS_IDENTITY and len(LATER_SHIFTS) == 6, (
+        "0.2.189 adds no shift (2026-11-28); 0.2.190 and 0.2.193 add one each"
     )
 
 
@@ -481,7 +518,9 @@ LANE_B_PRESENT = (
 @pytest.mark.parametrize("relative, needles", LANE_B_PRESENT, ids=[r for r, _ in LANE_B_PRESENT])
 def test_lane_b_facts_are_present(relative, needles):
     text = flat(read(relative))
-    missing = [n for n in needles if n.lower() not in text]
+    missing = [
+        n for n in needles if n.lower() not in text and not _superseded_2026_12_13(relative, n)
+    ]
     assert missing == [], f"{relative}: missing {missing}"
 
 

@@ -1,8 +1,8 @@
 # `agent-sdk` — Claude Code skills for Claude Agent SDK agents and evaluations
 
 Fourteen skills for building, reviewing and evaluating agents written with the
-Claude Agent SDK (Python). Release 0.2.12, checked against claude-agent-sdk 0.2.190 with its bundled Claude Code 2.1.337;
-documentation read at Claude Code 2.1.339 (2026-12-08).
+Claude Agent SDK (Python). Release 0.2.13, checked against claude-agent-sdk 0.2.193 with its bundled Claude Code 2.1.346;
+documentation read at Claude Code 2.1.346 (2026-12-13).
 
 The premise: an agent's system prompt is a promise written in prose, and **eval
 cases are the only form of that promise a machine can check**. The SDK ships no
@@ -116,6 +116,13 @@ no longer needs, and nine more Anthropic articles are cited.
 Release 0.2.12 changes the runner: a case's `env` (`EVAL_` names) now reaches the agent's CLI process, its commands and its
 stdio MCP servers, not only the `scaffold_script`. In-process tools and hooks still don't see it, and `trace.redact_env`
 still doesn't hide a key from the agent.
+Release 0.2.13 moves the pins to claude-agent-sdk 0.2.193 and its bundled Claude Code 2.1.346 (docs re-read at 2.1.346), so
+every `types.py` citation past line 312 is renumbered. SDK 0.2.191 fixes the deferred-call resume for the bundled CLI (keep the
+`await-initialize` flag only with `cli_path`; measured), merges a `sandbox` option into `settings` instead of replacing its
+block and declares 13 sandbox keys, which the linter now accepts. The references cover the 2.1.340–2.1.346 changes (auto mode
+checks sandboxed Bash and ignores approvals from skill, command and agent hooks, `acceptEdits` asks before every `mv`, sandboxed
+commands no longer read saved logins), document the `Interrupt` hook from its docs page (TypeScript SDK callback, not Python),
+label `main`-only SDK options as unreleased, and cite six more Anthropic articles.
 
 **The runner copy can go stale.** It is copied into your project's
 `evals/runner/` with a `VERSION` and a manifest, so CI needs nothing from the
@@ -193,7 +200,7 @@ SDK behaviour is cited from `anthropics/claude-agent-sdk-python` (MIT) and the
 documentation at `code.claude.com`; the evaluation practices draw on Anthropic's
 engineering writing and the `skill-creator` grader design. The design guidance
 (`/agent-sdk:agent-design` and the cross-links in the other skills) is grounded
-in 69 published Anthropic articles, paraphrased and cited with their dates — see
+in 75 published Anthropic articles, paraphrased and cited with their dates — see
 [Cited Anthropic articles](THIRD_PARTY_NOTICES.md#cited-anthropic-articles). See
 `THIRD_PARTY_NOTICES.md` for every snapshot consulted. Fixtures use an original
 library-reservations domain; nothing from a non-redistributable source is

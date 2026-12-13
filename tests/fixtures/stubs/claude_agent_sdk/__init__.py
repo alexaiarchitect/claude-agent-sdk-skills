@@ -16,7 +16,9 @@ on 2026-11-17, whose `types.py` adds `user_message_uuid` and `user_message_uuids
 `AssistantMessage`, `ResultMessage` and `StreamEvent` and 51 lines, and to 0.2.187 / 2.1.330
 on 2026-11-21, whose `types.py` (0.2.184's `PermissionUpdate` wire fix) adds 38 lines, and to 0.2.189 / 2.1.332
 on 2026-11-28, whose `types.py` is byte-identical to 0.2.187, and to 0.2.190 / 2.1.337 on 2026-12-05,
-whose `types.py` adds one docstring line to `ClaudeAgentOptions.settings` and no field; the stub mirrors a subset of the wheel's 159 exports); `ClaudeAgentOptions` carries all 50 fields in declaration
+whose `types.py` adds one docstring line to `ClaudeAgentOptions.settings` and no field, and to 0.2.193 / 2.1.346
+on 2026-12-13, whose `types.py` declares the sandbox keys of 0.2.191 (eight new exported `TypedDict`s) and moves
+every line past 312; the stub mirrors a subset of the wheel's 167 exports); `ClaudeAgentOptions` carries all 50 fields in declaration
 order, so a test can compare the runner's pinned option list against
 `__dataclass_fields__` exactly as the runner does at run time.
 
@@ -50,8 +52,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, AsyncIterator, Awaitable, Callable, Generic, Literal, TypedDict, TypeVar
 
-__version__ = "0.2.190"
-__cli_version__ = "2.1.337"
+__version__ = "0.2.193"
+__cli_version__ = "2.1.346"
 
 T = TypeVar("T")
 
@@ -274,6 +276,57 @@ class WorktreeCreateHookSpecificOutput(_WorktreeCreateRequired):
 class MessageDisplayHookSpecificOutput(TypedDict, total=False):
     hookEventName: Literal["MessageDisplay"]
     displayContent: str
+
+
+# -- sandbox settings declared in 0.2.191 (shapes only; the wheel has the docstrings) --
+
+class SandboxTlsTerminateConfig(TypedDict, total=False):
+    caCertPath: str
+    caKeyPath: str
+
+
+class SandboxFilesystemConfig(TypedDict, total=False):
+    allowWrite: list[str]
+    denyWrite: list[str]
+    denyRead: list[str]
+    allowRead: list[str]
+    allowManagedReadPathsOnly: bool
+    disabled: bool
+
+
+class SandboxCredentialFileEntry(TypedDict, total=False):
+    path: str
+    mode: Literal["deny", "mask"]
+
+
+class SandboxCredentialEnvVarEntry(TypedDict, total=False):
+    name: str
+    mode: Literal["deny", "mask"]
+
+
+class SandboxAwsPair(TypedDict, total=False):
+    accessKeyIdVar: str
+    secretAccessKeyVar: str
+    sessionTokenVar: str
+
+
+class SandboxSigv4Config(TypedDict, total=False):
+    streaming: Literal["deny", "passthrough"]
+    presigned: Literal["deny", "passthrough"]
+    sigv4a: Literal["deny", "passthrough"]
+
+
+class SandboxCredentialsConfig(TypedDict, total=False):
+    files: list[SandboxCredentialFileEntry]
+    envVars: list[SandboxCredentialEnvVarEntry]
+    allowPlaintextInject: bool
+    awsPairs: list[SandboxAwsPair]
+    sigv4: SandboxSigv4Config
+
+
+class SandboxRipgrepConfig(TypedDict, total=False):
+    command: str
+    args: list[str]
 
 
 # -- exceptions -------------------------------------------------------------
@@ -570,7 +623,7 @@ class AgentDefinition:
     model: str | None = None
 
 
-# -- permission results and updates (`types.py:138-310` of 0.2.187) ----------
+# -- permission results and updates (`types.py:138-310` of 0.2.193) ----------
 # 0.2.184 (`8ed58af`) changed `PermissionUpdate.to_dict()`: `ruleContent` is left
 # out when `rule_content` is None (0.2.183 and earlier sent `null`, which Claude
 # Code rejects with every other update in the response), `destination` defaults
@@ -662,7 +715,7 @@ class PermissionResultDeny:
 class HookMatcher:
     """No `probability` field: per-tool probability lives inside the callback.
 
-    `on_failure` arrived in 0.2.177 (`types.py:904` of 0.2.187); the stub stores it
+    `on_failure` arrived in 0.2.177 (`types.py:905` of 0.2.193); the stub stores it
     and ignores it, since it replays scripted messages instead of running hooks."""
 
     matcher: str | None = None
@@ -1009,4 +1062,8 @@ __all__ = [
     "ElicitationResultHookSpecificOutput", "CwdChangedHookSpecificOutput",
     "FileChangedHookSpecificOutput", "WorktreeCreateHookSpecificOutput",
     "MessageDisplayHookSpecificOutput",
+    # exported in 0.2.191 (the sandbox settings the SDK now declares)
+    "SandboxTlsTerminateConfig", "SandboxFilesystemConfig", "SandboxCredentialsConfig",
+    "SandboxCredentialFileEntry", "SandboxCredentialEnvVarEntry", "SandboxAwsPair",
+    "SandboxSigv4Config", "SandboxRipgrepConfig",
 ]

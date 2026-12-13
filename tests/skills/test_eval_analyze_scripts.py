@@ -75,9 +75,9 @@ def write_run_dir(root: Path, name: str, cases: dict, *, cost=0.01, tier="nightl
                 "cases": [],
                 "totals": totals,
                 "exit_code": 0,
-                "runner_version": "0.2.12",
-                "sdk_version": "0.2.190",
-                "cli_version": "2.1.337",
+                "runner_version": "0.2.13",
+                "sdk_version": "0.2.193",
+                "cli_version": "2.1.346",
                 "credential": {"kind": "subscription"},
             }
         )

@@ -34,25 +34,30 @@ may flip only the `passes` field, and the prompt says plainly that removing or
 editing tests is unacceptable.
 
 **Git is the safety net.** A session can read `git log` to see what changed and
-revert a bad step.
+revert a bad step. Commit after each unit of work, so a run cut off midway loses nothing.
 
-**A progress file is not a memory note.** The progress file serves one task and
-is done when the task is. *The components of agent memory* (2026-11-06, article
-#30) describes notes kept for sessions that have not happened yet — predictions
-of what a later session will need, a small top file loaded at start, an offline
-pass that corrects them against the logs. That is a separate design:
-[memory-design.md](memory-design.md).
+**Record what failed; test against a reference.** *Long-running Claude for scientific
+computing* (2026-03-23, article #72; a multi-day Claude Code run, no Agent SDK mention)
+adds two habits. The progress file lists **failed approaches and why**: without them each
+new session retries the same dead ends. And the agent needs a **test oracle**, a reference
+implementation, a measurable target or an existing suite, plus instructions to grow the
+tests as it works. Its pipeline was tightly coupled, so one agent worked through it in
+order and spawned subagents only as needed, unlike the parallel run of article #18
+([subagent-decisions.md](subagent-decisions.md)).
 
-**A scheduled run needs re-runs that are safe.** For an agent that runs on a
-timer and writes somewhere outside itself, *Building effective agent automations*
-(Martin, Avilla, 2026-10-08; a Managed Agents example, the pattern is general)
-keeps the progress file's job split into two records: a **bookmark per source**
-(the newest item read, so a late or early run neither skips nor repeats) and a
-**ledger** of what was already reported. The run checks whether its output already
-exists, counts it as sent only on the destination's confirmation, and updates the
-bookmarks and ledger only after that; when the outcome is unclear it marks the run
-*maybe posted* and changes nothing else. A failed source keeps its bookmark and is
-reported as unreadable, so the next run picks it up.
+**A progress file is not a memory note.** It serves one task and is done when the task is.
+*The components of agent memory* (2026-11-06, article #30) describes notes for sessions that
+have not happened yet (predictions of what a later session needs, a small top file loaded at
+start, an offline pass that corrects them against the logs): [memory-design.md](memory-design.md).
+
+**A scheduled run needs re-runs that are safe.** For an agent on a timer that writes outside
+itself, *Building effective agent automations* (Martin, Avilla, 2026-10-08; a Managed Agents
+example, the pattern is general) splits the progress record in two: a **bookmark per source**
+(the newest item read, so a late or early run neither skips nor repeats) and a **ledger** of
+what was already reported. The run checks whether its output exists, counts it as sent only on
+the destination's confirmation, then updates bookmarks and ledger; when the outcome is unclear
+it marks the run *maybe posted* and changes nothing else. A failed source keeps its bookmark
+and is reported as unreadable, so the next run picks it up.
 
 ## The session-start routine
 
@@ -64,37 +69,32 @@ Every coding session begins the same way:
 4. Run `init.sh`, then a basic end-to-end test **before** new work, and fix
    anything broken first — new work on a broken base makes it worse.
 
-The article's browser tests had blind spots (native alert dialogs were
-invisible to its automation), and features behind them were buggier. Know what
-your verification cannot see. A guard that keeps the agent off the feature list's
-definitions or the test files is part of verification too: in a long unattended
-run register it with `on_failure="block"` (claude-agent-sdk 0.2.177+), so a crash
-in the guard refuses the edit instead of letting it through. A clock belongs in the
-routine too: Anthropic's 28.7-hour, 1,000-agent run (2026-11-09, article #43; no Agent SDK
-mention) had the harness remind the lead 19 times how much time remained, because agents
-give up on hard pieces early. Let a `PostToolUse` hook add the time left every so often, or
-a `Stop` hook when the agent stops too soon. The limit must be real and large enough: a
-countdown that is too short for the task makes the agent wrap up early
-(2026-12-08, article #61; [harness-pruning.md](harness-pruning.md#show-real-limits)).
+The article's browser tests had blind spots (native alert dialogs were invisible to its
+automation), and features behind them were buggier: know what your verification cannot see.
+A guard that keeps the agent off the feature list's definitions or the test files is part of
+verification too: in a long unattended run register it with `on_failure="block"`
+(claude-agent-sdk 0.2.177+), so a crash in the guard refuses the edit. A clock belongs in the
+routine: Anthropic's 28.7-hour, 1,000-agent run (2026-11-09, article #43; no Agent SDK
+mention) had the harness remind the lead 19 times how much time remained, because agents give
+up on hard pieces early. Let a `PostToolUse` hook add the time left now and then, or a `Stop`
+hook when the agent stops too soon. The limit must be real and large enough: a countdown too
+short for the task makes the agent wrap up early (2026-12-08, article #61;
+[harness-pruning.md](harness-pruning.md#show-real-limits)).
 
 ## Output the next session can use
 
-*Building a C compiler with parallel Claudes* (2026-02-05, article #18) ran
-agents for two weeks and designed the test harness for a reader with a small
-window and no sense of time:
+*Building a C compiler with parallel Claudes* (2026-02-05, article #18) ran agents for two
+weeks and designed the test harness for a reader with a small window and no sense of time:
 
-- **Print little, log the rest.** A few summary lines to the console, details
-  to a file; precomputed totals rather than raw dumps. Every error goes on one
-  line beginning `ERROR` with its reason, so `grep` finds it.
-- **A fast, deterministic sample.** A default fast mode ran a fixed 1 % or 10 %
-  sample of the tests per agent (different across agents), so a session did not
-  spend hours on full runs and regressions still showed up.
-- **Orientation files kept current.** Each fresh container started with no
-  context, so READMEs and progress files were updated often — the same job as
-  article #8's progress file.
+- **Print little, log the rest.** A few summary lines to the console, details to a file;
+  precomputed totals, not raw dumps. Every error on one line beginning `ERROR` with its
+  reason, so `grep` finds it.
+- **A fast, deterministic sample.** A default fast mode ran a fixed 1 % or 10 % sample of the
+  tests per agent (different across agents): no hours on full runs, regressions still seen.
+- **Orientation files kept current.** Each fresh container started with no context, so
+  READMEs and progress files were updated often, the job of article #8's progress file.
 
-The article's caution applies to every long run: it is easy to watch tests
-pass and assume the job is done; the tests are only as good as their coverage.
+Its caution applies to every long run: tests that pass are only as good as their coverage.
 
 ## Generator and evaluator
 
@@ -111,18 +111,16 @@ pass and assume the job is done; the tests are only as good as their coverage.
   with few-shot examples that carry detailed score breakdowns, which reduced
   score drift.
 
-Its three-agent harness was a **planner** (expands a short prompt into a product
-spec, deliberately not into implementation detail), a **generator** (works
-feature by feature, git for history) and an **evaluator** (clicks through the
-running app and grades against the criteria). Before each sprint the generator
-and evaluator agreed a **sprint contract** — what "done" means and how it will
-be checked — through files. Copy the split and the criteria, not the rhythm: with
-a newer model the same author ran the evaluator once, at the end (next section).
+Its three-agent harness was a **planner** (expands a short prompt into a product spec, not into
+implementation detail), a **generator** (feature by feature, git for history) and an
+**evaluator** (clicks through the running app and grades against the criteria). Before each
+sprint the two agreed a **sprint contract** (what "done" means and how it is checked) through
+files. Copy the split and the criteria, not the rhythm: with a newer model the same author ran
+the evaluator once, at the end (next section).
 
-**Costs, as the article reports them**: a solo run of its game-maker task took
-20 minutes and $9; the full harness took 6 hours and $200, with clearly better
-output. A later run of its updated harness on a music app took 3 h 50 min and
-$124.70. These are the article's own token costs for its runs, not estimates
+**Costs, as the article reports them**: a solo run of its game-maker task took 20 minutes and
+$9; the full harness 6 hours and $200, with clearly better output; a later run of its updated
+harness on a music app 3 h 50 min and $124.70. These are its own token costs, not estimates
 for yours.
 
 ## Every component is an assumption
@@ -146,9 +144,8 @@ So:
   stop doing, since a compensation for an older model becomes dead weight
   (article #57, 2026-04-02).
 
-The model-specific observations in articles #9 and #11 (which model showed
-"context anxiety", which did not) are dated; current model facts come from the
-platform models overview.
+The model-specific observations in articles #9 and #11 (which model showed "context
+anxiety") are dated; current model facts come from the platform models overview.
 
 ## Oversight means being able to step in
 
@@ -164,6 +161,10 @@ is "being in a position to intervene when it matters". In an SDK agent:
 - **Read the agent's own stops.** A question, a missing credential or a request for
   approval shows where the task or the environment has a gap. In an unattended run, collect
   them with a [report tool](harness-pruning.md#let-the-agent-report-harness-problems).
+- **Say which decisions come back to a person.** An agent that asks about everything is no
+  longer autonomous; one that never asks will misread what was wanted. Name in the prompt
+  what it settles itself (facts it can look up) and what it returns (preferences, intent,
+  steps that are hard to undo) (*Trustworthy agents in practice*, 2026-04-09, article #75).
 
 ## The session is not the context window
 
@@ -200,9 +201,8 @@ for an event, does one **run** inside a session, saves what it learned and sleep
   answering) resumes the existing session; other events open a new one.
 - **Timers write events, they never run.** Follow-ups the agent sets and recurring schedules
   live in their own store; a scheduler turns a due one into an inbox event.
-- **The outbox ends a run** with a message, a decision that nothing needs sending, or a
-  deferred tool call. Start quiet and tune message volume with evals
-  (`/agent-sdk:eval-criteria`, `budgets-and-efficiency.md`).
+- **The outbox ends a run** with a message, a decision that nothing needs sending, or a deferred
+  tool call. Start quiet; tune volume with evals (`/agent-sdk:eval-criteria`, `budgets-and-efficiency.md`).
 
 **Our mapping to the SDK.** A run is one `query()` call or one `ClaudeSDKClient` turn; a
 continuation passes `resume=<session_id>`; the worker treats the run as done only after it
@@ -213,21 +213,21 @@ separate from Claude Code auto memory, which still reaches SDK sessions unless
 `RUN_ENV_DEFAULTS`; [memory-design.md](memory-design.md)). A deferred call in SDK terms is a
 `PreToolUse` `"defer"`: `-p`/SDK runs only, one tool call in the turn, the result carries
 `stop_reason: "tool_deferred"` and `deferred_tool_use`; the app resumes that session when the
-answer arrives, so the inbox event that carries it is a continuation. On 0.2.190 add
-`extra_args={"await-initialize": None}` to that resume, or an allowed call runs before your hook can refuse it. With
-`CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME=1` in the launch environment (2.1.328) a resume skips
-the pending call instead (`/agent-sdk:agent-harness`, `hooks-catalog.md`).
+answer arrives, so the inbox event that carries it is a continuation. From SDK 0.2.191 the SDK passes
+`--await-initialize` itself when it resumes with the bundled CLI, so your hook is asked before the call reruns; on
+0.2.190, or with `cli_path` set to another CLI (2.1.261+), add `extra_args={"await-initialize": None}` to that resume,
+or an allowed call runs before your hook can refuse it. With `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME=1` in the launch
+environment (2.1.328) a resume skips the pending call instead (`/agent-sdk:agent-harness`, `hooks-catalog.md`).
 
-**When the host goes away** (changelog 2.1.333, not in the bundled 2.1.332). An SDK session
-whose host process has exited stops its own background commands, its monitors and its
-scheduled wakeups, unless a subagent is still running, so a worker can't leave a
-monitor behind as its timer; keep timers in the app's own store as above. `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` in `env`
-opts out. Background shell commands in SDK sessions also have their own default time limit;
-`BASH_DEFAULT_BACKGROUND_TIMEOUT_MS` in `env` lengthens it and leaves foreground timeouts alone
-(changelog 2.1.336; not on the env-vars page as of 2026-12-05). Since 2.1.333 the CLI may write `keep_alive` lines into stream-json output: the Python
-SDK's parser drops message types it doesn't know, so a client never sees them, but code that
-reads a raw stream or a saved trace should skip them too. Compaction also stops re-attaching
-uploaded files and saved tool results; Claude reads them again when it needs them.
+**When the host goes away** (changelog 2.1.333). An SDK session whose host process has
+exited stops its background commands, monitors and scheduled wakeups unless a subagent is
+still running, so a worker can't use a monitor as its timer; keep timers in the app's own
+store. `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` in `env` opts out. Background shell commands
+have their own default limit, which `BASH_DEFAULT_BACKGROUND_TIMEOUT_MS` in `env` lengthens
+(changelog 2.1.336; not on the env-vars page as of 2026-12-13). The CLI may write `keep_alive`
+lines into stream-json output: the Python SDK drops unknown types, but code reading a raw
+stream or a saved trace should skip them. Compaction no longer re-attaches uploaded files
+and saved tool results; Claude reads them again when it needs them.
 
 ## Mapping to the Agent SDK
 
@@ -247,4 +247,4 @@ uploaded files and saved tool results; Claude reads them again when it needs the
 - `/agent-sdk:eval-criteria` for an `llm` grader as the separate evaluator;
   `/agent-sdk:agent-deploy` for hosting, session storage and sandboxing.
 
-Sources: https://claude.dev/blog/unhobbling-agent-harnesses/ ("Unhobbling agent harnesses", 2026-12-08, a countdown that is real and large enough, one evaluation of finished work; no Agent SDK mention); https://www.anthropic.com/research/measuring-agent-autonomy ("Measuring AI agent autonomy in practice", 2026-02-18, oversight as the ability to intervene, agent-initiated stops as a signal; a usage study of Claude Code and the API, no Agent SDK mention); https://claude.com/resources/articles/harnessing-claudes-intelligence ("Agent harness design: 3 patterns for harnessing Claude's intelligence", 2026-04-02, ask what the harness can stop doing and prune compensations a newer model no longer needs; Claude API features, no Agent SDK mention); https://claude.dev/blog/safely-scaling-multi-agent-teams-with-fable-5-2/ ("Safely scaling multi-agent teams with Claude Fable 5.2", 2026-11-09, time-remaining reminders, giving up early; no Agent SDK mention); https://www.anthropic.com/research/effective-harnesses-for-long-running-agents ("Effective harnesses for long-running agents", 2025-11-26, initializer and coding sessions, JSON feature list, progress file, git, one feature per session, session-start routine, end-to-end testing, the failure-mode table); https://www.anthropic.com/research/harness-design-long-running-apps ("Harness design for long-running apps", 2026-03-24, generator/evaluator split, gradable criteria, few-shot calibration, sprint contract, harness components as assumptions, reported costs and times); https://www.anthropic.com/research/managed-agents ("Scaling Managed Agents with stable interfaces", 2026-04-08, the session log outside the context window, a stateless harness); https://code.claude.com/docs/en/agent-sdk/agent-loop (read 2026-10-29, turns and budget, automatic compaction, `PreCompact`); https://code.claude.com/docs/en/env-vars (read 2026-10-29, re-read 2026-11-21, `CLAUDE_CODE_AUTO_COMPACT_WINDOW` minimum, no upper bound); https://code.claude.com/docs/en/agent-sdk/sessions (read 2026-10-29, resume); https://code.claude.com/docs/en/agent-sdk/session-storage (read 2026-10-29, `session_store`); https://www.anthropic.com/research/building-c-compiler ("Building a C compiler with parallel Claudes", 2026-02-05, small grep-friendly console output, a deterministic fast test sample, READMEs and progress files kept current). https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails (read 2026-11-04, `on_failure` and the `PreCompact` timeout rule); https://claude.dev/blog/building-effective-agent-automations/ ("Building effective agent automations", 2026-10-08, per-source bookmarks, a reporting ledger, destination-confirmed completion and idempotent re-runs).; https://www.anthropic.com/research/components-of-agent-memory ("The components of agent memory", 2026-11-06, memory notes for later sessions as distinct from a task's progress file); https://claude.com/resources/articles/building-always-on-agents ("Building always-on agents", 2026-11-13, an event inbox as the source of truth with one active worker, dedupe and batching, continuation events, timers that only write events, an outbox that starts quiet; Anthropic's architecture guidance, no Agent SDK mention); https://code.claude.com/docs/en/headless (read 2026-11-28, a task notification can follow a result); https://code.claude.com/docs/en/model-config (read 2026-12-01, "Compaction near 400K on a 1M model": the `auto` window, the models it covers, the opt-outs and their precedence); https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md (2.1.333 and 2.1.334, read 2026-12-01, background work ending with the SDK host, `keep_alive` lines, compaction without re-attached uploads, the 400K default covering `-p` and SDK runs, the `PreCompact` block reason); https://code.claude.com/docs/en/hooks#defer-a-tool-call-for-later (read 2026-11-28, `"defer"` in `-p` runs with one tool call). Written 2026-10-29 against claude-agent-sdk 0.2.174 / Claude Code 2.1.312 docs. Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs. Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs. Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs. Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs (the headless 400K statement, per-turn caps; `BASH_DEFAULT_BACKGROUND_TIMEOUT_MS` from the 2.1.336 changelog). Re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs (env-vars and model-config changed; nothing here moved).
+Sources: https://claude.dev/blog/unhobbling-agent-harnesses/ ("Unhobbling agent harnesses", 2026-12-08, a countdown that is real and large enough, one evaluation of finished work; no Agent SDK mention); https://www.anthropic.com/research/measuring-agent-autonomy ("Measuring AI agent autonomy in practice", 2026-02-18, oversight as the ability to intervene, agent-initiated stops as a signal; a usage study of Claude Code and the API, no Agent SDK mention); https://claude.com/resources/articles/harnessing-claudes-intelligence ("Agent harness design: 3 patterns for harnessing Claude's intelligence", 2026-04-02, ask what the harness can stop doing and prune compensations a newer model no longer needs; Claude API features, no Agent SDK mention); https://claude.dev/blog/safely-scaling-multi-agent-teams-with-fable-5-2/ ("Safely scaling multi-agent teams with Claude Fable 5.2", 2026-11-09, time-remaining reminders, giving up early; no Agent SDK mention); https://www.anthropic.com/research/effective-harnesses-for-long-running-agents ("Effective harnesses for long-running agents", 2025-11-26, initializer and coding sessions, JSON feature list, progress file, git, one feature per session, session-start routine, end-to-end testing, the failure-mode table); https://www.anthropic.com/research/harness-design-long-running-apps ("Harness design for long-running apps", 2026-03-24, generator/evaluator split, gradable criteria, few-shot calibration, sprint contract, harness components as assumptions, reported costs and times); https://www.anthropic.com/research/managed-agents ("Scaling Managed Agents with stable interfaces", 2026-04-08, the session log outside the context window, a stateless harness); https://code.claude.com/docs/en/agent-sdk/agent-loop (read 2026-10-29, turns and budget, automatic compaction, `PreCompact`); https://code.claude.com/docs/en/env-vars (read 2026-10-29, re-read 2026-11-21, `CLAUDE_CODE_AUTO_COMPACT_WINDOW` minimum, no upper bound); https://code.claude.com/docs/en/agent-sdk/sessions (read 2026-10-29, resume); https://code.claude.com/docs/en/agent-sdk/session-storage (read 2026-10-29, `session_store`); https://www.anthropic.com/research/building-c-compiler ("Building a C compiler with parallel Claudes", 2026-02-05, small grep-friendly console output, a deterministic fast test sample, READMEs and progress files kept current). https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails (read 2026-11-04, `on_failure` and the `PreCompact` timeout rule); https://claude.dev/blog/building-effective-agent-automations/ ("Building effective agent automations", 2026-10-08, per-source bookmarks, a reporting ledger, destination-confirmed completion and idempotent re-runs).; https://www.anthropic.com/research/components-of-agent-memory ("The components of agent memory", 2026-11-06, memory notes for later sessions as distinct from a task's progress file); https://claude.com/resources/articles/building-always-on-agents ("Building always-on agents", 2026-11-13, an event inbox as the source of truth with one active worker, dedupe and batching, continuation events, timers that only write events, an outbox that starts quiet; Anthropic's architecture guidance, no Agent SDK mention); https://code.claude.com/docs/en/headless (read 2026-11-28, a task notification can follow a result); https://code.claude.com/docs/en/model-config (read 2026-12-01, "Compaction near 400K on a 1M model": the `auto` window, the models it covers, the opt-outs and their precedence); https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md (2.1.333 and 2.1.334, read 2026-12-01, background work ending with the SDK host, `keep_alive` lines, compaction without re-attached uploads, the 400K default covering `-p` and SDK runs, the `PreCompact` block reason); https://code.claude.com/docs/en/hooks#defer-a-tool-call-for-later (read 2026-11-28, `"defer"` in `-p` runs with one tool call); https://github.com/anthropics/claude-agent-sdk-python/commit/57b4e4b (released in v0.2.191, read 2026-12-13, `--await-initialize` added on a resume with the bundled CLI, not with `cli_path`); https://www.anthropic.com/research/long-running-claude ("Long-running Claude for scientific computing", 2026-03-23, a progress file that records failed approaches, a test oracle from a reference implementation, a commit per unit of work, one sequential agent for a tightly coupled pipeline; a Claude Code project, no Agent SDK mention); https://www.anthropic.com/research/trustworthy-agents ("Trustworthy agents in practice", 2026-04-09, calibrating when an agent hands a decision back; no Agent SDK mention). Written 2026-10-29 against claude-agent-sdk 0.2.174 / Claude Code 2.1.312 docs. Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs. Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs. Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs. Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs (the headless 400K statement, per-turn caps; `BASH_DEFAULT_BACKGROUND_TIMEOUT_MS` from the 2.1.336 changelog). Re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs (env-vars and model-config changed; nothing here moved). Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs (the resume flag added by the SDK from 0.2.191; `BASH_DEFAULT_BACKGROUND_TIMEOUT_MS` still absent from env-vars).

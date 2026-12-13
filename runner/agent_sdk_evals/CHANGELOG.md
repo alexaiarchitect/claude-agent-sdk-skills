@@ -3,6 +3,21 @@
 The runner is versioned separately from the plugin that ships it; `VERSION` is
 what a project's copy carries and what the plugin's staleness check compares.
 
+## 0.2.13 — 2026-12-13
+
+- **Pins:** `claude-agent-sdk` 0.2.193 with its bundled Claude Code 2.1.346 (minimum supported
+  SDK still 0.2.140); documentation re-read at 2.1.346. `types.py` grew from 3,025 to 3,230 lines
+  in 0.2.191, so every line citation past 312 moved (`ClaudeAgentOptions` `types.py:2615`,
+  `client_app` `types.py:3108`); 50 options, 6 modes, 10 hook events and the 21
+  `ResultMessage` fields are unchanged, exports 159 -> 167.
+- **No runner code change.** The runner already uses `dontAsk` and a uuid-stamped prompt
+  with a drain loop (`MAX_FOREIGN_RESULTS`); `wait_for_background_agents`, which would let
+  `receive_response()` read until Claude Code is idle, is unreleased on `main` as of
+  2026-12-13 and is not used. The runner never resumes a deferred call, so the 0.2.191
+  resume fix changes nothing here.
+- Measured live on 0.2.193 / 2.1.346 (API key): the pr tier 3/3, `init` with 27 capabilities
+  (unchanged from 2.1.339), the prompt uuid echoed.
+
 ## 0.2.12 — 2026-12-08
 
 - **A case's `env` now reaches the agent.** Until 0.2.11 only the `scaffold_script`

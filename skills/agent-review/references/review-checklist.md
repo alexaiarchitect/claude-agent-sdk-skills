@@ -163,12 +163,12 @@ Sources: <https://code.claude.com/docs/en/agent-sdk/permissions>,
 `.../agent-sdk/claude-code-features`, `.../agent-sdk/modifying-system-prompts`,
 `.../agent-sdk/structured-outputs`, `.../agent-sdk/agent-loop`,
 `.../agent-sdk/migration-guide`, `.../agent-sdk/python`;
-`claude-agent-sdk` 0.2.190 `types.py:25` (`PermissionMode`), `:37`
-(`EffortLevel`), `:324` (`HookEvent`), `:768-855` (`HookJSONOutput`), `:868`
-(`HookCallback`), `:880` (`HookMatcher`), `:904` (`on_failure`, the field `HOK011`
-reads), `:2450` (the `Skill` deprecation), `:2484` (`permission_mode`, the field
-`OPT013` reads), `:2611` (`debug_stderr`), `:2814` (`max_thinking_tokens`),
-`:2430-2903` (the 50 fields); `__init__.py:267` (`SdkMcpTool`);
+`claude-agent-sdk` 0.2.193 `types.py:25` (`PermissionMode`), `:37`
+(`EffortLevel`), `:325` (`HookEvent`), `:769-856` (`HookJSONOutput`), `:869`
+(`HookCallback`), `:881` (`HookMatcher`), `:905` (`on_failure`, the field `HOK011`
+reads), `:2635` (the `Skill` deprecation), `:2669` (`permission_mode`, the field
+`OPT013` reads), `:2796` (`debug_stderr`), `:3019` (`max_thinking_tokens`),
+`:2615-3108` (the 50 fields); `__init__.py:275` (`SdkMcpTool`);
 <https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails>
 (`HOK011`);
 <https://platform.claude.com/docs/en/about-claude/model-deprecations>;

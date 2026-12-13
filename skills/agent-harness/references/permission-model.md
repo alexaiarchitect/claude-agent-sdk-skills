@@ -24,7 +24,8 @@ calls that need approval fall through to the permission mode. With the sandbox's
 `can_use_tool` handler" (`agent-sdk/python`, 2026-12-05): an allow rule such as `Bash(curl *)` approves them first.
 
 **Actions no mode auto-approves** (`permission-modes`), `bypassPermissions` included: tools matched by an explicit ask rule
-(though a `permissions.ask` match can still run when a `PermissionRequest` hook or a mod allows it, or by sandbox auto-allow);
+(though a `permissions.ask` match can still run when a `PermissionRequest` hook or a mod allows it, or by sandbox auto-allow outside
+`auto`: from 2.1.345 auto mode checks sandboxed Bash like any command, so a bare `Bash` ask rule asks for every call);
 connector tools the organization set to `ask`; tools that require user interaction (`AskUserQuestion`, MCP tools marked
 `requiresUserInteraction`); recognized critical-path `rm`/`rmdir` removals, "which no allow rule or `PreToolUse` hook
 `"allow"` approves, and Bash commands flagged `Dangerous rm operation not ruled out`"; the cross-session messaging safeguards;
@@ -84,9 +85,9 @@ the bare name.
 |---|---|
 | `default` | "Prompts before most edits, shell commands, and network requests"; reads inside the working directories and other no-approval actions such as starting a subagent run; a call that needs approval and matches no allow rule reaches `can_use_tool`. A file-tool read **outside** them needs approval |
 | `dontAsk` | "Converts any permission prompt into a denial, without calling `canUseTool`". "Use when: you run a headless agent and want a hard deny for each call that would otherwise prompt." "Most calls" that allow rules or a `PreToolUse` hook approve still run (docs 2026-11-28), as do **file reads inside the working directories**; the built-in `web-fetch` subagent starts in it when allow rules cover every URL; a network-path read is denied, as are ask-rule matches, `AskUserQuestion`, org-`ask` connector tools and tools marked `_meta["anthropic/requiresUserInteraction"]`. Don't rely on it to stop a mod's own tool calls |
-| `acceptEdits` | file edits and the Bash commands `mkdir`, `touch`, `rm`, `rmdir`, `mv`, `cp`, `sed` inside the working directories are auto-approved (`touch` only with plain file paths: an option, a glob or a `timeout 5`/`LANG=C` prefix prompts). **Does not auto-approve MCP tools** |
+| `acceptEdits` | file edits and the Bash commands `mkdir`, `touch`, `rm`, `rmdir`, `cp`, `sed` inside the working directories are auto-approved (`touch` only with plain file paths: an option, a glob or a `timeout 5`/`LANG=C` prefix prompts). **From 2.1.340 every `mv` asks** (changelog; measured 2026-12-13 on 2.1.346: `mv` reached `can_use_tool`, `cp` and `mkdir` did not; the docs' lists still name it), so a `-p`/SDK run in this mode needs an allow rule such as `Bash(mv *)`. **Does not auto-approve MCP tools** |
 | `bypassPermissions` | approves every call that reaches step 4 except the actions no mode auto-approves. Deny rules still apply; `allowed_tools` doesn't constrain it, so unlisted tools are approved too. Under managed `disableBypassPermissionsMode`, Claude Code now **ignores** `--dangerously-skip-permissions` and opens in another mode (was: refused); as `defaultMode` in a project's `.claude/settings.json` it, like `"auto"`, doesn't take effect (docs 2026-12-05) |
-| `plan` | "Claude explores and plans". Edits with Claude's file tools outside protected paths, and `AskUserQuestion`, reach `can_use_tool` even when an allow rule matches or a hook returns `allow`. When auto mode is available, shell commands, web fetches, web searches and read-only MCP calls that no allow rule approves go to its classifier instead (on by default; `useAutoModeDuringPlan: false` turns it off). Hook approvals in plan mode: apart from `ExitPlanMode`, a hook's `"allow"` has **no effect** on a call that is not read-only; its `updatedInput` still applies |
+| `plan` | "Claude explores and plans". Edits with Claude's file tools outside protected paths, and `AskUserQuestion`, reach `can_use_tool` even when an allow rule matches or a hook returns `allow`. When auto mode is available, shell commands, web fetches, web searches and read-only MCP calls that no allow rule approves go to its classifier instead (on by default; `useAutoModeDuringPlan: false` turns it off). Hook approvals in plan mode: apart from `ExitPlanMode`, a hook's `"allow"` has **no effect** on a call that is not read-only; its `updatedInput` still applies. Approving a plan moves a person's oversight from each step to the whole strategy, and they can still interrupt while it runs (Anthropic, 2026-04-09) |
 | `auto` | a model classifier reviews actions such as shell commands and network requests before they run, allowing or blocking each one it reviews. It does **not** decide a network-path read; other reads outside the working directories run without a prompt by default, in every kind of session from 2.1.339, unless `permissions.blockReadsOutsideWorkingDirectories` is `true` (docs 2026-12-08). Broad allow rules such as a bare `Bash` are dropped in this mode. A Claude in Chrome action an allow rule matches can still go to the classifier in Manual, `acceptEdits` and `dontAsk` too (docs 2026-11-28) |
 
 `dontAsk` is the right default for an unattended run: it never blocks waiting for an answer that will not come, and it fails closed.
@@ -119,16 +120,16 @@ excluded by `setting_sources` no longer supplies auto-mode rules or saved permis
 only stops Claude Code asking the server, and the docs no longer offer it as a remedy. The remedy is a gateway that forwards the
 `anthropic-beta` header and the `safeguards` field and returns `safeguard_results`; until then switch out of `auto`. From 2.1.339 a session
 where a person can answer is asked in more of these cases instead of refused; a `-p` or SDK run has nobody to ask, so give it allow rules
-for what it must do and run it in `dontAsk`. TypeScript 0.3.339 can send such calls to the callback (`askWhenAutoModeCannotCheck`,
-`autoModeUnchecked`); Python 0.2.190 has neither.
+for what it must do and run it in `dontAsk`. TypeScript 0.3.339 can send such calls to the callback (`askWhenAutoModeCannotCheck`). Python
+gets `ask_when_auto_mode_cannot_check=True` and `ToolPermissionContext.auto_mode_unchecked` (`ae0240b`, unreleased on `main` as of
+2026-12-13; Claude Code 2.1.339+): no effect without `can_use_tool`, so set it only when a person answers; an allow covers that one
+call (`updated_permissions` dropped); auto-mode deny rules and a failed or timed-out check still refuse. 0.2.193 has neither.
 
-**Changelog, paraphrased (2.1.319–2.1.336).** From 2.1.325 an unavailable `auto` starts in Manual. Bash rule fixes keep landing: keep the
-sandbox or `tools` as the hard boundary. **2.1.326 asks more, and refuses where no one can answer**: some Bash, over-long values, some
-`cp`/`mv`, some `bypassPermissions` calls, writes to `.credentials.json`; `could not fully check your permission rules` is never
-auto-approved. 2.1.327 moved the boundary of a working directory, so more paths prompt; auto mode drops more allow rules (`Bash(pnpm dlx
-*)`); `claude plugin eval` no longer lets a plugin's permission hook override its own deny rules; `enforceAnthropicSignIn` (2.1.329, managed
-only) is in `secure-deployment.md`; an `Agent(model:*)` rule no longer blocks a follow-up to a subagent started with no model;
-`/permissions` refuses a rule the next start would skip.
+**Changelog, paraphrased (2.1.319–2.1.346).** From 2.1.325 an unavailable `auto` starts in Manual; keep the sandbox or `tools` as the hard
+boundary. **2.1.326 asks more, and refuses where no one can answer** (some Bash, over-long values, `.credentials.json` writes); 2.1.327
+moved the working-directory boundary. **Auto mode** (2.1.340–2.1.346): it blocks browser and simulator MCP actions its check flags even
+when a rule allows them; it ignores an `allow` from a hook in a skill, command or subagent (settings and plugin hooks still approve;
+permissions page "Hook approvals in auto mode"); it checks Claude's edits to scripts your `PreToolUse`/`PermissionRequest` hooks run.
 
 **Unchecked actions fail the run (2.1.337).** When auto mode's check could not run for an action (no check in the session, or no verdict), a
 `-p` or SDK run ends with a `success` result whose `is_error` is `true`, and `-p` exits 1; `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1`
@@ -148,7 +149,7 @@ policy-excluded model; if the provider can't serve it, each checked action is de
 **Critical paths are a best-effort check.** No allow rule or hook `"allow"` approves an `rm`/`rmdir` "whose target it recognizes as a
 critical path" (root, home, working directory): "a permission gate, not a sandbox". But "the check can miss some commands": a missed command
 gets no special handling, so an allow rule, `bypassPermissions` or sandbox auto-allow (`sandbox.autoAllowBashIfSandboxed`, default
-**`false`** from 2.1.324 / SDK 0.2.182) approves it. A recursive `rm` on a **mounted drive** (`/Volumes/…`, `/media/<user>/…`,
+**`false`** from 2.1.324 / SDK 0.2.182; ignored in `auto` from 2.1.345) approves it. A recursive `rm` on a **mounted drive** (`/Volumes/…`, `/media/<user>/…`,
 `/mnt/<name>`, WSL `/mnt/c/…`) is handled the same way, reason `Dangerous rm operation on mounted drive path: <path>` (2.1.304;
 `CLAUDE_CODE_DISABLE_MOUNTED_DRIVE_RM_PROMPT=1` from the launch environment only). **Critical-path removals in `-p` and SDK runs:** such a
 removal, or a Bash command flagged `Dangerous rm operation not ruled out`, is **denied in `auto`**; in
@@ -158,12 +159,13 @@ removal, or a Bash command flagged `Dangerous rm operation not ruled out`, is **
 (2.1.311+) runs them unprompted in `bypassPermissions` only; both are read from the launch environment (the SDK's `env`), never a settings
 file.
 
-**Sandbox interplay.** macOS `denyWrite` globs apply at a path's real location through a symlink (off the sandboxing page since
-2026-12-08); nothing sandboxed may modify the `--mcp-config` file; sandbox protections also cover a worktree entered by `claude
--p --resume` or `--continue` (2.1.314). **Writes outside the working directories (2.1.314+):**
-`permissions.blockWritesOutsideWorkingDirectories: true` makes `Write`, `Edit` and `NotebookEdit` refuse such paths "in every
-permission mode, including `bypassPermissions`"; it doesn't limit shell commands, MCP tools or hook programs (use the sandbox).
-While on, `EnterWorktree`/`ExitWorktree` are removed and settings files are refused; a `true` in any loaded file applies; a
+**Sandbox interplay.** The sandbox docs are split (2026-12-13): `sandbox-setup` (modes, auto-allow, the unsandboxed retry),
+`sandbox-reference` (approvals by mode, hidden credentials, per-command domains), `sandbox-troubleshooting`. A `sandbox` option merges
+into `settings`' block key by key from SDK 0.2.191 (`secure-deployment.md`); nothing sandboxed may modify the `--mcp-config` file;
+sandbox protections also cover a worktree entered by `claude -p --resume` or `--continue` (2.1.314). **Writes outside the working
+directories (2.1.314+):** `permissions.blockWritesOutsideWorkingDirectories: true` makes `Write`, `Edit` and `NotebookEdit` refuse such
+paths "in every permission mode, including `bypassPermissions`"; it doesn't limit shell commands, MCP tools or hook programs (use the
+sandbox). While on, `EnterWorktree`/`ExitWorktree` are removed and settings files are refused; a `true` in any loaded file applies; a
 cloud session might not apply it. Let one directory through with `/add-dir`, `--add-dir` (the SDK's `add_dirs`) or
 `additionalDirectories`: "No allow rule lets Claude's file tools through either block."
 
@@ -178,16 +180,15 @@ Enterprise plans, where the API still accepts them; a managed `autoMode.environm
 Agent SDK apps too. **Countdown (2026-12-01, interactive only):** three blocks in a row start `Claude Code will automatically block this
 request`, a two-minute window (allowed reads in between don't reset the run).
 
-**Around `auto`, not instead of it** (Anthropic's production write-up, 2026-08-07, on interactive Claude Code teams; the method
-carries over). Keep deny rules for the worst commands underneath the classifier; keep anything that reaches other people (chat,
-email, review comments) out of automatic approval with a `permissions.ask` rule, which an SDK app answers in `can_use_tool`; and
-switch out of `auto` before work on live infrastructure, approving each call by hand; an unattended SDK run has no hand, so
-don't give it those tools.
+**Around `auto`, not instead of it** (Anthropic, 2026-08-07, interactive teams; the method carries over): deny rules for the worst
+commands underneath the classifier; a `permissions.ask` rule (answered in `can_use_tool`) for anything that reaches other people; no
+live-infrastructure tools in an unattended run, which has no hand to approve each call.
 
 ## `can_use_tool` versus a hook
 
 `can_use_tool` is `async def can_use_tool(tool_name, input_dict, context)` returning `PermissionResultAllow(updated_input=...,
-updated_permissions=...)` or `PermissionResultDeny(message=..., interrupt=...)`.
+updated_permissions=...)` or `PermissionResultDeny(message=..., interrupt=...)`. A blank `message` is sent as `Permission to use <tool>
+has been denied.` from 0.2.191 (the API refuses an empty error result; measured on 0.2.193 for Bash, 2026-12-13).
 
 It is a **prompt handler**, not an observer: a call an allow rule or the mode approved skips it (above). Setting it alongside a
 bare `allowed_tools` entry or `bypassPermissions` raises a `CanUseToolShadowedWarning` at connect. A `PermissionResultAllow`
@@ -226,23 +227,24 @@ express. Scoped deny rules are for the narrow case where a tool must stay availa
 
 Sources: <https://code.claude.com/docs/en/agent-sdk/permissions> (evaluation order, what skips `can_use_tool`, rules, modes, subagent inheritance, `Dangerous rm` in the callback),
 <https://code.claude.com/docs/en/agent-sdk/python> ("Agent SDK reference - Python", 2026-12-05, `allowUnsandboxedCommands`; 2026-11-21, rules merge, the 4,096-item limit),
-<https://code.claude.com/docs/en/agent-sdk/custom-tools> (`destructiveHint`, `permission_policy`), <https://code.claude.com/docs/en/agent-sdk/typescript> (2026-12-08,
-`askWhenAutoModeCannotCheck`, `autoModeUnchecked`; 2026-12-05, `auto_mode_unchecked`), <https://code.claude.com/docs/en/permission-modes> ("Choose a permission mode", 2026-12-08,
-reads outside the working directories, a blocked server review; 2026-12-05, project-file modes; 2026-12-01, the countdown; 2026-11-28, `dontAsk` "Most calls";
-`#which-mode-a-non-interactive-run-starts-in`, critical paths, mounted drives, **Recently blocked**, "Actions no mode auto-approves"), <https://code.claude.com/docs/en/auto-mode-classifier-billing>
-("Auto mode classifier request charges", 2026-12-08, refused fallback requests, what a gateway must forward), <https://code.claude.com/docs/en/permissions> ("Configure
-permissions", 2026-12-01, rules combined, deny precedence; 2026-11-28, `Edit(*)`; 2026-11-08, the `Write`/`Glob`/`Grep` heading; `#precedence-among-rules-hooks-and-mods`,
-`#hook-approvals-in-plan-mode`), <https://code.claude.com/docs/en/settings-reference> ("All settings", 2026-12-08, `blockReadsOutsideWorkingDirectories`; 2026-12-05,
-`disableBypassPermissionsMode`; 2026-11-21, `blockWritesOutsideWorkingDirectories`, `sandbox.autoAllowBashIfSandboxed`; `#permissions-denyinsteadofprompting`),
-<https://code.claude.com/docs/en/env-vars> (2026-12-08, `CLAUDE_CODE_AUTO_MODE_SERVER`; 2026-12-05, `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR`),
-<https://code.claude.com/docs/en/auto-mode-config>, <https://code.claude.com/docs/en/hooks> (the `-p` PermissionRequest denial), the Claude Code CHANGELOG (2.1.319–2.1.339),
-<https://github.com/anthropics/claude-agent-sdk-python/releases/tag/v0.2.184>; <https://claude.com/resources/articles/auto-mode-in-production> ("Running auto mode in production",
-2026-08-07, deny rules underneath, people-facing sends and live infrastructure kept out); <https://www.anthropic.com/research/claude-code-auto-mode> ("How we built Claude Code auto
-mode", 2026-03-25, tiers, reasoning-blind classifier, thresholds, error rates); <https://claude.com/resources/articles/enterprise-guide-to-securing-coding-agents> ("The enterprise
-guide to securing coding agents", 2026-11-23, headless runs default to Manual, subagents inherit rules); <https://www.anthropic.com/research/honeytokens> ("Containing AI agents
-with honeytokens", 2026-12-03, canary strings that halt an agent when read; an Enterprise inference-hooks pattern, adapted here to SDK hooks); `claude-agent-sdk` 0.2.190
-`types.py:25` (`PermissionMode`), `:138` (`PermissionRuleValue`), `:148` (`PermissionUpdate`), `:296` (`PermissionResultAllow`), `:308` (`PermissionResultDeny`), `:318`
-(`CanUseTool`), `:2292-2381` (`CanUseToolShadowedWarning`), `:2433-2452`, `:2484` (`permission_mode`), `:904` (`on_failure`), as in 0.2.189; `to_dict()` measured on 0.2.183 and
-0.2.187; <https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails>; the unset-mode `default` measured on 2026-10-17, 2026-10-24 and 2026-11-02, the
-default-mode denial on 2026-11-28, the unchecked-action probe on 2026-12-05.
-Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs; re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs; re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs; re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs.
+<https://code.claude.com/docs/en/agent-sdk/custom-tools> (`destructiveHint`, `permission_policy`), <https://code.claude.com/docs/en/agent-sdk/typescript> (2026-12-08, `askWhenAutoModeCannotCheck`,
+`autoModeUnchecked`; 2026-12-05, `auto_mode_unchecked`), <https://code.claude.com/docs/en/permission-modes> ("Choose a permission mode", 2026-12-08, reads outside the working directories, a blocked
+server review; 2026-12-05, project-file modes; 2026-12-01, the countdown; 2026-11-28, `dontAsk` "Most calls"; `#which-mode-a-non-interactive-run-starts-in`, critical paths, mounted drives, **Recently
+blocked**, "Actions no mode auto-approves"), <https://code.claude.com/docs/en/auto-mode-classifier-billing> ("Auto mode classifier request charges", 2026-12-08, refused fallback requests, what a
+gateway must forward), <https://code.claude.com/docs/en/permissions> ("Configure permissions", 2026-12-01, rules combined, deny precedence; 2026-11-28, `Edit(*)`; 2026-11-08, the
+`Write`/`Glob`/`Grep` heading; `#precedence-among-rules-hooks-and-mods`, `#hook-approvals-in-plan-mode`), <https://code.claude.com/docs/en/settings-reference> ("All settings", 2026-12-08,
+`blockReadsOutsideWorkingDirectories`; 2026-12-05, `disableBypassPermissionsMode`; 2026-11-21, `blockWritesOutsideWorkingDirectories`, `sandbox.autoAllowBashIfSandboxed`;
+`#permissions-denyinsteadofprompting`), <https://code.claude.com/docs/en/env-vars> (2026-12-08, `CLAUDE_CODE_AUTO_MODE_SERVER`; 2026-12-05, `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR`),
+<https://code.claude.com/docs/en/auto-mode-config>, <https://code.claude.com/docs/en/hooks> (the `-p` PermissionRequest denial), <https://code.claude.com/docs/en/sandbox-setup> and
+<https://code.claude.com/docs/en/sandbox-reference> (2026-12-13, "Approvals while sandboxing is on"), the Claude Code CHANGELOG (2.1.319–2.1.346; 2.1.340 `mv`),
+<https://github.com/anthropics/claude-agent-sdk-python/releases/tag/v0.2.184>, commits `767883a` (blank deny, v0.2.191) and `ae0240b` (unreleased on `main` as of 2026-12-13);
+<https://www.anthropic.com/research/trustworthy-agents> ("Trustworthy agents in practice", 2026-04-09, plan approval as oversight of the strategy rather than of each step);
+<https://claude.com/resources/articles/auto-mode-in-production> ("Running auto mode in production", 2026-08-07, deny rules underneath, people-facing sends and live infrastructure kept out);
+<https://www.anthropic.com/research/claude-code-auto-mode> ("How we built Claude Code auto mode", 2026-03-25, tiers, reasoning-blind classifier, thresholds, error rates);
+<https://claude.com/resources/articles/enterprise-guide-to-securing-coding-agents> ("The enterprise guide to securing coding agents", 2026-11-23, headless runs default to Manual, subagents inherit
+rules); <https://www.anthropic.com/research/honeytokens> ("Containing AI agents with honeytokens", 2026-12-03, canary strings that halt an agent when read; an Enterprise inference-hooks pattern,
+adapted here to SDK hooks); `claude-agent-sdk` 0.2.193 `types.py:25` (`PermissionMode`), `:138` (`PermissionRuleValue`), `:148` (`PermissionUpdate`), `:296` (`PermissionResultAllow`), `:308`
+(`PermissionResultDeny`), `:319` (`CanUseTool`), `:2477-2566` (`CanUseToolShadowedWarning`), `:2618-2637`, `:2669` (`permission_mode`), `:905` (`on_failure`); `to_dict()` measured on 0.2.183 and
+0.2.187; <https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails>; the `mv` ask in `acceptEdits` measured 2026-12-13; the unset-mode `default` measured on 2026-10-17, 2026-10-24 and 2026-11-02, the default-mode denial
+on 2026-11-28, the unchecked-action probe on 2026-12-05, the blank deny on 2026-12-13 (0.2.193 / 2.1.346).
+Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs.

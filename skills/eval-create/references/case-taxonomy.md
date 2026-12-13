@@ -105,6 +105,10 @@ whose right answer is to change or report nothing. Take the label from **what
 happened afterwards**, not from review comments: comments are opinions and never
 complete, while an incident, a revert, a follow-up fix, a blocked release or a
 problem many users reported settles the question (2026-12-08, article #63).
+Claude Code's `/eval-builder` (public beta, 2.1.346+, a Claude subscription, not
+the Agent SDK) mines history the same way, saving pull requests that introduced a
+later-fixed bug as a test set for `/code-review`; it is a second example of the
+method, not a tool this plugin uses.
 **Not chosen for failing**:
 picking cases because today's model fails them measures that model's failure
 fingerprint (Martin, 2026-09-28, written for the `claude-api` skill's
@@ -198,6 +202,7 @@ held-out test set);
 ("How Anthropic's engineers turn ideas into AI agents", 2026-12-07, eval sets from production snapshots, messy inputs kept,
 production proportions, the rationale kept with the label; no figures);
 <https://claude.dev/blog/our-prs-doubled-every-45-days/> ("Our PRs doubled every 45 days. Here's how code review kept up.",
-2026-12-08, cases labelled from incidents, reverts and user reports instead of review comments; Anthropic's own practice, no Agent SDK mention).
+2026-12-08, cases labelled from incidents, reverts and user reports instead of review comments; Anthropic's own practice, no Agent SDK mention);
+<https://code.claude.com/docs/en/eval-builder> (read 2026-12-13, `/eval-builder` builds a test set from bug-introducing pull requests; requirements).
 Re-read 2026-11-05 against claude-agent-sdk 0.2.178 / Claude
 Code 2.1.318 docs.

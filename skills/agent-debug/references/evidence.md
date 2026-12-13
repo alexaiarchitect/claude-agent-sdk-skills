@@ -64,8 +64,8 @@ Two differences matter:
 bundled with the SDK the runner used; both are reported. Before **2.1.311**,
 `claude -p` and SDK sessions could save transcript messages **out of order** or
 keep messages that were taken back; a session file written by an older CLI
-(the 0.2.174 wheel bundled 2.1.310; the pinned 0.2.189 bundles 2.1.332) can therefore disagree with the live
-message stream. Prefer the runner's trace, which records the stream as it came,
+(the 0.2.174 wheel bundled 2.1.310; the pinned 0.2.193 bundles 2.1.346) can therefore disagree with the live
+message stream. Before 2.1.341 a resumed `-p` session could also miss earlier messages (changelog 2.1.341). Prefer the runner's trace, which records the stream as it came,
 and order a session file by its `parentUuid` graph, never by line position.
 
 ## When the CLI never started
@@ -150,3 +150,4 @@ Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs (2.1.333 stream shapes from the changelog).
 Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
 Re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs (changelog and measured `init`).
+Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs (the 2.1.341 resume fix from the changelog).

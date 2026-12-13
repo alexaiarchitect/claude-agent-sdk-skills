@@ -115,9 +115,9 @@ Sources:
 <https://code.claude.com/docs/en/agent-sdk/migration-guide>,
 <https://code.claude.com/docs/en/agent-sdk/troubleshooting>,
 <https://code.claude.com/docs/en/agent-sdk/skills>;
-`claude-agent-sdk` 0.2.190 `_internal/transport/subprocess_cli.py` (CLI discovery order; the
+`claude-agent-sdk` 0.2.193 `_internal/transport/subprocess_cli.py` (CLI discovery order; the
 `claude --version` probe was removed in 0.2.182 — the CLI version now comes from the `init` message), `_errors.py:129` (`MessageParseError`),
-`types.py:2773` (`skills`); this plugin's `lib/agent_sdk_skills/env.py`
+`types.py:2958` (`skills`); this plugin's `lib/agent_sdk_skills/env.py`
 (`resolve_runner`) and `lib/agent_sdk_skills/sdk_subprocess.py` (`run_probe`).
 The two-CLI-versions-on-one-host observation was measured by this plugin on
 2026-09-30, on 2026-10-11 (0.2.165 bundles 2.1.294; PATH `claude` 2.1.285) and

@@ -42,6 +42,17 @@ TRACES = PLUGIN_ROOT / "tests" / "fixtures" / "traces"
 NEW_NOTE = "re-read 2026-11-08 against claude-agent-sdk 0.2.179 / claude code 2.1.319 docs"
 
 
+#: Needles the 2026-12-13 sync superseded (release 0.2.13: claude-agent-sdk 0.2.193 / Claude
+#: Code 2.1.346, six more articles); `test_sync_2026_12_13.py` pins the new wording. Compared
+#: flattened and lower-cased.
+SUPERSEDED_2026_12_13: dict[str, tuple[str, ...]] = {}
+
+
+def _superseded_2026_12_13(relative: str, needle: str) -> bool:
+    entries = SUPERSEDED_2026_12_13.get(relative, ())
+    return " ".join(needle.split()).lower() in {" ".join(e.split()).lower() for e in entries}
+
+
 def flat(text: str) -> str:
     return " ".join(text.split()).lower()
 
@@ -77,10 +88,10 @@ def test_the_pins_moved_to_0_2_179_and_2_1_319():
     import agent_sdk_skills as plugin
 
     # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
-    assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.190", "2.1.337")
-    assert plugin.DOCS_READ_AT_CLI == "2.1.339"
+    assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.193", "2.1.346")
+    assert plugin.DOCS_READ_AT_CLI == "2.1.346"
     assert plugin.SDK_MIN_SUPPORTED == "0.2.140", "the minimum does not move with the pin"
-    assert 'DOCS_READ_AT_CLI = "2.1.339"' in read("runner/agent_sdk_evals/__init__.py")
+    assert 'DOCS_READ_AT_CLI = "2.1.346"' in read("runner/agent_sdk_evals/__init__.py")
 
 
 def test_the_docs_re_read_is_dated_next_to_the_constant():
@@ -103,13 +114,13 @@ def test_the_release_is_0_2_4_everywhere_lane_a_owns():
     # 0.2.4 at this sync; the release follows the current constants (0.2.5 from 2026-11-14,
     # 0.2.6 from 2026-11-17, 0.2.7 from 2026-11-21).
     # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
-    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.12"
-    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.12"
-    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.12"
-    assert 'version = "0.2.12"' in read("pyproject.toml")
+    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.13"
+    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.13"
+    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.13"
+    assert 'version = "0.2.13"' in read("pyproject.toml")
     assert (
         read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip()
-        == "0.2.12"
+        == "0.2.13"
     )
 
 
@@ -121,45 +132,45 @@ def test_the_fixtures_carry_0_2_4_and_the_new_pins():
         payload = json.loads(aggregate.read_text(encoding="utf-8"))
         assert (payload["runner_version"], payload["sdk_version"], payload["cli_version"]) == (
             # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
-            "0.2.12",
-            "0.2.190",
-            "2.1.337",
+            "0.2.13",
+            "0.2.193",
+            "2.1.346",
         ), aggregate
     for config in (PLUGIN_ROOT / "tests").rglob("eval_config.json"):
         if "stale_runner" in config.parts:
             continue  # stale on purpose (0.0.1)
-        assert json.loads(config.read_text(encoding="utf-8"))["runner_version"] == "0.2.12", config
-    assert "claude-agent-sdk==0.2.190" in read("tests/fixtures/agents/ci_ready/requirements.txt")
+        assert json.loads(config.read_text(encoding="utf-8"))["runner_version"] == "0.2.13", config
+    assert "claude-agent-sdk==0.2.193" in read("tests/fixtures/agents/ci_ready/requirements.txt")
 
 
 def test_the_stubs_report_the_new_pins():
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     stub = read("tests/fixtures/stubs/claude_agent_sdk/__init__.py")
     # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
-    assert '__version__ = "0.2.190"' in stub and '__cli_version__ = "2.1.337"' in stub
-    assert '__cli_version__ = "2.1.337"' in read(
+    assert '__version__ = "0.2.193"' in stub and '__cli_version__ = "2.1.346"' in stub
+    assert '__cli_version__ = "2.1.346"' in read(
         "tests/fixtures/stubs/claude_agent_sdk/_cli_version.py"
     )
     fake = read("tests/fixtures/bin/fake_sdk.py")
-    assert '"FAKE_SDK_VERSION", "0.2.190"' in fake and '"FAKE_SDK_CLI_VERSION", "2.1.337"' in fake
+    assert '"FAKE_SDK_VERSION", "0.2.193"' in fake and '"FAKE_SDK_CLI_VERSION", "2.1.346"' in fake
 
 
 def test_the_sdk_venv_and_the_live_command_name_the_pin():
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     conftest = read("tests/conftest.py")
     # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
-    assert 'SDK_VENV_NAME = "casdk-venv-0.2.190"' in conftest
-    assert 'SDK_VENV_FALLBACK = "casdk-venv-0.2.189"' in conftest, (
+    assert 'SDK_VENV_NAME = "casdk-venv-0.2.193"' in conftest
+    assert 'SDK_VENV_FALLBACK = "casdk-venv-0.2.190"' in conftest, (
         "the previous pin stays a fallback"
     )
-    assert "casdk-venv-0.2.190/bin/python" in read("tests/runner/test_live.py")
+    assert "casdk-venv-0.2.193/bin/python" in read("tests/runner/test_live.py")
 
 
 def test_the_surface_test_measured_the_new_pin():
     # Moved forward on 2026-11-28 (0.2.189 / 2.1.332 / release 0.2.8).
     text = read("tests/lib/test_sdk_surface_live.py")
     # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
-    assert 'MEASURED_SDK = "0.2.190"' in text and 'MEASURED_CLI = "2.1.337"' in text
+    assert 'MEASURED_SDK = "0.2.193"' in text and 'MEASURED_CLI = "2.1.346"' in text
     assert "Re-run 2026-11-08 against 0.2.179" in text
 
 
@@ -576,7 +587,9 @@ LANE_ABSENT: tuple[tuple[str, tuple[str, ...]], ...] = (  # lanes B/C, reported 
 @pytest.mark.parametrize("relative,needles", LANE_PRESENT, ids=[r for r, _ in LANE_PRESENT])
 def test_lane_facts_are_present(relative, needles):
     text = flat(read(relative))
-    missing = [n for n in needles if n.lower() not in text]
+    missing = [
+        n for n in needles if n.lower() not in text and not _superseded_2026_12_13(relative, n)
+    ]
     assert missing == [], f"{relative}: missing {missing}"
 
 

@@ -37,10 +37,23 @@ from pathlib import Path
 import pytest
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[2]
+if str(PLUGIN_ROOT / "runner") not in __import__("sys").path:  # `agent_sdk_evals` (2026-12-13)
+    __import__("sys").path.insert(0, str(PLUGIN_ROOT / "runner"))
 SKILLS = PLUGIN_ROOT / "skills"
 TRACES = PLUGIN_ROOT / "tests" / "fixtures" / "traces"
 
 NEW_NOTE = "re-read 2026-11-14 against claude-agent-sdk 0.2.182 / claude code 2.1.325 docs"
+
+
+#: Needles the 2026-12-13 sync superseded (release 0.2.13: claude-agent-sdk 0.2.193 / Claude
+#: Code 2.1.346, six more articles); `test_sync_2026_12_13.py` pins the new wording. Compared
+#: flattened and lower-cased.
+SUPERSEDED_2026_12_13: dict[str, tuple[str, ...]] = {}
+
+
+def _superseded_2026_12_13(relative: str, needle: str) -> bool:
+    entries = SUPERSEDED_2026_12_13.get(relative, ())
+    return " ".join(needle.split()).lower() in {" ".join(e.split()).lower() for e in entries}
 
 
 def flat(text: str) -> str:
@@ -73,10 +86,10 @@ def test_the_pins_moved_to_0_2_182_and_2_1_325():
     import agent_sdk_skills as plugin
 
     # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
-    assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.190", "2.1.337")
-    assert plugin.DOCS_READ_AT_CLI == "2.1.339"
+    assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.193", "2.1.346")
+    assert plugin.DOCS_READ_AT_CLI == "2.1.346"
     assert plugin.SDK_MIN_SUPPORTED == "0.2.140", "the minimum does not move with the pin"
-    assert 'DOCS_READ_AT_CLI = "2.1.339"' in read("runner/agent_sdk_evals/__init__.py")
+    assert 'DOCS_READ_AT_CLI = "2.1.346"' in read("runner/agent_sdk_evals/__init__.py")
 
 
 def test_the_docs_re_read_is_dated_next_to_the_constant():
@@ -91,7 +104,7 @@ def test_the_library_records_the_types_py_shift():
     # `types.py:2813` at this sync; the citation follows the wheel (`:2864` on 0.2.183, 2026-11-17;
     # `:2902` on 0.2.187, 2026-11-21).
     # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
-    assert "`client_app` option (`types.py:2903` on 0.2.190" in text and "50th field" in text
+    assert "`client_app` option (`types.py:3108` on 0.2.193" in text and "50th field" in text
     assert "2808 on by 21" in text and "checked 2026-11-14" in text
 
 
@@ -224,7 +237,7 @@ def test_the_option_table_cites_the_new_class_line_and_client_app():  # lane B
     # `types.py:2341`/`:2813` at this sync; `:2392`/`:2864` from 0.2.183 (2026-11-17);
     # `:2430`/`:2902` from 0.2.184 (2026-11-21).
     # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
-    assert "types.py:2430" in text and "types.py:2903" in text
+    assert "types.py:2615" in text and "types.py:3108" in text
     assert "`client_app`" in text
 
 
@@ -531,7 +544,9 @@ LANE_ABSENT: tuple[tuple[str, tuple[str, ...]], ...] = (
 @pytest.mark.parametrize("relative,needles", LANE_PRESENT, ids=[r for r, _ in LANE_PRESENT])
 def test_lane_facts_are_present(relative, needles):
     text = flat(read(relative))
-    missing = [n for n in needles if n.lower() not in text]
+    missing = [
+        n for n in needles if n.lower() not in text and not _superseded_2026_12_13(relative, n)
+    ]
     assert missing == [], f"{relative}: missing {missing}"
 
 

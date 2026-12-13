@@ -40,7 +40,34 @@ LATER_REREAD_NOTES = (
     "re-read 2026-11-21 against claude-agent-sdk 0.2.187 / claude code 2.1.330 docs",
     "re-read 2026-11-28 against claude-agent-sdk 0.2.189 / claude code 2.1.332 docs",
     "re-read 2026-12-01 against claude-agent-sdk 0.2.189 / claude code 2.1.334 docs",
+    "re-read 2026-12-13 against claude-agent-sdk 0.2.193 / claude code 2.1.346 docs",
 )
+
+
+#: Needles the 2026-12-13 sync superseded (release 0.2.13: claude-agent-sdk 0.2.193 / Claude
+#: Code 2.1.346, six more articles); `test_sync_2026_12_13.py` pins the new wording. Compared
+#: flattened and lower-cased.
+SUPERSEDED_2026_12_13: dict[str, tuple[str, ...]] = {
+    "skills/agent-harness/references/hooks-catalog.md": (
+        "plus at most 12 that have waited longer than their event's timeout",
+        "a `timeout` under 1 second counts as 1 second",
+        "if more than 12 of them are prompt or agent hooks, 12 of those run at once",
+        "fires once per subagent (2.1.311)",
+    ),
+    "skills/agent-harness/references/permission-model.md": (
+        "`mkdir`, `touch`, `rm`, `rmdir`, `mv`, `cp`, `sed`",
+    ),
+    "skills/agent-harness/references/context-and-settings.md": (
+        "usage credits required for 1m context",
+    ),
+    "skills/agent-deploy/references/secure-deployment.md": ("claude_code_disable_bg_exit_handoff",),
+    "skills/agent-sdk/references/environment.md": ("2.1.312",),
+}
+
+
+def _superseded_2026_12_13(relative: str, needle: str) -> bool:
+    entries = SUPERSEDED_2026_12_13.get(relative, ())
+    return " ".join(needle.split()).lower() in {" ".join(e.split()).lower() for e in entries}
 
 
 def flat(text: str) -> str:
@@ -603,7 +630,9 @@ LANE_B_ABSENT = (
 @pytest.mark.parametrize("relative,needles", LANE_B_PRESENT, ids=[r for r, _ in LANE_B_PRESENT])
 def test_lane_b_facts_are_present(relative, needles):
     text = _flat((PLUGIN_ROOT / relative).read_text(encoding="utf-8"))
-    missing = [n for n in needles if n.lower() not in text]
+    missing = [
+        n for n in needles if n.lower() not in text and not _superseded_2026_12_13(relative, n)
+    ]
     assert missing == [], f"{relative}: missing {missing}"
 
 

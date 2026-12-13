@@ -99,6 +99,17 @@ enforced by a `PreToolUse` guard hook is the top rung only if a crash cannot
 skip it: register the guard with `HookMatcher(..., on_failure="block")`
 (claude-agent-sdk 0.2.177+), or a callback that raises lets the call through.
 
+**Let code, not the agent, decide what is proven.** Anthropic's PR-review
+cookbook (an Agent SDK crew that finds, proves and fixes bugs) gives every
+session a JSON shape for its answer (`output_format`) plus turn and dollar caps,
+and never lets an agent grade itself: the agent writes a test, the app runs it on
+the code before and after the change, and a rule in the app's code counts the
+bug as proven only if the test fails after and passes before, the same on two
+runs. A fix counts only if app code reruns the tests and finds the proving test
+passing, nothing else broken, no protected file touched and a real change. Build
+the same seam: schema-checked output per step, and a verdict computed by code
+that a free grader can read.
+
 Judgment calls have no rule to check against. Where the agent recommends one of
 several reasonable options, have it give the best case for each and ask the
 user's own view before offering its pick: Anthropic's study of experts working
@@ -139,7 +150,7 @@ experts' judgment calls", 2026-10-27, best case for each option and asking the
 user's view before recommending);
 <https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails>
 (`on_failure`); <https://code.claude.com/docs/en/agent-sdk/claude-code-features> (read 2026-11-28,
-managed policy and `~/.claude.json` still read with no setting sources). Re-read 2026-11-04 against claude-agent-sdk 0.2.178 / Claude Code
+managed policy and `~/.claude.json` still read with no setting sources); `anthropics/claude-cookbooks` `claude_agent_sdk/pr_review_crew/pr_review_crew.ipynb` at `5484c26` (2026-12-09, "Unblocking Code Review with the Claude Agent SDK", read 2026-12-13: a JSON answer shape and caps per session, proof by a test that app code runs on both versions, a fix rule in code). Re-read 2026-11-04 against claude-agent-sdk 0.2.178 / Claude Code
 2.1.318 docs.
 Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.

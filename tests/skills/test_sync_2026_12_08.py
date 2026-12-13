@@ -33,6 +33,65 @@ SKILLS = PLUGIN_ROOT / "skills"
 
 NEW_NOTE = "re-read 2026-12-08 against claude-agent-sdk 0.2.190 / claude code 2.1.339 docs"
 
+#: Footers a later sync may write instead of this one's.
+LATER_REREAD_NOTES = (
+    "re-read 2026-12-13 against claude-agent-sdk 0.2.193 / claude code 2.1.346 docs",
+)
+
+
+#: Needles the 2026-12-13 sync superseded (release 0.2.13: claude-agent-sdk 0.2.193 / Claude
+#: Code 2.1.346, six more articles); `test_sync_2026_12_13.py` pins the new wording. Compared
+#: flattened and lower-cased.
+SUPERSEDED_2026_12_13: dict[str, tuple[str, ...]] = {
+    "skills/agent-harness/references/permission-model.md": (
+        "(`askWhenAutoModeCannotCheck`, `autoModeUnchecked`); Python 0.2.190 has neither",
+        "so don't give it those tools",
+    ),
+    "skills/agent-harness/references/hooks-catalog.md": (
+        "**On resume, 0.2.190 can run the deferred call before your hooks exist**",
+        "the call ran in 4 of 4 resumes although the hook would have denied it",
+        '`extra_args={"await-initialize": None}` the hook ran first and its deny held in 3 of 3',
+        "0.2.190 also closes stdin at once",
+        "unreleased on 2026-12-08",
+        "an `http` hook's host must be in `sandbox.network.allowedDomains`",
+        "(2.1.299–2.1.339)",
+    ),
+    "skills/agent-harness/references/context-and-settings.md": (
+        "can also run **before your hooks exist**",
+    ),
+    "skills/agent-harness/references/subagent-design.md": (
+        "choose a dearer model than the session's for a subagent less often",
+    ),
+    "skills/agent-deploy/references/hosting-options.md": (
+        "not yet bundled, 0.2.190 carries 2.1.337",
+    ),
+    "skills/agent-sdk/references/environment.md": (
+        "read at Claude Code **2.1.339**",
+        "SDK `main` (`57b4e4b`, 2026-12-07) is two commits past the tag",
+    ),
+    "skills/eval-run/references/running-in-ci.md": (
+        "From 2.1.339 (changelog, paraphrased; **not** in the bundled 2.1.337",
+    ),
+    "README.md": (
+        "Release 0.2.12, checked against claude-agent-sdk 0.2.190",
+        "documentation read at Claude Code 2.1.339 (2026-12-08)",
+        "in 69 published Anthropic articles",
+    ),
+    "THIRD_PARTY_NOTICES.md": (
+        "Snapshot: `57b4e4b` (`main` on 2026-12-08,",
+        "Snapshot: `ca994f5` (`main` on 2026-12-08; tag `v2.1.339` = `ce0c995`",
+    ),
+    "skills/agent-review/references/options-reference.md": (
+        "a call that your `PreToolUse` hook deferred runs again before the SDK has registered that hook",
+        "init 27 capabilities on 2.1.339",
+    ),
+}
+
+
+def _superseded_2026_12_13(relative: str, needle: str) -> bool:
+    entries = SUPERSEDED_2026_12_13.get(relative, ())
+    return " ".join(needle.split()).lower() in {" ".join(e.split()).lower() for e in entries}
+
 
 def flat(text: str) -> str:
     return " ".join(text.split()).lower()
@@ -73,7 +132,7 @@ def _runner():
 def test_the_sdk_pins_did_not_move():
     import agent_sdk_skills as plugin
 
-    assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.190", "2.1.337")
+    assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.193", "2.1.346")
     assert plugin.SDK_MIN_SUPPORTED == "0.2.140"
     assert len(plugin.OPTION_NAMES) == 50 and len(plugin.PYTHON_HOOK_EVENTS) == 10
 
@@ -81,8 +140,8 @@ def test_the_sdk_pins_did_not_move():
 def test_the_docs_were_read_at_2_1_339():
     import agent_sdk_skills as plugin
 
-    assert plugin.DOCS_READ_AT_CLI == _runner().DOCS_READ_AT_CLI == "2.1.339"
-    assert 'claude-code-version: "2.1.339"' in read(".github/workflows/ci.yml")
+    assert plugin.DOCS_READ_AT_CLI == _runner().DOCS_READ_AT_CLI == "2.1.346"
+    assert 'claude-code-version: "2.1.346"' in read(".github/workflows/ci.yml")
     for relative in ("lib/agent_sdk_skills/__init__.py", "runner/agent_sdk_evals/__init__.py"):
         text = code_flat(relative)
         assert "docs re-read 2026-12-08 (31 of 91 pages changed, 0 new), cli 2.1.339" in text
@@ -93,16 +152,16 @@ def test_the_docs_were_read_at_2_1_339():
 def test_the_release_is_0_2_11_everywhere():
     import agent_sdk_skills as plugin
 
-    assert plugin.__version__ == plugin.RUNNER_VERSION == _runner().RUNNER_VERSION == "0.2.12"
+    assert plugin.__version__ == plugin.RUNNER_VERSION == _runner().RUNNER_VERSION == "0.2.13"
     for relative in (
         "runner/agent_sdk_evals/VERSION",
         "tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION",
     ):
-        assert read(relative).strip() == "0.2.12", relative
-    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.12"
-    assert 'version = "0.2.12"' in read("pyproject.toml")
-    assert 'return "0.2.12"' in read("tests/fixtures/bin/fake_sdk.py")
-    assert "`0.2.12` for the other side" in flat(
+        assert read(relative).strip() == "0.2.13", relative
+    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.13"
+    assert 'version = "0.2.13"' in read("pyproject.toml")
+    assert 'return "0.2.13"' in read("tests/fixtures/bin/fake_sdk.py")
+    assert "`0.2.13` for the other side" in flat(
         read("plugin-evals/runner-stale/graders/criteria.md")
     )
 
@@ -111,9 +170,9 @@ def test_the_aggregates_carry_the_release_and_the_unmoved_pins():
     for aggregate in (PLUGIN_ROOT / "tests" / "fixtures" / "results").glob("*/aggregate.json"):
         payload = json.loads(aggregate.read_text(encoding="utf-8"))
         assert (payload["runner_version"], payload["sdk_version"], payload["cli_version"]) == (
-            "0.2.12",
-            "0.2.190",
-            "2.1.337",
+            "0.2.13",
+            "0.2.193",
+            "2.1.346",
         ), aggregate
 
 
@@ -773,13 +832,16 @@ REREAD = LANE_A_REREAD + LANE_B_REREAD
 
 @pytest.mark.parametrize("relative", REREAD, ids=[Path(r).stem for r in REREAD])
 def test_the_re_read_files_carry_the_new_note(relative):
-    assert NEW_NOTE in flat(read(relative)), relative
+    text = flat(read(relative))
+    assert any(note in text for note in (NEW_NOTE, *LATER_REREAD_NOTES)), relative
 
 
 @pytest.mark.parametrize("relative,needles", PRESENT, ids=[r for r, _ in PRESENT])
 def test_this_syncs_facts_are_present(relative, needles):
     text = flat(read(relative))
-    missing = [n for n in needles if flat(n) not in text]
+    missing = [
+        n for n in needles if flat(n) not in text and not _superseded_2026_12_13(relative, n)
+    ]
     assert missing == [], f"{relative}: missing {missing}"
 
 

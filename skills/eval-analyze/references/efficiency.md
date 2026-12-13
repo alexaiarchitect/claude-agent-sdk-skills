@@ -51,7 +51,10 @@ switch, a timestamp in the prompt — makes every later turn pay full price.
   A two-turn case's cost is the last value; the trace records `cost_delta_usd`
   per turn.
 - **Models you did not ask for.** `model_usage` lists every model the CLI
-  used, including its own Haiku calls for internal work. The model that
+  used, including its own Haiku calls for internal work; only some helper calls
+  outside the query pipeline, such as token counting, are left out. From Claude
+  Code 2.1.345 a message flagged as cryptanalysis switches Fable 5.2 to 5.1, or
+  Opus 5.5 to Opus 5, so a row can name a model nobody chose. The model that
   answered is on each `assistant_text` event.
 - **Isolation.** A run without `setting_sources=[]` carries the developer's
   settings and `CLAUDE.md` in every prompt; the measured difference was
@@ -84,4 +87,4 @@ plugin's `lib/agent_sdk_skills/results.py` (`efficiency_rows`);
 prefix matching, no mid-session tool or model changes, hit rate monitored like
 uptime; Claude Code and Messages API practice, the cache-read share is our
 metric); `https://code.claude.com/docs/en/agent-sdk/modifying-system-prompts`
-(read 2026-11-08, the auto-memory location in the preset). Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
+(read 2026-11-08, the auto-memory location in the preset). Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs. Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs (`https://code.claude.com/docs/en/agent-sdk/python`, `model_usage` coverage; the 2.1.345 changelog, automatic model switching).

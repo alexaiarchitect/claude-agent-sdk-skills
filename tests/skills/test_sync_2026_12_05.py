@@ -44,6 +44,7 @@ NEW_NOTE = "re-read 2026-12-05 against claude-agent-sdk 0.2.190 / claude code 2.
 #: Footers a later sync may write instead of this one's (none has replaced it yet).
 LATER_REREAD_NOTES = (
     "re-read 2026-12-08 against claude-agent-sdk 0.2.190 / claude code 2.1.339 docs",
+    "re-read 2026-12-13 against claude-agent-sdk 0.2.193 / claude code 2.1.346 docs",
 )
 
 #: Needles the 2026-12-08 sync superseded (release 0.2.11, docs at Claude Code 2.1.339, nine
@@ -60,6 +61,47 @@ SUPERSEDED_2026_12_08: dict[str, tuple[str, ...]] = {
     ),
     "plugin-evals/runner-stale/graders/criteria.md": ("and `0.2.10` for the other side",),
 }
+
+
+#: Needles the 2026-12-13 sync superseded (release 0.2.13: claude-agent-sdk 0.2.193 / Claude
+#: Code 2.1.346, six more articles); `test_sync_2026_12_13.py` pins the new wording. Compared
+#: flattened and lower-cased.
+SUPERSEDED_2026_12_13: dict[str, tuple[str, ...]] = {
+    "skills/agent-harness/references/hooks-catalog.md": (
+        "a `<hook name> hook failed` notice",
+        "**`Interrupt` (2.1.335, changelog only):**",
+        "`:2638-2649` (concurrent dispatch), `:2661-2667` (`include_hook_events`)",
+    ),
+    "skills/agent-harness/references/subagent-design.md": (
+        "`types.py:2754` (`agents`), `:2670-2680`",
+    ),
+    "skills/agent-harness/references/context-and-settings.md": (
+        '"`claude -p` and Agent SDK sessions use `auto`"',
+        "`types.py:2760` (`setting_sources`)",
+    ),
+    "skills/agent-review/references/model-policy.md": ("`:2836` (`effort`)",),
+    "skills/agent-review/references/review-checklist.md": (
+        "`:2611` (`debug_stderr`), `:2814` (`max_thinking_tokens`),",
+        "`:2430-2903` (the 50 fields)",
+    ),
+    "skills/agent-review/references/options-reference.md": (
+        "`types.py:2430-2903`; 49 fields from",
+        "(`types.py:2903`) |",
+    ),
+    "skills/agent-review/references/load-check.md": ("`types.py:2773` (`skills`)",),
+    "skills/agent-deploy/references/secure-deployment.md": ("`types.py:2760` (`setting_sources`)",),
+    "skills/agent-deploy/references/hosting-options.md": ("`:2867` (`session_store`)",),
+    "skills/agent-sdk/references/environment.md": (
+        "`claude-agent-sdk` **0.2.190** with its bundled Claude Code **2.1.337**",
+        "`types.py:2903` in 0.2.190",
+    ),
+    "skills/eval-run/references/cost-estimation.md": ("(`types.py:2894` in 0.2.190)",),
+}
+
+
+def _superseded_2026_12_13(relative: str, needle: str) -> bool:
+    entries = SUPERSEDED_2026_12_13.get(relative, ())
+    return " ".join(needle.split()).lower() in {" ".join(e.split()).lower() for e in entries}
 
 
 def flat(text: str) -> str:
@@ -114,10 +156,10 @@ def _lines(path: Path) -> list[dict]:
 def test_the_pins_moved_to_0_2_190_and_2_1_337():
     import agent_sdk_skills as plugin
 
-    assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.190", "2.1.337")
+    assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.193", "2.1.346")
     assert plugin.SDK_MIN_SUPPORTED == "0.2.140", "the minimum does not move with the pin"
-    assert plugin.DOCS_READ_AT_CLI == _runner().DOCS_READ_AT_CLI == "2.1.339"
-    assert 'DOCS_READ_AT_CLI = "2.1.339"' in read("runner/agent_sdk_evals/__init__.py")
+    assert plugin.DOCS_READ_AT_CLI == _runner().DOCS_READ_AT_CLI == "2.1.346"
+    assert 'DOCS_READ_AT_CLI = "2.1.346"' in read("runner/agent_sdk_evals/__init__.py")
 
 
 def test_the_docs_re_read_is_dated_next_to_the_constant():
@@ -138,7 +180,7 @@ def test_the_library_records_the_0_2_190_release():
         "`--settings` stays two arguments",
         "no entry past 0.2.178",
         "`6a1d71e`",
-        "claude-agent-sdk 0.2.190, 50 fields",
+        "claude-agent-sdk 0.2.193, 50 fields",
     ):
         assert needle in text, needle
 
@@ -146,25 +188,25 @@ def test_the_library_records_the_0_2_190_release():
 def test_the_release_is_0_2_10_everywhere_lane_a_owns():
     import agent_sdk_skills as plugin
 
-    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.12"
-    assert _runner().RUNNER_VERSION == "0.2.12"
-    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.12"
-    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.12"
-    assert 'version = "0.2.12"' in read("pyproject.toml")
+    assert plugin.__version__ == plugin.RUNNER_VERSION == "0.2.13"
+    assert _runner().RUNNER_VERSION == "0.2.13"
+    assert read("runner/agent_sdk_evals/VERSION").strip() == "0.2.13"
+    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.13"
+    assert 'version = "0.2.13"' in read("pyproject.toml")
     assert (
         read("tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION").strip()
-        == "0.2.12"
+        == "0.2.13"
     )
-    assert 'return "0.2.12"' in read("tests/fixtures/bin/fake_sdk.py")
+    assert 'return "0.2.13"' in read("tests/fixtures/bin/fake_sdk.py")
 
 
 def test_the_fixtures_carry_0_2_10_and_the_new_pins():
     for aggregate in (PLUGIN_ROOT / "tests" / "fixtures" / "results").glob("*/aggregate.json"):
         payload = json.loads(aggregate.read_text(encoding="utf-8"))
         assert (payload["runner_version"], payload["sdk_version"], payload["cli_version"]) == (
-            "0.2.12",
-            "0.2.190",
-            "2.1.337",
+            "0.2.13",
+            "0.2.193",
+            "2.1.346",
         ), aggregate
     configs = list((PLUGIN_ROOT / "tests").rglob("eval_config.json"))
     configs += list((PLUGIN_ROOT / "tests" / "fixtures" / "eval_configs").glob("*.json"))
@@ -177,33 +219,35 @@ def test_the_fixtures_carry_0_2_10_and_the_new_pins():
             continue  # a deliberately malformed config
         if not isinstance(payload, dict) or payload.get("runner_version") in (None, "0.0.1"):
             continue
-        assert payload["runner_version"] == "0.2.12", config
-    assert "claude-agent-sdk==0.2.190" in read("tests/fixtures/agents/ci_ready/requirements.txt")
+        assert payload["runner_version"] == "0.2.13", config
+    assert "claude-agent-sdk==0.2.193" in read("tests/fixtures/agents/ci_ready/requirements.txt")
 
 
 def test_the_stubs_the_venv_and_ci_follow_the_pin():
     stub = read("tests/fixtures/stubs/claude_agent_sdk/__init__.py")
-    assert '__version__ = "0.2.190"' in stub and '__cli_version__ = "2.1.337"' in stub
-    assert '__cli_version__ = "2.1.337"' in read(
+    assert '__version__ = "0.2.193"' in stub and '__cli_version__ = "2.1.346"' in stub
+    assert '__cli_version__ = "2.1.346"' in read(
         "tests/fixtures/stubs/claude_agent_sdk/_cli_version.py"
     )
     fake = read("tests/fixtures/bin/fake_sdk.py")
-    assert '"FAKE_SDK_VERSION", "0.2.190"' in fake and '"FAKE_SDK_CLI_VERSION", "2.1.337"' in fake
+    assert '"FAKE_SDK_VERSION", "0.2.193"' in fake and '"FAKE_SDK_CLI_VERSION", "2.1.346"' in fake
     conftest = read("tests/conftest.py")
-    assert 'SDK_VENV_NAME = "casdk-venv-0.2.190"' in conftest
-    assert 'SDK_VENV_FALLBACK = "casdk-venv-0.2.189"' in conftest
-    assert "casdk-venv-0.2.190/bin/python" in read("tests/runner/test_live.py")
-    assert 'claude-code-version: "2.1.339"' in read(".github/workflows/ci.yml")
+    assert 'SDK_VENV_NAME = "casdk-venv-0.2.193"' in conftest
+    assert 'SDK_VENV_FALLBACK = "casdk-venv-0.2.190"' in conftest
+    assert "casdk-venv-0.2.193/bin/python" in read("tests/runner/test_live.py")
+    assert 'claude-code-version: "2.1.346"' in read(".github/workflows/ci.yml")
 
 
 def test_the_surface_test_measured_the_new_pin_and_keeps_the_fallback():
     text = read("tests/lib/test_sdk_surface_live.py")
-    assert 'MEASURED_SDK = "0.2.190"' in text and 'MEASURED_CLI = "2.1.337"' in text
+    assert 'MEASURED_SDK = "0.2.193"' in text and 'MEASURED_CLI = "2.1.346"' in text
     assert "Re-run 2026-12-05 against 0.2.190" in text
-    assert '"client_app": (2903, "client_app: str | None = None")' in text
+    assert '"client_app": (3108, "client_app: str | None = None")' in text
     surface = _load("tests/lib/test_sdk_surface_live.py", "surface_live_12_05")
-    assert surface.line_on("0.2.190", 2903) == 2903
-    assert surface.line_on("0.2.189", 2903) == 2902 and surface.line_on("0.2.189", 2564) == 2564
+    # Moved forward on 2026-12-13: the pin is 0.2.193 and the fallback 0.2.190, so
+    # `line_on` maps 0.2.193 numbers back to 0.2.190 (0.2.189 is no longer a fallback).
+    assert surface.line_on("0.2.193", 3108) == 3108
+    assert surface.line_on("0.2.190", 3108) == 2903 and surface.line_on("0.2.190", 2749) == 2564
 
 
 def test_the_surface_is_unchanged():
@@ -216,7 +260,7 @@ def test_the_surface_is_unchanged():
 
 
 def test_the_runner_stale_rubric_names_0_2_10():  # awaits lane B
-    assert "0.2.12" in read("plugin-evals/runner-stale/graders/criteria.md")
+    assert "0.2.13" in read("plugin-evals/runner-stale/graders/criteria.md")
 
 
 # -- 2. the renumbered citations ------------------------------------------------------
@@ -259,14 +303,18 @@ RENUMBERED = (
     "relative,new,old", RENUMBERED, ids=[f"{Path(r).name}{n}" for r, n, _ in RENUMBERED]
 )
 def test_the_citation_moved_to_its_0_2_190_line(relative, new, old):  # .md rows await lane B
+    # Moved forward on 2026-12-13: 0.2.191 moved every line past 312, so the file now carries
+    # the 0.2.193 number of the same line (the 0.2.174 sync's shift chain).
+    s174 = _load("tests/skills/test_sync_0_2_174.py", "sync_0_2_174_for_12_05")
+    now = re.sub(r"\d+", lambda m: str(s174.shift_0_2_193(int(m.group(0)))), new)
     text = read(relative)
-    assert new in text, f"{relative}: {new} missing"
+    assert now in text, f"{relative}: {now} (0.2.190: {new}) missing"
     assert old not in text, f"{relative}: still cites {old}"
 
 
 def test_the_options_reference_cites_options_twice_at_the_new_range():  # awaits lane B
     assert (
-        read("skills/agent-review/references/options-reference.md").count("types.py:2430-2903") >= 2
+        read("skills/agent-review/references/options-reference.md").count("types.py:2615-3108") >= 2
     )
 
 
@@ -340,12 +388,14 @@ def test_interrupt_is_a_settings_only_hook_event():
     checks = _checks()
     assert set(checks.SETTINGS_ONLY_HOOK_EVENTS) == {"PreSkillShellCommand", "Interrupt"}
     sentence = flat(checks.SETTINGS_ONLY_HOOK_EVENTS["Interrupt"])
-    assert "claude code 2.1.335+ settings-file hook event that runs after a turn is cut short" in (
+    # Moved forward on 2026-12-13: the hooks page documents it and marks it a TypeScript
+    # SDK callback, so the sentence no longer calls it settings-file only.
+    assert "claude code 2.1.335+ hook event that runs after an interrupt ends the main turn" in (
         sentence
     )
     assert "names the source of the stop (user, other session, or system)" in sentence
-    assert "not in the python hookevent literal as of 0.2.190" in sentence
-    assert "sdk `hooks=` dict never receives it" in sentence
+    assert "not in the python hookevent literal as of 0.2.193" in sentence
+    assert "python `hooks=` dict never receives it" in sentence
 
 
 # -- 4. the runner --------------------------------------------------------------------
@@ -615,8 +665,8 @@ def test_honeytokens_are_framed_as_an_adapted_pattern():  # awaits lanes B/C
 
 def test_the_readme_states_the_read_and_the_article_count():  # awaits lane B
     text = flat(read("README.md"))
-    assert "0.2.190" in text and "2.1.337" in text and "2026-12-08" in text
-    assert "69 published anthropic articles" in text
+    assert "0.2.193" in text and "2.1.346" in text and "2026-12-13" in text
+    assert "75 published anthropic articles" in text
 
 
 # -- 6. stale wording -----------------------------------------------------------------
@@ -1173,7 +1223,9 @@ def test_lane_facts_are_present(relative, needles):
     missing = [
         n
         for n in needles
-        if flat(n) not in text and n not in SUPERSEDED_2026_12_08.get(relative, ())
+        if flat(n) not in text
+        and not _superseded_2026_12_13(relative, n)
+        and n not in SUPERSEDED_2026_12_08.get(relative, ())
     ]
     assert missing == [], f"{relative}: missing {missing}"
 

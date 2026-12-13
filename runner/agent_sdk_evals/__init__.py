@@ -71,7 +71,10 @@ MODEL_ENV_VAR = "CLAUDE_MODEL"
 #: folded; 2.1.338 was never published). The pins stay at claude-agent-sdk 0.2.190
 #: with its bundled 2.1.337, so 2.1.339 is read, not bundled; sdk main `57b4e4b` is
 #: two unreleased commits ahead.
-DOCS_READ_AT_CLI = "2.1.339"
+#: docs re-read 2026-12-13 (90 of 91 pages changed, most only by a new `agent:`
+#: front-matter block; 5 new), CLI 2.1.346 (2.1.340-2.1.346 changelogs folded);
+#: claude-agent-sdk 0.2.193 bundles 2.1.346, so read and bundled agree again.
+DOCS_READ_AT_CLI = "2.1.346"
 
 #: The plugin's model policy, copied here so a run can grade a model id without
 #: the plugin's library (a test asserts the four copies are equal). `CURRENT` are

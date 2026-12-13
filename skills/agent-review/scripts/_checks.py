@@ -72,13 +72,14 @@ SETTINGS_ONLY_HOOK_EVENTS = {
         "runs before a skill's injected shell command and can only block it. Put it "
         "in a settings file or a plugin's hooks, not in `hooks=`."
     ),
-    # Claude Code 2.1.335 changelog (read 2026-12-05); not on the hooks page yet, and
-    # the TypeScript SDK 0.3.335 types it (`InterruptHookInput`); Python does not.
+    # Claude Code 2.1.335+; documented on the hooks page (read 2026-12-13), and the
+    # Agent SDK hooks table marks it TypeScript yes, Python no (`InterruptHookInput`).
     "Interrupt": (
-        " Interrupt is a Claude Code 2.1.335+ settings-file hook event that runs after a "
-        "turn is cut short; its payload names the source of the stop (user, other "
-        "session, or system). Not in the Python HookEvent literal as of 0.2.190, so an "
-        "SDK `hooks=` dict never receives it; put it in settings.json or a plugin's hooks."
+        " Interrupt is a Claude Code 2.1.335+ hook event that runs after an interrupt "
+        "ends the main turn; its payload names the source of the stop (user, other "
+        "session, or system). The TypeScript SDK takes it as a callback; it is not in "
+        "the Python HookEvent literal as of 0.2.193, so a Python `hooks=` dict never "
+        "receives it; put it in settings.json or a plugin's hooks."
     ),
 }
 
@@ -87,8 +88,8 @@ SETTINGS_ONLY_HOOK_EVENTS = {
 DOCS = "https://code.claude.com/docs/en/agent-sdk"
 SRC_HOOKS = f"{DOCS}/hooks#available-hooks"
 SRC_HOOKS_OUTPUT = f"{DOCS}/hooks#outputs"
-SRC_HOOK_TYPES = "claude-agent-sdk 0.2.190 types.py:324 (HookEvent), :766-853 (HookJSONOutput)"
-SRC_HOOK_MATCHER = "claude-agent-sdk 0.2.190 types.py:880 (HookMatcher)"
+SRC_HOOK_TYPES = "claude-agent-sdk 0.2.193 types.py:325 (HookEvent), :767-854 (HookJSONOutput)"
+SRC_HOOK_MATCHER = "claude-agent-sdk 0.2.193 types.py:881 (HookMatcher)"
 SRC_PERMISSIONS = f"{DOCS}/permissions#how-permissions-are-evaluated"
 SRC_PERMISSION_RULES = f"{DOCS}/permissions#allow-and-deny-rules"
 SRC_TOOL_ACCESS = f"{DOCS}/custom-tools#control-tool-access"
@@ -102,10 +103,10 @@ SRC_SETTINGS = f"{DOCS}/claude-code-features#control-filesystem-settings-with-se
 SRC_DEPRECATIONS = "https://platform.claude.com/docs/en/about-claude/model-deprecations"
 SRC_PERMISSION_MODES = "https://code.claude.com/docs/en/permission-modes"
 SRC_NETWORK_PATHS = "https://code.claude.com/docs/en/permissions#network-paths"
-SRC_PERMISSION_MODE_FIELD = "claude-agent-sdk 0.2.190 types.py:2484 (permission_mode)"
+SRC_PERMISSION_MODE_FIELD = "claude-agent-sdk 0.2.193 types.py:2669 (permission_mode)"
 SRC_CHANGELOG = "https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md"
 SRC_ON_FAILURE = f"{DOCS}/hooks#block-the-action-when-a-callback-fails"
-SRC_ON_FAILURE_FIELD = "claude-agent-sdk 0.2.190 types.py:904 (HookMatcher.on_failure)"
+SRC_ON_FAILURE_FIELD = "claude-agent-sdk 0.2.193 types.py:905 (HookMatcher.on_failure)"
 #: Hooks that `onFailure: "block"` cannot rescue, so the advice is wrong there.
 ON_FAILURE_EXEMPT_EVENTS = ("Stop", "SubagentStop", "TaskCompleted", "TeammateIdle")
 #: `HookMatcher.on_failure` first shipped in this SDK release (CLI 2.1.317 honours it).
@@ -291,7 +292,7 @@ def permission_findings(facts: ProjectFacts, *, strict: bool = False) -> list[Fi
                 message='"Skill" in allowed_tools is deprecated',
                 fix="use the `skills` option instead: it configures everything, including "
                 "allowing the Skill tool. Pass exact skill names.",
-                source="claude-agent-sdk 0.2.190 types.py:2450; " + SRC_OPTIONS,
+                source="claude-agent-sdk 0.2.193 types.py:2635; " + SRC_OPTIONS,
             )
         )
 
@@ -351,7 +352,7 @@ def permission_findings(facts: ProjectFacts, *, strict: bool = False) -> list[Fi
                 locator=line,
                 message=f'permission_mode="{mode_value}" is not one of the six the SDK accepts',
                 fix="one of: " + ", ".join(PERMISSION_MODES),
-                source="claude-agent-sdk 0.2.190 types.py:25 (PermissionMode); " + SRC_PERMISSIONS,
+                source="claude-agent-sdk 0.2.193 types.py:25 (PermissionMode); " + SRC_PERMISSIONS,
             )
         )
     return findings
@@ -510,7 +511,7 @@ def hook_findings(
                         message=f"hook callback {name}() is a plain `def`; the SDK awaits it",
                         fix="make it `async def cb(input_data, tool_use_id, context)`. A "
                         "synchronous callback raises as soon as the event fires.",
-                        source="claude-agent-sdk 0.2.190 types.py:868 (HookCallback)",
+                        source="claude-agent-sdk 0.2.193 types.py:869 (HookCallback)",
                     )
                 )
             if callback.param_count != 3 and not any(p.startswith("*") for p in callback.params):
@@ -524,7 +525,7 @@ def hook_findings(
                         message=f"hook callback {name}() takes {callback.param_count} "
                         "parameter(s); the SDK always passes three",
                         fix="the signature is (input_data, tool_use_id, context).",
-                        source="claude-agent-sdk 0.2.190 types.py:868 (HookCallback)",
+                        source="claude-agent-sdk 0.2.193 types.py:869 (HookCallback)",
                     )
                 )
             needs_specific = registration.event not in HOOK_EVENTS_WITHOUT_SPECIFIC_OUTPUT
@@ -746,7 +747,7 @@ def mcp_findings(facts: ProjectFacts, *, check_path: bool = True) -> list[Findin
                     locator=f"@tool {tool.tool_name or tool.func_name} line {tool.lineno}",
                     message=f"{tool.tool_name or tool.func_name} is not `async def`",
                     fix="`SdkMcpTool.handler` is awaited; a synchronous handler raises.",
-                    source="claude-agent-sdk 0.2.174 __init__.py:267 (SdkMcpTool)",
+                    source="claude-agent-sdk 0.2.193 __init__.py:275 (SdkMcpTool)",
                 )
             )
     return findings

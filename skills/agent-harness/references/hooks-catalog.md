@@ -18,8 +18,9 @@ The Python SDK's `HookEvent` literal has exactly **ten** values. The TypeScript 
 
 `PreCompact` is the only Python event with no `hookSpecificOutput` **type at all**. `Stop` and `SubagentStop` gained one in
 0.2.166 (`hookEventName` plus `additionalContext`; the dict shape works on older SDKs too). **Blocking a stop is still a common
-field**: `decision: "block"` with `reason` sends the agent back to work; `continue_: False` with `stopReason` ends the turn. A
-`Stop` hook that runs the tests when Claude finishes, or a `/goal` of a passing suite, is how the Claude Code team puts cheap
+field**: `decision: "block"` with `reason` sends the agent back to work; `continue_: False` with `stopReason` ends the turn (inside
+a subagent, only that subagent stops). Once structured output matches your schema the turn ends and a `Stop` hook cannot keep
+Claude working (hooks page, 2026-12-13). A `Stop` hook that runs the tests when Claude finishes, or a `/goal` of a passing suite, is how the Claude Code team puts cheap
 checks first (claude.dev, 2026-11-16; a team practice, not an SDK feature). A check that demands `hookSpecificOutput` on
 `PreCompact`, or rejects it on `Stop`, is wrong. `updatedToolOutput` must match the tool's own output shape, or the original is
 kept (from 2.1.334 a **managed** `PostToolUse` rewrite the tool can't use gives Claude an error instead, changelog 2.1.334); a Cowork cloud session ignores it for `AskUserQuestion` and `ExitPlanMode`.
@@ -29,12 +30,11 @@ several in one turn it is ignored with a warning). It ends the turn with **`stop
 populated. If the tool is gone on resume, from **2.1.319** the run exits 1 with `result` starting `<tool> isn't available, so its deferred
 call didn't run.`; resume with `CLAUDE_CODE_DROP_UNAVAILABLE_DEFERRED_TOOL=1` (first result `stop_reason: "tool_deferred_unavailable"`) or
 set `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME=1` in the launch environment (2.1.328). Branch on `stop_reason` before `is_error`. **On
-resume, 0.2.190 can run the deferred call before your hooks exist**: Claude Code starts the pending call without waiting for the
-`initialize` request that registers hooks, `can_use_tool` and in-process MCP servers. Measured 2026-12-08 on bundled 2.1.337, with an allow
-rule for the tool: the call ran in 4 of 4 resumes although the hook would have denied it (string prompt, empty prompt stream,
-`ClaudeSDKClient`); with `extra_args={"await-initialize": None}` the hook ran first and its deny held in 3 of 3. Pass that flag on every
-resume after a `defer` (Claude Code 2.1.261+; an older CLI exits on it). With an empty prompt stream 0.2.190 also closes stdin at once, so a
-hook's `allow` can be lost: send a prompt or use `ClaudeSDKClient`. The SDK's `main` fixes both (`57b4e4b`, unreleased on 2026-12-08).
+resume, 0.2.190 ran the deferred call before your hooks existed** (measured 2026-12-08 on 2.1.337: 4 of 4 resumes ran a call the hook
+would deny; with `extra_args={"await-initialize": None}` the deny held in 3 of 3), and an empty prompt stream closed stdin, losing a hook's
+`allow`. **0.2.191 fixes both** (`57b4e4b`): it passes `--await-initialize` itself on a resume with the bundled CLI, and keeps stdin open
+while Claude Code reports a run under way. With any CLI other than the bundled one (`cli_path`, or one found on `PATH` when the wheel bundles none; 2.1.261+) or a custom `Transport`, still pass the flag.
+Measured 2026-12-13 on 0.2.193 / 2.1.346 without it: the deny held in 3 of 3 and an allow on an empty stream ran; the doubled flag is harmless.
 
 ## The callback contract
 
@@ -161,7 +161,7 @@ compaction summary; its output is cut at 10,000 characters (2.1.314) per hook wi
 error, timeout, unparseable output) fail the action the way exit 2 would; from **2.1.328** an `mcp_tool` hook takes it too,
 where an MCP failure is a server that isn't connected or a tool that returns an error. It has **no effect** on `Stop`,
 `SubagentStop`, `TaskCompleted`, `TeammateIdle` or `async`/`asyncRewake` command hooks. SDK callbacks use `on_failure` (above;
-Python's `HookMatcher` is unchanged in 0.2.190).
+Python's `HookMatcher` is unchanged in 0.2.193).
 
 ## `PreSkillShellCommand`: settings-only and block-only (Claude Code 2.1.332)
 
@@ -172,20 +172,22 @@ exit 2, `deny` or `decision: "block"` skips the line and the skill loads with `[
 `defer` or an `updatedInput` count as deny; `continue: false` fails the skill; a failing hook lets the line run unless
 `onFailure: "block"`. 2.1.331 and older ignore it: `Unknown hook event "PreSkillShellCommand" was ignored` (hooks page, 2026-11-28).
 
-## Claude Code changes that reach hook authors (2.1.299–2.1.339)
+## Claude Code changes that reach hook authors (2.1.299–2.1.346)
 
-- **2.1.339 (changelog, paraphrased):** behind a proxy with the Bash sandbox on, an `http` hook's host must be in
-  `sandbox.network.allowedDomains`, so add each one before you update.
-- **`Interrupt` (2.1.335, changelog only):** a new settings-file event that fires on an interrupted turn and names who stopped
-  it (a person, another session or the system). No docs page names it and it is **not** in the Python `HookEvent` literal
-  (0.2.190), so `HOK020` reports a Python `hooks={"Interrupt": …}` key. Hook inputs' MCP server details gain `built_in`
-  (2.1.337, `mcp-patterns.md`).
-- **Docs 2026-12-05:** a failing hook's stderr shows under a `<hook name> hook failed` notice (older wording:
-  `plugins/troubleshooting`); the prompt waits until the **synchronous** `SessionStart` hooks finish (a plugin that loads later
-  misses it); a blocking `ConfigChange` hook blocks the reload that follows; `shell: "bash"` runs `sh` on macOS and Linux.
-- **2.1.327–2.1.333** (changelog, paraphrased): a managed `PostToolUse` result arrives once; in Code Mode an erroring
-  `PreToolUse` hook stops refusing the script's call unless `onFailure: "block"`; 2.1.330 keeps a `SessionStart` hook's
-  environment across `-p --continue`; an `asyncRewake` hook that keeps exiting 2 stops waking Claude after 8 in a row.
+- **`Interrupt`** (2.1.335+, hooks page 2026-12-13): runs when an interrupt ends the main turn; inputs `source` (`user`, which
+  covers an SDK `interrupt()`, `session`, `system`), `reason` and `via` (`client` for an SDK program); output and exit code are
+  ignored except `terminalSequence`; 30 s default; `async` ignored. The SDK hooks table marks it TypeScript only, and Python's
+  `HookEvent` (0.2.193) lacks it, so `HOK020` reports a Python key: use settings or a plugin. With the Bash sandbox on, add an
+  `http` hook's host to `sandbox.network.allowedDomains` (hooks page). MCP server details gain `built_in` (2.1.337).
+- **2.1.340–2.1.346** (changelog, paraphrased; hooks page 2026-12-13): tool, permission and `Stop` hook inputs carry `model` and
+  `context_window.context_window_size` (2.1.345; untyped dict keys in Python); an `async` hook that exits 2 now reaches Claude and
+  a failing background hook is shown (2.1.345); `InstructionsLoaded` fires for a directly read `AGENTS.md` (2.1.346);
+  `initialUserMessage` applies in Agent SDK sessions too; agent hooks run in `dontAsk`, so give them allow rules. The docs' shell
+  examples now refuse when `jq` cannot read the input: fail closed in your own scripts as well.
+- **Docs 2026-12-05:** a failing hook's stderr shows under `<hook name> hook failed`; the prompt waits for **synchronous**
+  `SessionStart` hooks; a blocking `ConfigChange` hook blocks the reload; `shell: "bash"` runs `sh` on macOS and Linux.
+- **2.1.327–2.1.333** (changelog, paraphrased): a managed `PostToolUse` result arrives once; Code Mode needs `onFailure: "block"`
+  for an erroring `PreToolUse` hook to refuse; 2.1.330 keeps a `SessionStart` hook's environment across `-p --continue`.
 - **A settings hook's `if`** (hooks guide, 2026-12-01) matches the command for Bash/PowerShell/Monitor, the path for
   Read/Edit/Write/NotebookEdit, `pattern` for Grep/Glob; for other tools give just the name and inspect the input in the script.
 - **Skill-frontmatter hooks** don't run before the skill is invoked and are removed on exit or at `/clear`/`/resume` (hooks
@@ -193,14 +195,13 @@ exit 2, `deny` or `decision: "block"` skips the line and the skill loads with `[
 - **`PermissionDenied` `reason`** (log it from a settings hook): a classifier verdict names the policy or rule in brackets
   (`[Destructive or Unwanted Actions]`), a no-verdict denial starts `Auto mode could not evaluate this action`, and an
   unavailable classifier reads `Classifier unavailable`. From 2.1.331 `retry: true` lets Claude repeat only a user's call.
-- **2.1.325–2.1.336**: several `PreToolUse` hooks keep each other's `updatedInput`; compaction hooks get
-  `agent_id`/`agent_type`; a hook log over about 50,000 characters is shortened; plugin hooks survive `/reload-plugins`.
-- **Prompt and agent hooks run at most 24 at a time per session, plus at most 12 that have waited longer than their event's timeout; a
-  `timeout` under 1 second counts as 1 second** (changelog 2.1.312; the hooks page still says "If more than 12 of them are prompt or agent
-  hooks, 12 of those run at once"). `SubagentStop` fires once per subagent (2.1.311).
-- **`updatedInput` in auto mode** with no `permissionDecision` can be denied (`a hook changed this call's input after auto mode
-  reviewed it`, docs 2026-11-04); 2.1.339 warns that more changes for such hooks when the built-in check ends
-  (`permission-model.md`). **`@` mentions bypass `PreToolUse`** (`CLAUDE_CODE_DISABLE_FILE_MENTIONS=1` makes hooks run).
+- **2.1.311–2.1.336**: several `PreToolUse` hooks keep each other's `updatedInput`; compaction hooks get `agent_id`/`agent_type`;
+  plugin hooks survive `/reload-plugins`; `SubagentStop` fires once per subagent. **Prompt and agent hooks run at most 24 at a time per
+  session, plus 12 that outwaited their timeout; a `timeout` under 1 second counts as 1** (changelog 2.1.312; the hooks page says 12).
+- **Auto mode and hooks:** an `updatedInput` with no `permissionDecision` can be denied (docs 2026-11-04); from 2.1.345 auto mode
+  ignores an `allow` from a hook in a skill, command or subagent (settings and plugin hooks still approve; permissions page "Hook
+  approvals in auto mode"), and from 2.1.346 it checks Claude's edits to the scripts your `PreToolUse`/`PermissionRequest` hooks
+  run (`permission-model.md`). **`@` mentions bypass `PreToolUse`** (`CLAUDE_CODE_DISABLE_FILE_MENTIONS=1` makes hooks run).
 
 ## Mods: hooks shipped inside a plugin
 
@@ -229,21 +230,21 @@ and "a `-p` session doesn't count as accepting it" — do not rely on them in a 
 and from the 2026-11-28 headless page Agent SDK hook callbacks too; without it, `-p` runs a project's hooks even in an untrusted
 folder (2026-12-05).
 
-Sources: <https://code.claude.com/docs/en/agent-sdk/hooks> ("Intercept and control agent behavior with hooks", 2026-12-05, `PostToolUse` timeout, informational messages;
+Sources: <https://code.claude.com/docs/en/agent-sdk/hooks> ("Intercept and control agent behavior with hooks", 2026-12-13, `Interrupt` TypeScript only; 2026-12-05, `PostToolUse` timeout;
 2026-11-28, `WorktreeCreate`; 2026-11-21, `{}` as no decision, `updatedInput`; matchers, the Monitor rule, async output, "Block the action when a callback fails"),
-<https://code.claude.com/docs/en/hooks> ("Hooks reference", 2026-12-05, `hook failed`, `Stop hook says:`, `SessionStart` timing, `ConfigChange`, `createdFiles`, `shell`;
+<https://code.claude.com/docs/en/hooks> ("Hooks reference", 2026-12-13, `Interrupt`, `continue`, structured output, timeouts, fail-closed examples; 2026-12-05, `hook failed`, `Stop hook says:`, `SessionStart` timing, `ConfigChange`, `createdFiles`, `shell`;
 2026-12-01, timeouts, the missing-script heuristic, `ok: true`; 2026-11-28, `PreSkillShellCommand`, the `-p` PermissionRequest denial, web-fetch hooks; 2026-11-21, `mcp_tool`
 `onFailure`, skill-hook removal, denial `reason`s; 2026-11-17, `continue`, exit 2 with JSON, `StopFailure`; 2026-11-14, JSON output, "PreCompact output", deferred tools;
 `#pretooluse`), <https://code.claude.com/docs/en/hooks-guide> (2026-12-05, the merge order; 2026-12-01, the `if` table), <https://code.claude.com/docs/en/plugins/troubleshooting>
 (the older failure wording), <https://code.claude.com/docs/en/headless> (bare mode), <https://code.claude.com/docs/en/skills> (2026-11-21, must-hold rules), the `env-vars` and
-`errors` pages, the Claude Code CHANGELOG (2.1.299–2.1.339 as dated above), the TypeScript SDK CHANGELOG (0.3.335 `Interrupt`, 0.3.337 `built_in`), the SDK `CHANGELOG.md` (0.2.169;
+`errors` pages, <https://code.claude.com/docs/en/permissions> (2026-12-13, hook approvals in auto mode), the Claude Code CHANGELOG (2.1.299–2.1.346 as dated above), the
+TypeScript SDK CHANGELOG (0.3.337 `built_in`), the SDK `CHANGELOG.md` (0.2.169;
 0.2.177 `on_failure`); <https://claude.com/resources/articles/enterprise-guide-to-securing-coding-agents> ("The enterprise guide to securing coding agents", 2026-11-23, Claude Code
 hooks fail open unless `onFailure` blocks); <https://claude.dev/blog/getting-started-with-claude-code-mods/> ("Getting started with Claude Code mods", 2026-10-01, mods as hooks
 shipped in plugins, a guard mod as a safety net); <https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/> ("How the Claude Code team thinks about
-verification", 2026-11-16, a `Stop` hook or `/goal` running the tests as cheap checks first); `claude-agent-sdk` 0.2.190 `types.py:324-337` (`HookEvent`, ten literals), `:339-549`
-(inputs), `:551-765` (`hookSpecificOutput`), `:768-855` (`HookJSONOutput`), `:858` (`HookContext`), `:868` (`HookCallback`), `:880` (`HookMatcher`), `:904` (`on_failure`),
-`:2638-2649` (concurrent dispatch), `:2661-2667` (`include_hook_events`), `:2292-2381` (`CanUseToolShadowedWarning`), `:654` (`StopHookSpecificOutput`), `:665`
-(`SubagentStopHookSpecificOutput`), `:339` (`HookEffort`). Measured by this plugin: both `on_failure` paths on 0.2.178 / 2.1.318 (2026-11-04) and 0.2.179 / 2.1.319 (2026-11-08),
-the deferred resume on 0.2.190 / 2.1.337 (2026-12-08; `_internal/query.py` `stream_input`, and <https://github.com/anthropics/claude-agent-sdk-python/commit/57b4e4b>, read
-2026-12-08). Lines renumbered to 0.2.183 on 2026-11-17, to 0.2.187 on 2026-11-21 (+38) and to 0.2.190 on 2026-12-05 (from 2569, +1).
-Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs; re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs; re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs; re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs.
+verification", 2026-11-16, a `Stop` hook or `/goal` running the tests as cheap checks first); `claude-agent-sdk` 0.2.193 `types.py:325-338` (`HookEvent`, ten literals), `:340-550`
+(inputs), `:552-766` (`hookSpecificOutput`), `:769-856` (`HookJSONOutput`), `:859` (`HookContext`), `:869` (`HookCallback`), `:881` (`HookMatcher`), `:905` (`on_failure`),
+`:2823-2834` (concurrent dispatch), `:2846-2852` (`include_hook_events`), `:2477-2566` (`CanUseToolShadowedWarning`), `:655` (`StopHookSpecificOutput`), `:666`
+(`SubagentStopHookSpecificOutput`), `:340` (`HookEffort`). Measured by this plugin: both `on_failure` paths on 0.2.178 / 2.1.318 (2026-11-04) and 0.2.179 / 2.1.319 (2026-11-08),
+the deferred resume on 0.2.190 / 2.1.337 (2026-12-08) and 0.2.193 / 2.1.346 (2026-12-13; <https://github.com/anthropics/claude-agent-sdk-python/commit/57b4e4b>, in v0.2.191,
+`_should_await_initialize`). Lines renumbered to 0.2.193 on 2026-12-13. Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs.

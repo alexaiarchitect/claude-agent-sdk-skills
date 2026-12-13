@@ -181,11 +181,12 @@ What a word means in this plugin. Where the SDK uses the same word, the SDK's me
   Not the same as deprecated: `claude-mythos-preview` is deprecated since 2026-06-09 with no retirement date yet (`AGT011`).
 - **Unchecked action** — one auto mode could not check; from 2.1.337 a `-p`/SDK run with one ends `success` with `is_error:
   true` (`CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1` opts out). A `dontAsk` denial is not one (measured 2026-12-05).
-- **`Interrupt` (hook event)** — a 2.1.335 settings-file event for an interrupted turn; not a Python `HookEvent` (`HOK020`).
+- **`Interrupt` (hook event)** — a 2.1.335+ event for a turn an interrupt ended; a TypeScript SDK callback and a settings or
+  plugin hook, not a Python `HookEvent` (`HOK020`; hooks page, 2026-12-13).
 - **Harness pruning** — removing instructions, reviews, roles or limits that patched an older model, one at a time and
   measured against evals (article #61; `agent-design/references/harness-pruning.md`).
-- **Deferred call (resume)** — a tool call a `PreToolUse` hook paused with `"defer"`. On SDK 0.2.190 a resume can run it
-  before the hooks are registered (`agent-harness/references/hooks-catalog.md`).
+- **Deferred call (resume)** — a tool call a `PreToolUse` hook paused with `"defer"`. On SDK 0.2.190 a resume could run it
+  before the hooks were registered; 0.2.191 fixed that for the bundled CLI (`agent-harness/references/hooks-catalog.md`).
 - **Canary string (honeytoken)** — a random string planted where an agent has no business looking, with a hook that halts the
   run when one appears in a tool result (adapted; `agent-deploy/references/secure-deployment.md`).
 
@@ -225,11 +226,12 @@ skills), `https://code.claude.com/docs/en/sub-agents` (2026-11-28, `web-fetch`),
 2026-11-25, replay into both versions and shape-only fingerprints; Anthropic's engineering practice). The 2026-12-01 terms follow the 2.1.333 changelog (`keep_alive`),
 `https://code.claude.com/docs/en/permission-modes` ("Choose a permission mode", 2026-12-01, the countdown), `https://code.claude.com/docs/en/settings-reference` (2026-12-01,
 `attributionProject`) and `https://platform.claude.com/docs/en/about-claude/model-deprecations` (2026-12-01, Sonnet 4.5). The 2026-12-05 terms follow the deprecations page
-(2026-12-05, `claude-mythos-preview`), `https://code.claude.com/docs/en/env-vars` (2026-12-05, the unchecked-actions variable), the 2.1.335 changelog (`Interrupt`) and
+(2026-12-05, `claude-mythos-preview`), `https://code.claude.com/docs/en/env-vars` (2026-12-05, the unchecked-actions variable), the hooks page (2026-12-13, `Interrupt`) and
 <https://www.anthropic.com/research/honeytokens> ("Containing AI agents with honeytokens", 2026-12-03, canary strings that halt an agent when read; an Enterprise inference-hooks
 pattern, adapted here to SDK hooks). The 2026-12-08 terms follow <https://claude.dev/blog/unhobbling-agent-harnesses/> ("Unhobbling agent harnesses", 2026-12-08, removing structure
-a newer model no longer needs), the sdk `main` commit `57b4e4b` and this plugin's deferred-resume measurement of 2026-12-08.
+a newer model no longer needs), the sdk commit `57b4e4b` (in v0.2.191) and this plugin's deferred-resume measurements of 2026-12-08 and 2026-12-13.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.
 Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
 Re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs.
+Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs.

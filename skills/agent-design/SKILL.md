@@ -160,8 +160,8 @@ finding is a question for the evals to settle, not a defect to fix blindly.
 |---|---|
 | Gather/act/verify, workflows against agents, the five patterns in SDK terms, the verification ladder | [agent-loop.md](references/agent-loop.md) |
 | Right-altitude prompts, just-in-time retrieval, compaction, note-taking, skills, code execution | [context-engineering.md](references/context-engineering.md) |
-| Each DSG tool rule and why, `response_format`, output limits, `@tool` annotations, eval-driven iteration | [tool-design.md](references/tool-design.md) |
-| Keep or fold, the fold procedure, delegation rules, background/fork/caps facts | [subagent-decisions.md](references/subagent-decisions.md) |
+| Each DSG tool rule and why, `response_format`, output limits, slow tools (background work, a start/poll pair; API async tools are not in the SDK), `@tool` annotations, eval-driven iteration | [tool-design.md](references/tool-design.md) |
+| Keep or fold, the fold procedure, delegation rules, background/fork/caps facts, the advisor inverse, collective failures (shared limits, collisions, cascades) | [subagent-decisions.md](references/subagent-decisions.md) |
 | Initializer and coding sessions, feature list, progress file, generator/evaluator, stepping in, the session log | [long-running-harness.md](references/long-running-harness.md) |
 | What to remove after a model upgrade or when cost grows: double-check lines, per-step review, forced delegation, boosters, small budgets; what to keep; how to test a cut | [harness-pruning.md](references/harness-pruning.md) |
 | Memory notes, the memory hierarchy, salience, consolidation ("dreaming"), inherited auto memory against an app-designed memory folder | [memory-design.md](references/memory-design.md) |

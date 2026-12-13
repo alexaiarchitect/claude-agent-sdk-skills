@@ -151,10 +151,17 @@ exit on an unreachable plugin registry (2.1.336); and an `auto`-mode run whose s
 were unaffected in the 2026-12-05 probe. The `plugin-evals` page (2026-12-05) drops `NotebookRead` and `AskUserQuestion`
 from the pre-approved read-only tools and withholds most of the shell environment from a case.
 
-From 2.1.339 (changelog, paraphrased; **not** in the bundled 2.1.337, so it matters when a job installs `claude`
-itself): the Linux binary needs a stack limit of 540 KB or more and may not start with `vm.overcommit_memory=2`, when an
-x64 build runs under Rosetta, or with some `ulimit -d` limits below 7 GB, so a locked-down runner can fail before the
-first case; and a duration such as `60s` in a numeric environment variable is ignored, so write `60000`. An `auto` run
+From 2.1.339 (changelog, paraphrased; bundled from SDK 0.2.193): the Linux binary needs a stack limit of 540 KB or more and
+may not start with `vm.overcommit_memory=2` or some `ulimit -d` limits below 7 GB, so a locked-down runner can fail before the
+first case (2.1.340 fixes x64 containers on Apple-silicon Macs); and a duration such as `60s` in a numeric environment variable is
+ignored, so write `60000`. **2.1.340–2.1.346 for a CI job** (bundled with 0.2.193): in `acceptEdits` every `mv` now asks, so a
+headless run in that mode needs an allow rule such as `Bash(mv *)`; a command `timeout` over 10 minutes is honoured; `-p` with text
+or JSON output exits 1 when a skill or command cannot build its prompt (2.1.346); `-p` warns when it cannot save its transcript
+(2.1.340); a killed `grep` or `diff` is no longer reported as "no matches"; resumed `-p` sessions keep earlier messages, and `-p`
+refuses to resume a session that a different account or API key started (2.1.341, rolling out; `--allow-account-switch` or
+`CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1`); `"defaultMode": "default"` at the top level of user or managed settings no longer starts
+auto mode (2.1.341). With the Bash sandbox on, sandboxed commands no longer see saved SSH or cloud logins (2.1.341;
+`agent-deploy/references/secure-deployment.md`). An `auto` run
 behind a gateway that drops the server's check needs allow rules, because nobody can answer the prompt (docs
 2026-12-08); the runner's `dontAsk` already works that way.
 
@@ -211,3 +218,4 @@ Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs (the 2.1.333–2.1.334 changelog sections).
 Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
 Re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs (the 2.1.339 changelog section, `permission-modes`).
+Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs (the 2.1.340–2.1.346 changelog sections, as paraphrased above).

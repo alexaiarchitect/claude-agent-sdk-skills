@@ -9,6 +9,10 @@ The runner and every plugin script share one contract:
 | 2 | the environment could not run it: no runner copy, no interpreter with the SDK, the agent failed to import, no credential, no model | fail, and fix the environment rather than the agent |
 | 3 | inconclusive: only never-evaluated runs, a cost ceiling reached, or a `rejected` rate-limit status | neither: mark the job as needing a retry after the reset, or fail if the pipeline cannot express "retry" |
 
+The runner's code is its own. Underneath, `claude -p` exits 1 on a start-up failure (2.1.314), and from Claude Code
+2.1.346 also, with text or JSON output, when a skill or custom command cannot build its prompt (its shell command failed,
+say); before that it exited 0. A case whose prompt invokes such a command shows up as an errored run, not a pass.
+
 ## Why three is not one
 
 "The judge could not be reached" and "the plan's usage limit was hit" are
@@ -43,4 +47,5 @@ unreachable, usage limit rejected, imported session without cost fields, a
 Sources: this plugin's `lib/agent_sdk_skills/report.py` and
 `skills/eval-run/scripts/run_evals.py`; rate-limit semantics from the measured
 `RateLimitEvent` in `.dev/VERIFIED-FACTS.md` and
-`https://code.claude.com/docs/en/agent-sdk/cost-tracking`.
+`https://code.claude.com/docs/en/agent-sdk/cost-tracking`; the Claude Code CHANGELOG (2.1.314, 2.1.346; paraphrased).
+Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs.

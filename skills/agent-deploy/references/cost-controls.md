@@ -58,8 +58,11 @@ an administrator's `modelPricing` table (managed settings; 2.1.334 adds `cacheWr
 On a subscription it is an API-equivalent figure, not a bill — the real ceiling there is the plan's usage limits;
 Claude Code's own `/cost` line now says `Estimated cost` (`costs`, 2026-11-28). Each `model_usage` row also carries
 `costBasis` — `list` (the public price list), `managed` (a `modelPricing` table) or `unknown`, needing Claude Code
-**2.1.246+**. It is not on the 0.2.189 `ModelUsage` TypedDict, so read it with `.get()`; measured 2026-10-11 on an API
-key it was `"list"` on every row. A cost figure reported without its basis is not comparable between two accounts.
+**2.1.246+**. It is not on the 0.2.193 `ModelUsage` TypedDict, so read it with `.get()`; measured 2026-10-11 on an API
+key it was `"list"` on every row. A cost figure reported without its basis is not comparable between two accounts. The Python
+page (2026-12-13) now says only that **some** helper calls outside the query pipeline, such as token counting, are left out of
+`model_usage` (it no longer names the permission classifier), and from 2.1.345 a message flagged as cryptanalysis switches model
+on its own, so a row can name a model nobody chose (`agent-review/references/model-policy.md`).
 
 And it is **cumulative per session**, not per turn. Measured across two turns of one `ClaudeSDKClient` session:
 `0.004991` then `0.0061734`. To get a per-turn figure, diff consecutive `ResultMessage`s; to get a session figure,
@@ -140,7 +143,9 @@ Measured on the build machine, same prompt, same model, same host:
 (2026-11-10) that was `claude-opus-5-5` at $0.0667, **2x** an explicit Sonnet ($0.0331); on subscription auth in
 2026-10-11 it was `claude-fable-5-1` at $0.3397, 4x. Pin the model and isolate the run before tuning anything else.
 Price the hardest tasks in a set, which carry most of the spend (two of 20 problems carried 43 % in one of Anthropic's
-runs, #42).
+runs, #42). An **advisor** (a cheaper executor consulting a stronger model at hard decisions) bills the advisor's tokens at its
+own rates and reports them separately, so it can undercut running the strong model throughout: cap the calls (`max_uses` on the
+API) and check the per-model usage rather than assume the saving (#74; the Python SDK has no option for it).
 
 ## Caps at a gateway, in front of the agent
 
@@ -220,10 +225,12 @@ Sources: <https://code.claude.com/docs/en/agent-sdk/cost-tracking> (token usage,
 recommendations, the fix shortcut, cache misses, `modelPricing`, `#manage-costs-for-your-organization`), <https://code.claude.com/docs/en/agent-sdk/python#bash> (the
 background-command limit), <https://code.claude.com/docs/en/model-config> (effort order and defaults), <https://code.claude.com/docs/en/env-vars> ("Environment variables",
 2026-11-28, `CLAUDE_CODE_DISABLE_RESPONSE_COMPRESSION`; 2026-11-21, `CLAUDE_CODE_SUBAGENT_EFFORT`, the auto-compact window), the `permission-modes` page (classifier billing,
-2026-12-01), `auto-mode-classifier-billing` (2026-12-08); <https://platform.claude.com/docs/en/about-claude/models/overview> (the cache-read percentages),
+2026-12-01), `auto-mode-classifier-billing` (2026-12-08), <https://code.claude.com/docs/en/agent-sdk/python> (2026-12-13, "some" helper calls);
+<https://claude.com/resources/articles/the-advisor-strategy> ("The advisor strategy: Give Sonnet an intelligence boost with Opus", 2026-04-09, advisor tokens billed and reported
+separately, `max_uses`; a Claude Platform beta, no Agent SDK mention); <https://platform.claude.com/docs/en/about-claude/models/overview> (the cache-read percentages),
 <https://platform.claude.com/docs/en/about-claude/pricing> (2026-12-01, no free credits, $5 minimum, fast-mode models),
-<https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.301–2.1.337 as named above); `claude-agent-sdk` 0.2.190 `types.py:2509` (`max_turns`), `:2515`
-(`max_budget_usd`), `:1766-1824` (`ResultMessage`), `:1740` (`ModelUsage`), `:1855` (`RateLimitInfo`; `:1849` is `RateLimitType`);
+<https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.301–2.1.346 as named above); `claude-agent-sdk` 0.2.193 `types.py:2694` (`max_turns`), `:2700`
+(`max_budget_usd`), `:1951-2009` (`ResultMessage`), `:1925` (`ModelUsage`), `:2040` (`RateLimitInfo`; `:2034` is `RateLimitType`);
 <https://claude.com/resources/articles/message-threads> ("Make long-running agents faster with message threads", 2026-11-02, unchanged billing) and
 <https://platform.claude.com/docs/en/build-with-claude/message-threads>;
 <https://claude.com/resources/articles/how-to-manage-costs-and-demonstrate-roi-for-claude-code-on-google-cloud> ("Manage costs and demonstrate ROI for Claude Code on Google Cloud",
@@ -238,4 +245,4 @@ errors across billions of requests", 2026-11-17, the loop's cost and the small-s
 figures, the cumulative-cost behaviour, the `max_turns=1 → num_turns=2` result and the `RateLimitEvent` shape were measured by this plugin on 2026-09-30 on a Claude Max
 subscription with no API key set; `costBasis` and the $0.20/Mtok cache-read price of the bundled CLI 2.1.294 were measured 2026-10-11 with `ANTHROPIC_API_KEY` set, the $0.10/Mtok
 of the bundled CLI 2.1.301 on 2026-10-17 and of 2.1.310 on 2026-10-24, and the `usage` cache-creation split on 2026-11-28 (2.1.332).
-Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs; re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs; re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs; re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs.
+Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs.

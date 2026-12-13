@@ -233,7 +233,7 @@ def test_an_empty_dict_return_is_not_mistaken_for_a_malformed_one(facts):
     assert not callback.returns_nonempty_dict
 
 
-# -- HookMatcher.on_failure (claude-agent-sdk 0.2.177+, `types.py:904`) ------
+# -- HookMatcher.on_failure (claude-agent-sdk 0.2.177+, `types.py:905`) ------
 
 ON_FAILURE_MODULE = """
     from claude_agent_sdk import ClaudeAgentOptions, HookMatcher
@@ -480,12 +480,13 @@ def test_to_dict_is_json_serialisable_for_every_fixture(agent_dir):
         assert json.loads(json.dumps(payload))["summary"]["agent_modules"] >= 1
 
 
-# -- sandbox (0.2.168 shape, unchanged in 0.2.174) -------------------------
+# -- sandbox (0.2.168 shape; 0.2.191 declares 13 keys) ------------------------
 
 
 def test_a_sandbox_with_the_released_ignore_violations_shape_is_accepted(tmp_path):
     """`ignoreViolations` is `dict[str, list[str]]` from SDK 0.2.166; `failIfUnavailable`
-    and `filesystem` are forwarded without being declared, and are accepted too."""
+    and `filesystem` are declared from 0.2.191 (forwarded undeclared before), and are
+    accepted either way."""
     module = tmp_path / "a.py"
     module.write_text(
         textwrap.dedent("""
@@ -510,6 +511,7 @@ def test_a_sandbox_with_the_released_ignore_violations_shape_is_accepted(tmp_pat
         ({"ignoreViolations": {"*": "network"}}, "ignoreViolations['*']"),
         ({"filesystem": ["~/.ssh"]}, "`filesystem` must be a dict"),
         ({"denyWrite": ["~/.ssh"]}, "'denyWrite'"),
+        ({"bwrapPath": "/opt/bwrap"}, "managed settings only"),
     ],
 )
 def test_a_sandbox_of_the_wrong_shape_is_named(sandbox, needle):
@@ -519,5 +521,18 @@ def test_a_sandbox_of_the_wrong_shape_is_named(sandbox, needle):
 
 def test_a_computed_sandbox_claims_nothing():
     assert sandbox_problems(None) == [] and sandbox_problems("dynamic") == []
-    assert set(SANDBOX_FORWARDED_KEYS) == {"failIfUnavailable", "filesystem"}
+    assert set(SANDBOX_FORWARDED_KEYS) == {"allowNestedUserNamespaces", "allowNewRepositories"}
     assert "ignoreViolations" in SANDBOX_DECLARED_KEYS
+
+
+def test_the_keys_0_2_191_declared_are_not_reported():
+    """0.2.190's tuple had 7 keys, so these four were false positives on 0.2.193."""
+    assert len(SANDBOX_DECLARED_KEYS) == 13
+    sandbox = {
+        "credentials": {"files": [{"path": "~/.aws/credentials", "mode": "deny"}]},
+        "ripgrep": {"command": "rg"},
+        "allowAppleEvents": False,
+        "enableWeakerNetworkIsolation": False,
+        "allowNestedUserNamespaces": True,
+    }
+    assert sandbox_problems(sandbox) == []

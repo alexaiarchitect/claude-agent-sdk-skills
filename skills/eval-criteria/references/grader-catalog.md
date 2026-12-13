@@ -89,7 +89,8 @@ find:
   validator will tell you to write the qualified form — it is what the model
   sees and what the trace records.
 * **`ToolResultBlock.is_error` is `null` on success**, not `False`. Anything
-  reading it tests truthiness.
+  reading it tests truthiness. A tool output's own `error` key (NotebookEdit's)
+  is an empty string per the Python page (2026-12-13): test `is_error` instead.
 * **`hook_event` needs an installed hook.** `include_hook_events=True` alone
   emits nothing; if the runner's capture hook is not registered for the event
   the grader names, the grader is `NOT_EVALUATED`, not `FAILED`.
@@ -241,3 +242,4 @@ Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.
 Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
+Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs (`https://code.claude.com/docs/en/agent-sdk/python`, the NotebookEdit `error` key).

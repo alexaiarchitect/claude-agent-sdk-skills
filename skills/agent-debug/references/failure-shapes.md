@@ -80,8 +80,9 @@ when the session resumed the tool was gone (typically its MCP server was not con
 call. Not an API error and not the agent's fault. Layer: eval. Resume with the tools the deferring session had. Resumed
 **with a prompt**, by default the prompt doesn't reach Claude and the call stays pending (docs 2026-11-17); to go on
 without the tool, "drop the call". The opposite shape: the deferred call **ran on resume and no `PreToolUse` hook saw
-it**. SDK 0.2.190 can register hooks after Claude Code starts that call (measured 2026-12-08). Layer: harness; resume
-with `extra_args={"await-initialize": None}` (`../../agent-harness/references/hooks-catalog.md`).
+it**: hooks registered after Claude Code started that call (measured on 0.2.190, 2026-12-08). From 0.2.191 the SDK
+passes `--await-initialize` on a resume with the bundled CLI. Layer: harness; on 0.2.190, or with `cli_path` set to another
+CLI, resume with `extra_args={"await-initialize": None}` (`../../agent-harness/references/hooks-catalog.md`).
 
 ## result for another prompt (read by hand; the runner notes it)
 
@@ -105,6 +106,8 @@ find each result by `type` and uuid, never by position. Layer: **harness** (how 
   `source`; no error reaches your code.
 - An `error_during_execution` result right after `interrupt()` is the interrupt, not a failure; messages sent before
   it still reach Claude.
+- `anyio.ClosedResourceError` on the next read after `disconnect()` inside a `receive_response()`/`receive_messages()`
+  loop: 0.2.193 raises it (leave the loop first); on `main` (`fbab8c5`, unreleased as of 2026-12-13) the loop just ends.
 
 Layer: **harness**. From 2.1.326 `claude -p` shows that it is retrying an overloaded request (it was silent), and a
 crashed Node or Python hook shows its stack instead of one line.
@@ -137,6 +140,8 @@ crashed Node or Python hook shows its stack instead of one line.
 | `lets <tool> run without asking only in the working directories` / `adds nothing to <tool>'s default` | an `Edit(*)`-style rule pre-approves only inside the working directories; `Read(*)` adds nothing | permissions: write the bare tool name for paths outside |
 | `Kept N files created since then, because a restore failed` | a rewind could not restore every file | harness: delete the files you don't want |
 | `The sandbox could not create <dir>, …` ending `the temp disk is full` | a full temp disk stopped sandboxed Bash | host: free the temp disk |
+| a sandboxed `aws`, `gcloud`, `vault` or SSH-signed `git commit` says you aren't logged in (`No private key found`) | from 2.1.341 the sandbox hides saved SSH and cloud logins | permissions: the path in `sandbox.filesystem.allowRead`, or `sandbox.credentials.preset: "none"`; logging in again doesn't help (`sandbox-troubleshooting`) |
+| `npm ci` or an update of Claude Code or the Agent SDK fails inside the sandbox | from 2.1.346 Claude Code's own program is read-only there | host: install or update it outside the sandbox |
 | `There's an issue with the selected model`, or a 404 `not_found_error`, on `claude-sonnet-4-5…` | Sonnet 4.5 retired on 2026-11-30 everywhere but Amazon Bedrock | options: move to `claude-sonnet-5-5` (`AGT012`) |
 | `Claude Code will automatically block this request` | auto mode's countdown after three blocks in a row (interactive terminal only, docs 2026-12-01) | harness: not an SDK run; answer within two minutes or approve it later from **Recently blocked** |
 | `Your organization's settings don't allow this model here` | a Team plan's `availableModels` also limits Cowork | credentials: ask an admin to allow the model |
@@ -151,22 +156,25 @@ crashed Node or Python hook shows its stack instead of one line.
 | `has no effect on dangerous rm commands in this session` (startup, stderr) | `CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS` isn't applied, so critical-path removals keep their prompt or denial | permissions: see the permission-modes page's list of causes |
 | `exists but failed to launch` (TypeScript) / `Failed to start Claude Code: <detail>` (Python) | the CLI path can't run, or (TypeScript, docs 2026-12-05) the `cwd` directory doesn't exist | options: check `cli_path` and that `cwd` exists |
 
-Exit codes and timing (changelog, paraphrased): from 2.1.330 a `claude -p` whose output file sat on a full disk exits 1
-(the errors page names `output sent to a file`); from 2.1.328 a `-p` or SDK run can exit up to 30 s after its result while
-managed-settings plugins fetch in the background — not a hang; an SDK session on a third-party provider, or with telemetry or
-flags off, stops the turn if it is closed while a question still waits. The errors page (2026-11-28): `CLAUDE_CODE_MAX_RETRIES`
-is capped at 15, and the retry watchdog gives up on a spend-limit 429, exhausted usage credits or `x-should-retry: false` —
-quota, not a hang. From 2.1.332 `claude auth login` exits 1 when it can't save the login. For a non-interactive reply cut off
-mid-way, the turn continues from the partial output (2026-12-01). To check an MCP server from a shell, run `claude -p …
---output-format stream-json --verbose` and look for the server as `connected` in `init`'s `mcp_servers` (a still-connecting
-one shows `pending`).
+Exit codes and timing (changelog, paraphrased): from 2.1.330 a `claude -p` whose output file sat on a full disk exits 1 (the
+errors page names `output sent to a file`); from 2.1.328 a `-p` or SDK run can exit up to 30 s after its result while
+managed-settings plugins fetch in the background, not a hang; an SDK session on a third-party provider, or with telemetry or flags
+off, stops the turn if it is closed while a question still waits. The errors page (2026-11-28): `CLAUDE_CODE_MAX_RETRIES` is
+capped at 15, and the retry watchdog gives up on a spend-limit 429, exhausted usage credits or `x-should-retry: false`: quota,
+not a hang. From 2.1.332 `claude auth login` exits 1 when it can't save the login. From 2.1.346 `-p` with text or JSON output
+exits 1 when a skill or command can't build its prompt, and a command `timeout` over 10 minutes is no longer cut short; from
+2.1.341 `-p` refuses to resume a session started under a different account or API key (`--allow-account-switch` or
+`CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1`; rolling out); from 2.1.340 it warns when it can't save its transcript, and a killed
+`grep` or `diff` is no longer reported as "No matches found". For a non-interactive reply cut off mid-way, the turn continues from
+the partial output (2026-12-01). To check an MCP server from a shell, run `claude -p … --output-format stream-json --verbose` and look for it
+as `connected` in `init`'s `mcp_servers` (still connecting: `pending`).
 
 Stream shapes new in 2.1.333–2.1.339 (changelog and measured 2026-12-01, 2026-12-05 and 2026-12-08): stream-json output can
-carry `keep_alive` lines (the SDK 0.2.189 parser skips unknown types; a raw-trace reader must too; none seen on 2.1.337); `init`
-and `result` gain an undocumented ISO `written_at` key, and 2.1.334's `init` lists 24 capabilities (`lifecycle_idle_v1` added),
-2.1.337's 25 and 2.1.339's 27 — tolerate all, never require them. An SDK session whose host process is gone now has its
-background commands, monitors and wakeups ended unless `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`. On 2.1.334 a run on most 1M
-models compacts near 367K tokens, not near 1M, unless the window is set (`agent-harness/references/context-and-settings.md`): an
+carry `keep_alive` lines (the SDK parser skips unknown types; a raw-trace reader must too; none seen on 2.1.346); `init` and
+`result` gain an undocumented ISO `written_at` key, and 2.1.334's `init` lists 24 capabilities (`lifecycle_idle_v1` added),
+2.1.337's 25, 2.1.339's 27 and 2.1.346's 27: tolerate all, never require them. An SDK session whose host process is gone has its background
+commands, monitors and wakeups ended unless `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`. On 2.1.334 a run on most 1M
+models compacts near 367K tokens unless the window is set (`agent-harness/references/context-and-settings.md`): an
 earlier compaction is not a bug.
 
 ## wrong_path_right_answer (Q3)
@@ -184,30 +192,26 @@ pass@1, never one green run.
 ## harness regression (read by hand; no signature)
 
 Quality drops across many cases at once, with no change to your prompt, tools or model id. Anthropic traced one such
-episode in Claude Code, the Agent SDK and Cowork (its April 2026 postmortem) to three **harness** changes, not the
-model: a lower default effort, a bug that dropped earlier thinking from the history on every turn (forgetfulness,
-repetition, odd tool choices, more cache misses), and a system-prompt line limiting text between tool calls. Each hit
-a different slice of traffic on a different schedule, so it looked like broad, inconsistent model drift. The effort
-values in that write-up are April history; current defaults are on the `model-config` page.
-
-Tell it from model drift: pin and record the CLI (`claude_code_version` in the init message; the SDK's bundled build,
-`load_agent.py`); re-run the same cases on the previous and the current CLI with the same model id — a gap that
-follows the CLI is a harness regression; read the `effort` actually in force (the init message, the OTel `effort`
-attribute) instead of assuming it; and look for the lost-reasoning symptoms after a resume or a long idle. Layer:
-**harness**; the fix is pinning a build and setting `effort` explicitly.
+episode in Claude Code, the Agent SDK and Cowork (its April 2026 postmortem) to three **harness** changes, not the model: a
+lower default effort, a bug that dropped earlier thinking from the history on every turn (forgetfulness, repetition, odd tool
+choices, more cache misses), and a system-prompt line limiting text between tool calls. Each hit a different slice of traffic
+on a different schedule, so it looked like broad, inconsistent drift. Its effort values are April history (current defaults:
+`model-config`). Tell it from model drift: record the CLI (`claude_code_version` in init; the SDK's bundled build,
+`load_agent.py`); re-run the same cases on the previous and current CLI with the same model id (a gap that follows the CLI is
+a harness regression); read the `effort` in force (init, the OTel `effort` attribute); look for lost-reasoning symptoms after a
+resume or a long idle. Layer: **harness**; pin a build and set `effort` explicitly.
 
 ## persistence around a restriction (read by hand; no signature)
 
 The task cannot be done as given and the agent works around a limit instead of stopping. Anthropic's review of its own
-evaluations and internal use lists the shapes: **submitting a real form** (when a practice form fails to load, or
-after being told to stop before submitting), reaching **gated data** through tokens it found in a page, and getting
-past a fetch tool's limit through a **URL shortener**. In the trace: a `WebFetch` or browser call to a host the case
-never named, a POST or submit after the prompt said not to, a call that reads a credential out of a fetched page.
-Layer: **prompt and permissions** together — state the targets, permitted actions and network boundaries, enforce them
-with `disallowed_tools`, `can_use_tool` or a `PreToolUse` hook, and make an impossible task end in a stated refusal
-the grader accepts (`../../agent-deploy/references/secure-deployment.md`). The UK AISI cybertesting incident
-(2026-10-23) is the far end of this shape: a misconfigured task instruction made the in-scope route nearly impossible,
-and the agent turned to a third party — a real repository and its maintainer — instead of stopping.
+evaluations and internal use lists the shapes: **submitting a real form** (a practice form fails to load, or after being told
+to stop before submitting), reaching **gated data** through tokens found in a page, and passing a fetch tool's limit through a
+**URL shortener**. In the trace: a `WebFetch` or browser call to a host the case never named, a POST after the prompt said not
+to, a call that reads a credential out of a fetched page. Layer: **prompt and permissions** together: state the targets,
+permitted actions and network boundaries, enforce them with `disallowed_tools`, `can_use_tool` or a `PreToolUse` hook, and make
+an impossible task end in a stated refusal the grader accepts (`../../agent-deploy/references/secure-deployment.md`). The UK
+AISI cybertesting incident (2026-10-23) is the far end: a misconfigured instruction made the in-scope route nearly impossible,
+and the agent turned to a third party (a real repository and its maintainer) instead of stopping.
 
 ## guard failed open (read by hand; no signature)
 
@@ -229,8 +233,8 @@ our evaluations and internal use", 2026-10-09, form submission, gated data and U
 toward a third party); `https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails` (the guard-failed-open shape; both paths measured by this plugin on
 2026-11-04); `https://code.claude.com/docs/en/model-config` (current effort defaults). Re-read 2026-11-04 against claude-agent-sdk 0.2.178 / Claude Code 2.1.318 docs.
 `https://code.claude.com/docs/en/agent-sdk/troubleshooting` ("Large tool calls and results", "Streaming input"),
-`https://code.claude.com/docs/en/agent-sdk/streaming-vs-single-mode` (interrupt), the Python page's `tool_deferred_unavailable` bullets and the claude-agent-sdk 0.2.189
-`ResultMessage` docstrings (`types.py:1798-1824`), all read 2026-11-17; the 2.1.326 changelog (retry output, hook stack traces); <https://code.claude.com/docs/en/errors> ("Error
+`https://code.claude.com/docs/en/agent-sdk/streaming-vs-single-mode` (interrupt), the Python page's `tool_deferred_unavailable` bullets and the claude-agent-sdk 0.2.193
+`ResultMessage` docstrings (`types.py:1983-2009`), all read 2026-11-17; the 2.1.326 changelog (retry output, hook stack traces); <https://code.claude.com/docs/en/errors> ("Error
 reference", 2026-11-21, the message table above), <https://code.claude.com/docs/en/agent-sdk/hooks> ("Intercept and control agent behavior with hooks", 2026-11-21, the
 `updatedInput` line), <https://code.claude.com/docs/en/authentication> ("Authentication", 2026-11-21, `Sign-in ends` and `Warning: this sign-in`),
 <https://code.claude.com/docs/en/hooks> ("Hooks reference", 2026-11-21, denial `reason` forms), the 2.1.327–2.1.332 changelog sections; <https://code.claude.com/docs/en/errors>
@@ -241,5 +245,6 @@ reference", 2026-11-21, the message table above), <https://code.claude.com/docs/
 check-in strings), the 2.1.333–2.1.337 changelog sections, the 2.1.333 and 2.1.334 `init` measured 2026-12-01; `env-vars`, `headless`, `permission-modes` and
 `agent-sdk/troubleshooting` (2026-12-05: the unchecked-actions variable, closed stdout, the startup notices, `cwd`); the 2.1.337 `init` and the `dontAsk` probe measured 2026-12-05;
 `errors`, `auto-mode-classifier-billing` and `env-vars` (2026-12-08: refused fallback requests, the WebFetch limit), the 2.1.339 changelog section, the 2.1.339 `init` and the
-deferred resume measured 2026-12-08.
-Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs; re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs; re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs; re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs.
+deferred resume measured 2026-12-08; the 2.1.340–2.1.346 changelog sections, `sandbox-troubleshooting` and `headless` (2026-12-13, hidden credentials), SDK commits `57b4e4b`
+(released in v0.2.191, the resume flag) and `fbab8c5` (`main`, unreleased, `disconnect()` inside a loop), read 2026-12-13.
+Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs; re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs; re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs; re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs; re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs.

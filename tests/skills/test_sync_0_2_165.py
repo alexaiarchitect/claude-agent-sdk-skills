@@ -63,6 +63,7 @@ LATER_REREAD_NOTES = (
     "re-read 2026-11-21 against claude-agent-sdk 0.2.187 / claude code 2.1.330 docs",
     "re-read 2026-11-28 against claude-agent-sdk 0.2.189 / claude code 2.1.332 docs",
     "re-read 2026-12-01 against claude-agent-sdk 0.2.189 / claude code 2.1.334 docs",
+    "re-read 2026-12-13 against claude-agent-sdk 0.2.193 / claude code 2.1.346 docs",
 )
 
 
@@ -80,6 +81,17 @@ def findings(script: Path, project: str, *extra: str) -> list[dict]:
 
 def by_id(found: list[dict], finding_id: str) -> list[dict]:
     return [f for f in found if f["id"] == finding_id]
+
+
+#: Needles the 2026-12-13 sync superseded (release 0.2.13: claude-agent-sdk 0.2.193 / Claude
+#: Code 2.1.346, six more articles); `test_sync_2026_12_13.py` pins the new wording. Compared
+#: flattened and lower-cased.
+SUPERSEDED_2026_12_13: dict[str, tuple[str, ...]] = {}
+
+
+def _superseded_2026_12_13(relative: str, needle: str) -> bool:
+    entries = SUPERSEDED_2026_12_13.get(relative, ())
+    return " ".join(needle.split()).lower() in {" ".join(e.split()).lower() for e in entries}
 
 
 def flat(text: str) -> str:
@@ -109,8 +121,8 @@ def test_opt013_fires_when_permission_mode_is_never_passed():
     # `types.py:2380` from 0.2.165 to 0.2.176; `:2393` from 0.2.178 (0.2.177 added
     # 13 lines above it, renumbered 2026-11-04); `:2395` from 0.2.182 (client_app, 2026-11-14);
     # `:2446` from 0.2.183 (user_message_uuid fields, 2026-11-17); `:2484` from 0.2.184
-    # (PermissionUpdate wire fix, 2026-11-21).
-    assert "types.py:2484" in finding["source"], "cite the field it read"
+    # (PermissionUpdate wire fix, 2026-11-21); `:2669` from 0.2.191 (sandbox keys, 2026-12-13).
+    assert "types.py:2669" in finding["source"], "cite the field it read"
     assert "permission-modes" in finding["source"], "and the page for the auto default"
 
 
@@ -241,7 +253,8 @@ def test_the_two_citations_phase_1_found_wrong_are_corrected():
         text = path.read_text(encoding="utf-8")
         name = str(path.relative_to(PLUGIN_ROOT))
         assert "1392` (`RateLimitInfo`)" not in text, f"{name}: RateLimitInfo is :1398"
-        assert ":1990" not in text, f"{name}: the Skill deprecation is at :1991"
+        # `:1990-2009` is `ResultMessage`'s uuid fields on 0.2.193 (2026-12-13), not the old slip
+        assert ":1990` (" not in text, f"{name}: the Skill deprecation is at :1991"
 
 
 def test_every_reference_touched_by_this_sync_carries_the_reread_note():
@@ -320,6 +333,8 @@ def test_a_0_2_166_claim_always_carries_its_gate():
         if "0.2.166" not in text:
             ungated.append(name)
         for paragraph in text.split("\n\n"):
+            if "unreleased on `main` as of" in paragraph.lower():
+                continue  # a dated label for other, main-only names (2026-12-13)
             if any(n in paragraph for n in released) and any(w in paragraph.lower() for w in stale):
                 stale_wording.append(name)
                 break

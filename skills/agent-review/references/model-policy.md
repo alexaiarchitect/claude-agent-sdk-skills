@@ -169,82 +169,77 @@ graders:
   never `next(iter(...))`, and a per-model budget assertion has to allow the
   background model;
 - each row also carries `costBasis` (`list` | `managed` | `unknown`, Claude Code
-  2.1.246+) and `thinkingTokens`, neither of which is on the 0.2.189
-  `ModelUsage` TypedDict — read both with `.get()`.
+  2.1.246+) and `thinkingTokens`, neither of which is on the 0.2.193
+  `ModelUsage` TypedDict — read both with `.get()`;
+- from 2.1.345 a message the safeguards flag as cryptanalysis switches model on its own (Fable 5.2 → 5.1,
+  Opus 5.5 → Opus 5; changelog, paraphrased), so a row can name a model nobody configured: not a finding either.
 
 ## Subagent models
 
-An `AgentDefinition.model` takes an alias, a full id, or `'inherit'`. Omitted,
-Claude Code picks from the subagent model order. `'inherit'` means the model of the agent that
-spawned this one — a nested subagent inherits its parent subagent, not the main conversation (docs
-2026-11-14) — and the built-in Explore subagent runs on the parent's model (Fable → Opus on the API),
-no longer always on Haiku (`agent-harness/references/subagent-design.md`). `'inherit'` is usually the
-right answer for an eval: it keeps one variable in the experiment instead of
-two. A pinned dated id in a subagent is the same clock as `AGT011`, reported as
-`SUB002`.
+An `AgentDefinition.model` takes an alias, a full id, or `'inherit'`. Omitted, Claude Code picks from the subagent model order.
+`'inherit'` means the model of the agent that spawned this one — a nested subagent inherits its parent subagent, not the main
+conversation (docs 2026-11-14) — and the built-in Explore subagent runs on the parent's model (Fable → Opus on the API), no longer
+always on Haiku (`agent-harness/references/subagent-design.md`). `'inherit'` is usually the right answer for an eval: it keeps one
+variable in the experiment instead of two. A pinned dated id in a subagent is the same clock as `AGT011`, reported as `SUB002`.
 
 ## Fallbacks
 
-`fallback_model` (a single id, or a comma-separated chain) switches when the
-primary is overloaded. The primary is retried at the start of each user turn, so
-a session returns to it once an outage passes. For evals, a fallback makes a run
-less likely to fail and less likely to be comparable — record which model
-answered, or leave `fallback_model` unset in the eval configuration. In `auto` mode, and in plan
-mode while the classifier reviews commands, Claude Code skips fallback entries auto mode doesn't
-support (`model-config`, 2026-11-17): keep one supported model in the chain.
+`fallback_model` (a single id, or a comma-separated chain) switches when the primary is overloaded. The primary is retried at the
+start of each user turn, so a session returns to it once an outage passes. For evals, a fallback makes a run less likely to fail
+and less likely to be comparable — record which model answered, or leave `fallback_model` unset in the eval configuration. In
+`auto` mode, and in plan mode while the classifier reviews commands, Claude Code skips fallback entries auto mode doesn't support
+(`model-config`, 2026-11-17): keep one supported model in the chain.
+
+## The advisor strategy
+
+A cheaper executor (Sonnet or Haiku) runs the whole task and consults a stronger advisor (Opus) only at a decision it cannot
+settle; the advisor reads the same context and answers with a plan, a fix or a signal to halt, and it never calls tools or writes
+user-facing output (the inverse of orchestrator-worker). On the Messages API it is a beta server tool, `advisor_20260301`, with `max_uses`
+capping calls; in Claude Code it is the `advisorModel` setting and the `--advisor` flag (settings and CLI reference, 2026-12-13).
+The Python SDK has no option for it; its `ServerToolName` literal lists `advisor` for a `ServerToolUseBlock` (`types.py:1463` on
+0.2.193), not measured through the SDK (a `settings` value or `extra_args` would be the route to try). Compare the pair against each model alone
+on your own eval set before adopting it. The pricing and costs pages now say to start with Opus and step down to a lower effort or
+a smaller model, comparing cost per completed task (2026-12-13).
 
 ## What the SDK does not have
 
-`temperature`, `top_p` and `max_tokens` have no fields on `ClaudeAgentOptions`
-in either language. Use `effort` (`low`, `medium`, `high`, `xhigh`, `max`) or a
-spend cap instead. Calling the Messages API directly is no longer an escape for
-the sampling knobs: the deprecations page says `temperature`, `top_p` and
-`top_k` are "Removed in API version `2026-10-21`" (a 400 error; earlier API
-versions return it for a non-default value on Claude 4.7 and later models), so
-code that still sends them — a hand-written judge, say — must drop them.
+`temperature`, `top_p` and `max_tokens` have no fields on `ClaudeAgentOptions` in either language. Use `effort` (`low`, `medium`,
+`high`, `xhigh`, `max`) or a spend cap instead (a managed `lockedEffortLevel`, 2.1.340, locks the level for an organization).
+Calling the Messages API directly is no longer an escape for the sampling knobs: the deprecations page says `temperature`, `top_p`
+and `top_k` are "Removed in API version `2026-10-21`" (a 400 error; earlier API versions return it for a non-default value on
+Claude 4.7 and later models), so code that still sends them — a hand-written judge, say — must drop them.
 
-The models overview adds a capability to read before turning thinking off:
-each model's `capabilities` includes `thinking.types.between_tools` (whether it
-accepts `thinking: {type: "between_tools"}`); for Sonnet 5.5 the Models API
-reports it `true` and `thinking.types.disabled.supported` `false`. The SDK's
-`ThinkingConfig` has no `between_tools` variant at 0.2.190.
+The models overview adds a capability to read before turning thinking off: each model's `capabilities` includes
+`thinking.types.between_tools` (whether it accepts `thinking: {type: "between_tools"}`); for Sonnet 5.5 the Models API reports it
+`true` and `thinking.types.disabled.supported` `false`. The SDK's `ThinkingConfig` has no `between_tools` variant at 0.2.193.
 
-Sources: <https://platform.claude.com/docs/en/about-claude/model-deprecations> (lifecycle table; the parameter table for API
-version `2026-10-21`), <https://platform.claude.com/docs/en/about-claude/models/overview> (`thinking.types.between_tools`),
-<https://code.claude.com/docs/en/agent-sdk/configuration#choose-a-model>, <https://code.claude.com/docs/en/model-config#default-model-setting>,
-<https://code.claude.com/docs/en/agent-sdk/subagents#agentdefinition-configuration>, <https://code.claude.com/docs/en/agent-sdk/cost-tracking>,
-<https://code.claude.com/docs/en/model-config> (effort resolution and per-model defaults, `[1m]` variants, Haiku 5.5 pricing),
-<https://code.claude.com/docs/en/env-vars>, the Claude Code CHANGELOG (2.1.311–2.1.337 as named);
-<https://code.claude.com/docs/en/settings-reference> (fast-mode models); <https://code.claude.com/docs/en/model-config>
-(v2.1.321 rows: `fable` → Fable 5.2, `best` → `opus`; Fable 5.2 default effort; the saved `claude-fable-5-1` move; read
-2026-11-14), <https://platform.claude.com/docs/en/models/fable-5-2/whats-new-fable-5-2> (read 2026-11-14: prices, 1M/128k,
+Sources: <https://platform.claude.com/docs/en/about-claude/model-deprecations> (lifecycle table; the parameter table for API version `2026-10-21`),
+<https://platform.claude.com/docs/en/about-claude/models/overview> (`thinking.types.between_tools`), <https://code.claude.com/docs/en/agent-sdk/configuration#choose-a-model>,
+<https://code.claude.com/docs/en/model-config#default-model-setting>, <https://code.claude.com/docs/en/agent-sdk/subagents#agentdefinition-configuration>,
+<https://code.claude.com/docs/en/agent-sdk/cost-tracking>, <https://code.claude.com/docs/en/model-config> (effort resolution and per-model defaults, `[1m]` variants, Haiku 5.5 pricing),
+<https://code.claude.com/docs/en/env-vars>, the Claude Code CHANGELOG (2.1.311–2.1.346 as named; 2.1.340 `lockedEffortLevel`, 2.1.345 the cryptanalysis switch);
+<https://claude.com/resources/articles/the-advisor-strategy> ("The advisor strategy: Give Sonnet an intelligence boost with Opus", 2026-04-09, a cheaper executor consulting a stronger advisor,
+`advisor_20260301`, `max_uses`; a Claude Platform beta, no Agent SDK mention; its benchmark figures are for 4.6-era models and are not cited), <https://code.claude.com/docs/en/settings-reference> and
+<https://code.claude.com/docs/en/cli-reference> (2026-12-13, `advisorModel`, `--advisor`), <https://code.claude.com/docs/en/costs> and <https://platform.claude.com/docs/en/about-claude/pricing>
+(2026-12-13, start with Opus); <https://code.claude.com/docs/en/settings-reference> (fast-mode models); <https://code.claude.com/docs/en/model-config> (v2.1.321 rows: `fable` → Fable 5.2, `best` →
+`opus`; Fable 5.2 default effort; the saved `claude-fable-5-1` move; read 2026-11-14), <https://platform.claude.com/docs/en/models/fable-5-2/whats-new-fable-5-2> (read 2026-11-14: prices, 1M/128k,
 adaptive thinking always on, the prefix check, "nothing changes" for Claude Code, Managed Agents and Agent SDK requests),
-<https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2> (read 2026-11-14),
-<https://www.anthropic.com/claude-fable-and-mythos-5-2> ("Introducing Claude Fable 5.2 and Claude Mythos 5.2", 2026-11-09,
-launch page), <https://claude.dev/blog/which-claude-model-should-you-build-with/> ("Which Claude model should you build with?
-Fable, Opus, Sonnet, or Haiku", 2026-11-09, the model ladder, effort before model, self-verification first, price the hardest
-tasks; names the Agent SDK); <https://claude.dev/blog/building-with-claude-sonnet-5-5/> ("Building with Claude Sonnet 5.5",
-2026-09-28, Sonnet versus Opus, per-model effort sweep); <https://claude.dev/blog/getting-the-most-out-of-opus-5-5/> ("Getting
-the most out of Opus 5.5 in Claude and Claude Code", 2026-09-22, a finish line, effort over "think" lines, checking subagent
-evidence); `claude-agent-sdk` 0.2.190 `types.py:2529` (`model`), `:2535` (`fallback_model`), `:2836` (`effort`), `:1740`
-(`ModelUsage`), `:2274-2287` (`ThinkingConfig`); the Claude Code `CHANGELOG.md` 2.1.326 (`/model` "Default"). The cost table was
-measured by this plugin on 2026-09-30 against SDK 0.2.162 (bundled CLI 2.1.285) and system CLI 2.1.274, on a Claude Max
-subscription with no API key set; the two-model `model_usage` figures were measured 2026-10-11 on SDK 0.2.165 (bundled CLI
-2.1.294) with `ANTHROPIC_API_KEY` set, again on 2026-10-17 on SDK 0.2.168 (bundled CLI 2.1.301) and on 2026-10-24 on SDK 0.2.174
-(bundled CLI 2.1.310). Re-read 2026-10-11 against claude-agent-sdk 0.2.165 / Claude Code 2.1.296 docs; re-read 2026-10-24
-against claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs; line numbers re-pinned to 0.2.178 on 2026-11-04, to 0.2.182 on
-2026-11-14, to 0.2.183 on 2026-11-17, to 0.2.187 on 2026-11-21 and to 0.2.190 on 2026-12-05;
-<https://platform.claude.com/docs/en/about-claude/model-deprecations> ("Model deprecations", 2026-11-28, Opus 4.5 deprecated
-2026-11-23 and retiring 2027-01-22, the 404 after retirement; 2026-11-21, the dateless `claude-sonnet-4-5`),
-<https://code.claude.com/docs/en/model-config> ("Model configuration", 2026-11-28, the 2.1.332 alias table, Sonnet 4.5 on
-Agent Platform and Foundry, `availableModels` prefixes, the Fable consent prompt; 2026-11-21, organisation effort limits,
-`400 Invalid effort level`), <https://code.claude.com/docs/en/errors> (2026-11-28, retry cap and watchdog, alias advice),
-<https://code.claude.com/docs/en/sub-agents> ("Create custom subagents", 2026-11-21, subagent effort order), the
-2.1.327–2.1.332 changelog sections; <https://platform.claude.com/docs/en/release-notes/overview> (2026-12-01: the
-2026-11-30 entries, Sonnet 4.5 retired on the Claude API and fast mode removed for Opus 4.8); the deprecations page,
-`model-config` (Cowork allowlist) and the settings reference (`fastMode`) re-read 2026-12-01; the deprecations page (`claude-mythos-preview`),
-models overview (Sonnet 4), `model-config` (retiring-model warnings) and settings reference (`effortLevel`) re-read 2026-12-05.
-Model ids and prices unchanged on 2026-11-08, 2026-11-17, 2026-11-21 (the dateless Sonnet 4.5 id added), 2026-11-28 (Opus 4.5 dates), 2026-12-01 (Sonnet 4.5 retired except on Bedrock) and 2026-12-05; Fable 5.2 added and the default-model row re-measured with an API key (2.1.322) on 2026-11-10.
-Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
-Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.
-Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
+<https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2> (read 2026-11-14), <https://www.anthropic.com/claude-fable-and-mythos-5-2> ("Introducing Claude
+Fable 5.2 and Claude Mythos 5.2", 2026-11-09, launch page), <https://claude.dev/blog/which-claude-model-should-you-build-with/> ("Which Claude model should you build with? Fable, Opus, Sonnet, or
+Haiku", 2026-11-09, the model ladder, effort before model, self-verification first, price the hardest tasks; names the Agent SDK); <https://claude.dev/blog/building-with-claude-sonnet-5-5/>
+("Building with Claude Sonnet 5.5", 2026-09-28, Sonnet versus Opus, per-model effort sweep); <https://claude.dev/blog/getting-the-most-out-of-opus-5-5/> ("Getting the most out of Opus 5.5 in Claude
+and Claude Code", 2026-09-22, a finish line, effort over "think" lines, checking subagent evidence); `claude-agent-sdk` 0.2.193 `types.py:2714` (`model`), `:2720` (`fallback_model`), `:3041`
+(`effort`), `:1925` (`ModelUsage`), `:2459-2472` (`ThinkingConfig`); the Claude Code `CHANGELOG.md` 2.1.326 (`/model` "Default"). The cost table was measured by this plugin on 2026-09-30 against SDK
+0.2.162 (bundled CLI 2.1.285) and system CLI 2.1.274, on a Claude Max subscription with no API key set; the two-model `model_usage` figures were measured 2026-10-11 on SDK 0.2.165 (bundled CLI
+2.1.294) with `ANTHROPIC_API_KEY` set, again on 2026-10-17 on SDK 0.2.168 (bundled CLI 2.1.301) and on 2026-10-24 on SDK 0.2.174 (bundled CLI 2.1.310). Re-read 2026-10-11 against claude-agent-sdk
+0.2.165 / Claude Code 2.1.296 docs; re-read 2026-10-24 against claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs; line numbers re-pinned to 0.2.178 on 2026-11-04, to 0.2.182 on 2026-11-14, to
+0.2.183 on 2026-11-17, to 0.2.187 on 2026-11-21 and to 0.2.190 on 2026-12-05; <https://platform.claude.com/docs/en/about-claude/model-deprecations> ("Model deprecations", 2026-11-28, Opus 4.5
+deprecated 2026-11-23 and retiring 2027-01-22, the 404 after retirement; 2026-11-21, the dateless `claude-sonnet-4-5`), <https://code.claude.com/docs/en/model-config> ("Model configuration",
+2026-11-28, the 2.1.332 alias table, Sonnet 4.5 on Agent Platform and Foundry, `availableModels` prefixes, the Fable consent prompt; 2026-11-21, organisation effort limits, `400 Invalid effort
+level`), <https://code.claude.com/docs/en/errors> (2026-11-28, retry cap and watchdog, alias advice), <https://code.claude.com/docs/en/sub-agents> ("Create custom subagents", 2026-11-21, subagent
+effort order), the 2.1.327–2.1.332 changelog sections; <https://platform.claude.com/docs/en/release-notes/overview> (2026-12-01: the 2026-11-30 entries, Sonnet 4.5 retired on the Claude API and fast
+mode removed for Opus 4.8); the deprecations page, `model-config` (Cowork allowlist) and the settings reference (`fastMode`) re-read 2026-12-01; the deprecations page (`claude-mythos-preview`),
+models overview (Sonnet 4), `model-config` (retiring-model warnings) and settings reference (`effortLevel`) re-read 2026-12-05. Model ids and prices unchanged on 2026-11-08, 2026-11-17, 2026-11-21
+(the dateless Sonnet 4.5 id added), 2026-11-28 (Opus 4.5 dates), 2026-12-01 (Sonnet 4.5 retired except on Bedrock) and 2026-12-05; Fable 5.2 added and the default-model row re-measured with an API
+key (2.1.322) on 2026-11-10.
+Model ids and prices unchanged on 2026-12-13. Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs.

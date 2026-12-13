@@ -49,7 +49,7 @@ measure of success is pass@1 going up, not one green run.
 | many cases drop at once with no change of yours, and the gap follows the CLI build | harness (CLI or SDK upgrade) | pin the build, set `effort` explicitly; see "harness regression" in `failure-shapes.md` |
 | the agent reached a host, form or credential the case never named | prompt + permissions | state scope and forbidden actions, enforce them in tools or hooks; see "persistence around a restriction" in `failure-shapes.md` |
 | a call the guard hook should have refused ran, after a `hook_callback_failed` system event | harness (hook wiring) | `on_failure="block"` on the guard's `HookMatcher` (0.2.177+); see "guard failed open" in `failure-shapes.md` |
-| a deferred call ran on resume and the `PreToolUse` hook never saw it | harness (SDK 0.2.190) | resume with `extra_args={"await-initialize": None}`; see "tool_deferred" in `failure-shapes.md` (measured 2026-12-08) |
+| a deferred call ran on resume and the `PreToolUse` hook never saw it | harness (SDK 0.2.190, or a `cli_path` CLI) | upgrade to 0.2.191+, which adds `--await-initialize` with the bundled CLI; otherwise resume with `extra_args={"await-initialize": None}`; see "tool_deferred" in `failure-shapes.md` (measured 2026-12-08) |
 | the result answers another message, or its `user_message_uuids` lacks the prompt's `uuid` | harness (how the client reads) | keep reading past injected turns' results; match by uuid (0.2.183+); see "result for another prompt" in `failure-shapes.md` |
 | `CLIJSONDecodeError … exceeded maximum buffer size`, `Prompt stream failed; closing stdin`, or an image the model says it could not process | harness (transport) | raise `max_buffer_size`, fix the prompt generator, give each image block a `source`; see "transport stops" in `failure-shapes.md` |
 | a message Claude Code printed: `returned updatedInput that…`, `Classifier unavailable`, `Warning: this sign-in`, `…not supported in restricted mode`, a timeout naming a variable | the layer the message names | see "messages Claude Code prints" in `failure-shapes.md` (errors page, 2026-11-21) |
@@ -60,6 +60,8 @@ measure of success is pass@1 going up, not one green run.
 | compaction near 367K tokens on a 1M model | harness (CLI 2.1.334) | the new 400K `auto` window; set `CLAUDE_CODE_AUTO_COMPACT_WINDOW` if the run needs 1M (`agent-harness/references/context-and-settings.md`) |
 | a `success` result with `is_error: true` (and `-p` exit 1) in an `auto` run | harness / permissions (CLI 2.1.337) | auto mode's check could not run for an action; behind a gateway, have it pass the server's check through; otherwise run `dontAsk` with explicit allow rules, or set `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1` (a `dontAsk` denial leaves `is_error` false, measured 2026-12-05) |
 | `<hook name> hook failed`, `Could not compact`, `Nothing reads the output any more`, `Not logged in · Run /status for details` | the layer the message names | see "messages Claude Code prints" in `failure-shapes.md` (docs 2026-12-05) |
+| a sandboxed `aws`, `gcloud` or SSH-signed commit says you aren't logged in, or a `-p` run exits 1 when a skill's prompt can't be built | permissions / harness (CLI 2.1.341 / 2.1.346) | allow the credential path with `sandbox.filesystem.allowRead`; fix the skill's shell line; see "messages Claude Code prints" and "Exit codes and timing" in `failure-shapes.md` |
+| `anyio.ClosedResourceError` after `disconnect()` inside a `receive_response()` loop | harness (SDK 0.2.193) | leave the loop first; on `main`, unreleased as of 2026-12-13, the loop ends instead (`failure-shapes.md`, "transport stops") |
 
 ## Step 4 — close the loop
 
@@ -81,8 +83,10 @@ shapes per `failure-shapes.md`. Re-read 2026-11-04 against claude-agent-sdk
 <https://code.claude.com/docs/en/headless> (2026-11-28, a turn after a result); the default-mode denial measured 2026-11-28;
 <https://code.claude.com/docs/en/env-vars> and `errors` (2026-12-05, unchecked actions, the new message rows) and the
 `dontAsk` probe measured 2026-12-05; `auto-mode-classifier-billing` (2026-12-08, the gateway fix) and the deferred-resume probe
-measured 2026-12-08.
+measured 2026-12-08; the 2.1.341 and 2.1.346 changelog sections, `sandbox-troubleshooting` (2026-12-13), SDK commits `57b4e4b`
+(v0.2.191) and `fbab8c5` (`main`), read 2026-12-13.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.
 Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
 Re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs.
+Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs.

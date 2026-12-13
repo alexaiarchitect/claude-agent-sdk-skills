@@ -48,7 +48,7 @@ from typing import Any
 from . import frontmatter
 from .report import Finding
 
-_SRC_MCP = "claude_agent_sdk __init__.py:451-489 create_sdk_mcp_server / tool result handling"
+_SRC_MCP = "claude_agent_sdk 0.2.193 __init__.py:485-523 (_convert_tool_content), :525 (create_sdk_mcp_server)"
 _SRC_FORMAT = "this plugin's mock format (CONTRACTS §4)"
 
 MOCK_TYPES = ("canned", "agent")

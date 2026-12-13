@@ -47,6 +47,7 @@ LATER_REREAD_NOTES = (
     "re-read 2026-11-21 against claude-agent-sdk 0.2.187 / claude code 2.1.330 docs",
     "re-read 2026-11-28 against claude-agent-sdk 0.2.189 / claude code 2.1.332 docs",
     "re-read 2026-12-01 against claude-agent-sdk 0.2.189 / claude code 2.1.334 docs",
+    "re-read 2026-12-13 against claude-agent-sdk 0.2.193 / claude code 2.1.346 docs",
 )
 
 
@@ -59,6 +60,21 @@ SUPERSEDED_2026_12_05: dict[str, tuple[str, ...]] = {
         "read at claude code 2.1.334 (2026-12-01)",
     ),
 }
+
+
+#: Needles the 2026-12-13 sync superseded (release 0.2.13: claude-agent-sdk 0.2.193 / Claude
+#: Code 2.1.346, six more articles); `test_sync_2026_12_13.py` pins the new wording. Compared
+#: flattened and lower-cased.
+SUPERSEDED_2026_12_13: dict[str, tuple[str, ...]] = {
+    "skills/agent-sdk/references/environment.md": (
+        "read again on 2026-11-05 with docs lastmod 2026-11-04 and no cli release",
+    ),
+}
+
+
+def _superseded_2026_12_13(relative: str, needle: str) -> bool:
+    entries = SUPERSEDED_2026_12_13.get(relative, ())
+    return " ".join(needle.split()).lower() in {" ".join(e.split()).lower() for e in entries}
 
 
 def flat(text: str) -> str:
@@ -372,7 +388,9 @@ def test_this_syncs_facts_are_present(relative, needles):  # awaits lane B
     missing = [
         n
         for n in needles
-        if n.lower() not in text and n not in SUPERSEDED_2026_12_05.get(relative, ())
+        if n.lower() not in text
+        and not _superseded_2026_12_13(relative, n)
+        and n not in SUPERSEDED_2026_12_05.get(relative, ())
     ]
     assert missing == [], f"{relative}: missing {missing}"
 
@@ -515,7 +533,9 @@ def test_lane_facts_are_present(relative, needles):
     missing = [
         n
         for n in needles
-        if n.lower() not in text and n not in SUPERSEDED_2026_12_05.get(relative, ())
+        if n.lower() not in text
+        and not _superseded_2026_12_13(relative, n)
+        and n not in SUPERSEDED_2026_12_05.get(relative, ())
     ]
     assert missing == [], f"{relative}: missing {missing}"
 

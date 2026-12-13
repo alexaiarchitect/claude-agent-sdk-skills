@@ -206,7 +206,7 @@ def test_a_guard_without_on_failure_block_is_a_warning(lint):
     ):
         assert needle in finding["fix"], needle
     assert "hooks#block-the-action-when-a-callback-fails" in finding["source"]
-    assert "0.2.190 types.py:904" in finding["source"]
+    assert "0.2.193 types.py:905" in finding["source"]
 
 
 @pytest.mark.parametrize(
@@ -300,8 +300,8 @@ def test_mythos_preview_is_deprecated_with_no_retirement_date(run_script, tmp_pa
 
 
 def test_an_interrupt_hook_is_named_as_settings_only(run_script, tmp_path):
-    """`Interrupt` is a Claude Code 2.1.335 settings-file event (changelog, read
-    2026-12-05), not a Python `HookEvent` as of 0.2.190: HOK020 says where it goes."""
+    """`Interrupt` is a Claude Code 2.1.335 hook event (hooks page, read 2026-12-13;
+    TypeScript SDK callback), not a Python `HookEvent` as of 0.2.193: HOK020 says where it goes."""
     (tmp_path / "agent.py").write_text(
         "from claude_agent_sdk import ClaudeAgentOptions, HookMatcher\n\n\n"
         "async def note(input_data, tool_use_id, context):\n"
@@ -313,9 +313,9 @@ def test_an_interrupt_hook_is_named_as_settings_only(run_script, tmp_path):
     hok020 = [f for f in findings if f["id"] == "HOK020"]
     assert hok020, findings
     fix = hok020[0]["fix"]
-    assert "Claude Code 2.1.335+ settings-file hook event" in fix
+    assert "Claude Code 2.1.335+ hook event" in fix and "TypeScript SDK takes it" in fix
     assert "names the source of the stop (user, other session, or system)" in fix
-    assert "in the Python HookEvent literal as of 0.2.190" in fix
+    assert "the Python HookEvent literal as of 0.2.193" in fix
 
 
 def test_a_pre_skill_shell_command_hook_is_named_as_settings_only(run_script, tmp_path):
@@ -362,8 +362,8 @@ def test_hook_sources_cite_the_0_2_178_line_numbers(run_script, lint, tmp_agent)
     )
     assert "0.2.174 types.py" not in sources
     # The label follows the pin; 0.2.184 moved every line from 267 on by 38 (2026-11-21).
-    assert "0.2.190 types.py:868 (HookCallback)" in sources
-    assert "0.2.190 types.py:2814" in sources  # max_thinking_tokens (AGT031)
+    assert "0.2.193 types.py:869 (HookCallback)" in sources
+    assert "0.2.193 types.py:3019" in sources  # max_thinking_tokens (AGT031)
 
 
 def test_a_missing_stdio_command_can_be_skipped_for_another_machine(lint):
