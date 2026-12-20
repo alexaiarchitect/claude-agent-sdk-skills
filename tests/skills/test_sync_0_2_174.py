@@ -37,6 +37,7 @@ LATER_REREAD_NOTES = (
     "re-read 2026-11-28 against claude-agent-sdk 0.2.189 / claude code 2.1.332 docs",
     "re-read 2026-12-01 against claude-agent-sdk 0.2.189 / claude code 2.1.334 docs",
     "re-read 2026-12-13 against claude-agent-sdk 0.2.193 / claude code 2.1.346 docs",
+    "re-read 2026-12-20 against claude-agent-sdk 0.2.200 / claude code 2.1.353 docs",
 )
 
 
@@ -51,6 +52,24 @@ SUPERSEDED_2026_12_13: dict[str, tuple[str, ...]] = {
 
 def _superseded_2026_12_13(relative: str, needle: str) -> bool:
     entries = SUPERSEDED_2026_12_13.get(relative, ())
+    return " ".join(needle.split()).lower() in {" ".join(e.split()).lower() for e in entries}
+
+
+#: Needles the 2026-12-20 sync superseded (release 0.2.14: claude-agent-sdk 0.2.200 / Claude
+#: Code 2.1.353). The references at the 250-line cap were compressed for the new facts and the
+#: auto-mode, deferred-call, capability-history and concurrency text was rewritten;
+#: `test_sync_2026_12_20.py` pins the new wording. Compared flattened and lower-cased.
+SUPERSEDED_2026_12_20: dict[str, tuple[str, ...]] = {
+    "skills/agent-harness/references/permission-model.md": (
+        "before v2.1.302, these runs could start in auto mode",
+        "never match",
+    ),
+    "skills/agent-harness/references/hooks-catalog.md": ("16,384",),
+}
+
+
+def _superseded_2026_12_20(relative: str, needle: str) -> bool:
+    entries = SUPERSEDED_2026_12_20.get(relative, ())
     return " ".join(needle.split()).lower() in {" ".join(e.split()).lower() for e in entries}
 
 
@@ -154,7 +173,34 @@ def shift_0_2_193(line: int) -> int:
     raise ValueError(f"types.py:{line} sits in a hunk 0.2.191 replaced")
 
 
-# Moved forward on 2026-12-05: 0.2.190 joins the chain; on 2026-12-13, 0.2.193.
+def shift_0_2_200(line: int) -> int:
+    """0.2.200 against 0.2.193 (measured 2026-12-20 with difflib): up to 291 stay;
+    292-1614 move by 8 (`ToolPermissionContext.auto_mode_unchecked`), 1616-1995 by 11,
+    2001-2567 by 12, 2594-2624 by -14 (`_configure_can_use_tool` left `types.py`),
+    2627-2896 by -15, 2897-3123 by 18 (`wait_for_background_agents`), then 36 to 44 past
+    `ask_when_auto_mode_cannot_check` and the control-protocol additions."""
+    if line <= 291:
+        return line
+    for low, high, by in (
+        (292, 1614, 8),
+        (1616, 1995, 11),
+        (2001, 2567, 12),
+        (2594, 2624, -14),
+        (2627, 2896, -15),
+        (2897, 3123, 18),
+        (3124, 3139, 36),
+        (3140, 3151, 37),
+        (3152, 3155, 38),
+    ):
+        if low <= line <= high:
+            return line + by
+    if line >= 3156:
+        return line + 44
+    raise ValueError(f"types.py:{line} sits in a hunk 0.2.194-0.2.198 replaced")
+
+
+# Moved forward on 2026-12-05: 0.2.190 joins the chain; on 2026-12-13, 0.2.193; on
+# 2026-12-20, 0.2.200.
 LATER_SHIFTS = (
     shift_0_2_177,
     shift_0_2_182,
@@ -162,6 +208,7 @@ LATER_SHIFTS = (
     shift_0_2_187,
     shift_0_2_190,
     shift_0_2_193,
+    shift_0_2_200,
 )
 #: 0.2.188 and 0.2.189 (measured 2026-11-28): `types.py` byte-identical to 0.2.187,
 #: so the map is the identity and no shift function joins the tuple.
@@ -171,8 +218,9 @@ SHIFT_0_2_189_IS_IDENTITY = True
 #: A range that ended at the last `ClaudeAgentOptions` field keeps ending there:
 #: 0.2.174's `task_budget` (2786) is followed by `client_app` from 0.2.181
 #: (2813 on 0.2.181-0.2.182, 2864 on 0.2.183, 2902 on 0.2.184-0.2.189, 2903 on 0.2.190,
-#: 3108 from 0.2.191).
-CLASS_END = {2786: 3108}
+#: 3108 from 0.2.191). From 0.2.194 the last field is `ask_when_auto_mode_cannot_check`
+#: (3142 on 0.2.200), so the range ends there.
+CLASS_END = {2786: 3142}
 
 
 def current(citation: str) -> str:
@@ -216,23 +264,25 @@ def test_each_moved_citation_carries_its_0_2_174_line(relative, citation, times)
 
 
 def test_the_later_shift_moves_what_the_measurement_says():
-    # Moved forward on 2026-12-13 (0.2.193: +1 from 313, +185 past the sandbox keys).
-    assert current("types.py:2326-2786") == "types.py:2615-3108"
-    assert current(":2563-2573") == ":2855-2865"
-    assert current(":840") == ":881" and current(":1126") == ":1345"
-    assert SHIFT_0_2_189_IS_IDENTITY and len(LATER_SHIFTS) == 6, (
-        "0.2.189 adds no shift (2026-11-28); 0.2.190 and 0.2.193 add one each"
+    # Moved forward on 2026-12-13 (0.2.193: +1 from 313, +185 past the sandbox keys) and
+    # on 2026-12-20 (0.2.200: +8 from 292, -15 inside the options class, class end 3142).
+    assert current("types.py:2326-2786") == "types.py:2601-3142"
+    assert current(":2563-2573") == ":2840-2850"
+    assert current(":840") == ":889" and current(":1126") == ":1353"
+    assert SHIFT_0_2_189_IS_IDENTITY and len(LATER_SHIFTS) == 7, (
+        "0.2.189 adds no shift (2026-11-28); 0.2.190, 0.2.193 and 0.2.200 add one each"
     )
 
 
 #: The 0.2.168 numbers that moved; written so they cannot match the new ones
 #: (`:2326-2785` vs `:2326-2786`, `:2562-2572` vs `:2563-2573`).
 # `types.py:2664` (0.2.168's `agents`) is left out: it is 0.2.182's `agents` line.
+# `:2705`` (0.2.168's `fallback_model`) left out on 2026-12-20: it is 0.2.200's
+# `fallback_model` line again (`model-policy.md`).
 STALE = (
     "types.py:2646",
     "types.py:2652",
     "types.py:2705",
-    ":2705`",
     ":2727`",
     ":2758`",
     ":2562-2572",
@@ -395,7 +445,8 @@ REMOVED_ENV_VARS = (
     "CLAUDE_AFK_COUNTDOWN_MS",
     "CLAUDE_AFK_TIMEOUT_MS",
     "CLAUDE_CODE_DISABLE_ADMIN_ENV_UNION",
-    "CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY",
+    # `CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY` left out since 2026-12-20: Claude Code 2.1.348
+    # brought it back and the env-vars page lists it again.
     "CLAUDE_CODE_TEAM_TEARDOWN_PARK_TIMEOUT_MS",
     "CLAUDE_CODE_USE_NATIVE_FILE_SEARCH",
     "CLAUDE_DISABLE_ADOPT",
@@ -519,7 +570,12 @@ LANE_B_PRESENT = (
 def test_lane_b_facts_are_present(relative, needles):
     text = flat(read(relative))
     missing = [
-        n for n in needles if n.lower() not in text and not _superseded_2026_12_13(relative, n)
+        n
+        for n in needles
+        if n.lower() not in text
+        and not _superseded_2026_12_13(relative, n)
+        and not _superseded_2026_12_20(relative, n)
+        and not _superseded_2026_12_20(relative, n)
     ]
     assert missing == [], f"{relative}: missing {missing}"
 

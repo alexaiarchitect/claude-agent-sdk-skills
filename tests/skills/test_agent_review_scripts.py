@@ -206,7 +206,7 @@ def test_a_guard_without_on_failure_block_is_a_warning(lint):
     ):
         assert needle in finding["fix"], needle
     assert "hooks#block-the-action-when-a-callback-fails" in finding["source"]
-    assert "0.2.193 types.py:905" in finding["source"]
+    assert "0.2.200 types.py:913" in finding["source"]
 
 
 @pytest.mark.parametrize(
@@ -362,8 +362,8 @@ def test_hook_sources_cite_the_0_2_178_line_numbers(run_script, lint, tmp_agent)
     )
     assert "0.2.174 types.py" not in sources
     # The label follows the pin; 0.2.184 moved every line from 267 on by 38 (2026-11-21).
-    assert "0.2.193 types.py:869 (HookCallback)" in sources
-    assert "0.2.193 types.py:3019" in sources  # max_thinking_tokens (AGT031)
+    assert "0.2.200 types.py:877 (HookCallback)" in sources
+    assert "0.2.200 types.py:3037" in sources  # max_thinking_tokens (AGT031)
 
 
 def test_a_missing_stdio_command_can_be_skipped_for_another_machine(lint):

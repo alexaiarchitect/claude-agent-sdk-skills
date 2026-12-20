@@ -74,7 +74,10 @@ MODEL_ENV_VAR = "CLAUDE_MODEL"
 #: docs re-read 2026-12-13 (90 of 91 pages changed, most only by a new `agent:`
 #: front-matter block; 5 new), CLI 2.1.346 (2.1.340-2.1.346 changelogs folded);
 #: claude-agent-sdk 0.2.193 bundles 2.1.346, so read and bundled agree again.
-DOCS_READ_AT_CLI = "2.1.346"
+#: docs re-read 2026-12-20 (65 pages changed, 0 new), CLI 2.1.353 (2.1.347-2.1.353
+#: changelogs folded); claude-agent-sdk 0.2.200 bundles 2.1.353. 0.2.194 added two
+#: options (52 now); `wait_for_background_agents` is runner-owned.
+DOCS_READ_AT_CLI = "2.1.353"
 
 #: The plugin's model policy, copied here so a run can grade a model id without
 #: the plugin's library (a test asserts the four copies are equal). `CURRENT` are
@@ -117,7 +120,7 @@ RETIRED_MODELS = (
     "claude-sonnet-4-5",
 )
 
-#: `ClaudeAgentOptions` field names in declaration order (50 fields). Used to
+#: `ClaudeAgentOptions` field names in declaration order (52 fields). Used to
 #: answer "is this even an option?" before a single token is spent (EVC003).
 OPTION_NAMES = (
     "tools",
@@ -152,6 +155,7 @@ OPTION_NAMES = (
     "include_hook_events",
     "forward_subagent_text",
     "verbatim_prompts",
+    "wait_for_background_agents",
     "fork_session",
     "resume_session_at",
     "resume_drops_turn",
@@ -170,6 +174,7 @@ OPTION_NAMES = (
     "load_timeout_ms",
     "task_budget",
     "client_app",
+    "ask_when_auto_mode_cannot_check",
 )
 
 #: Options the runner owns: callables, objects, or things the runner sets itself.
@@ -191,6 +196,9 @@ RUNNER_OWNED_OPTIONS = (
     "session_id",
     "permission_prompt_tool_name",
     "enable_file_checkpointing",
+    # 0.2.14: it makes `receive_response()` yield several results for one prompt;
+    # the session loop matches one result to each prompt's uuid.
+    "wait_for_background_agents",
 )
 OVERRIDABLE_OPTIONS = tuple(name for name in OPTION_NAMES if name not in RUNNER_OWNED_OPTIONS)
 
@@ -280,6 +288,17 @@ RUN_ENV_DEFAULTS = {"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
 #: - 0.2.190 can run a call that a `PreToolUse` hook deferred before the SDK has
 #:   registered the hooks, when the session is resumed (measured 2026-12-08). The
 #:   runner owns `resume` and never resumes a session, so a case can't hit it.
+#: Read 2026-12-20 against the Claude Code 2.1.347-2.1.353 changelogs (all bundled with
+#: the pinned 0.2.200) and the auto-mode billing page, again left out of the defaults:
+#: - From 2027-02-16 18:00 UTC, Claude Code 2.1.345+ stops sending auto mode's check
+#:   itself; `CLAUDE_CODE_AUTO_MODE_SERVER=0` is ignored outside cloud sessions. Where
+#:   the server check is missing, a `-p` or SDK run is denied rather than asked. It
+#:   concerns `auto`; the runner's default is `dontAsk`.
+#: - From 2.1.347 read-only Bash commands with shell syntax (`$`, brackets) need the
+#:   app's permission or a `Bash` allow rule in SDK apps (changelog only). Under the
+#:   runner's `dontAsk` such a call is denied unless the case allows it.
+#: - With `CLAUDE_CONFIG_DIR` set, `~/.claude/CLAUDE.md` no longer loads (2.1.347).
+#:   The runner sets neither, and its default `setting_sources=[]` loads no user tier.
 
 PERMISSION_MODES = ("default", "acceptEdits", "plan", "bypassPermissions", "dontAsk", "auto")
 SETTING_SOURCES = ("user", "project", "local")

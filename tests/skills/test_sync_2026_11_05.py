@@ -48,6 +48,7 @@ LATER_REREAD_NOTES = (
     "re-read 2026-11-28 against claude-agent-sdk 0.2.189 / claude code 2.1.332 docs",
     "re-read 2026-12-01 against claude-agent-sdk 0.2.189 / claude code 2.1.334 docs",
     "re-read 2026-12-13 against claude-agent-sdk 0.2.193 / claude code 2.1.346 docs",
+    "re-read 2026-12-20 against claude-agent-sdk 0.2.200 / claude code 2.1.353 docs",
 )
 
 
@@ -74,6 +75,24 @@ SUPERSEDED_2026_12_13: dict[str, tuple[str, ...]] = {
 
 def _superseded_2026_12_13(relative: str, needle: str) -> bool:
     entries = SUPERSEDED_2026_12_13.get(relative, ())
+    return " ".join(needle.split()).lower() in {" ".join(e.split()).lower() for e in entries}
+
+
+#: Needles the 2026-12-20 sync superseded (release 0.2.14: claude-agent-sdk 0.2.200 / Claude
+#: Code 2.1.353). The references at the 250-line cap were compressed for the new facts and the
+#: auto-mode, deferred-call, capability-history and concurrency text was rewritten;
+#: `test_sync_2026_12_20.py` pins the new wording. Compared flattened and lower-cased.
+SUPERSEDED_2026_12_20: dict[str, tuple[str, ...]] = {
+    "skills/agent-harness/references/permission-model.md": (
+        "`tee` and `> file` redirection",
+        "a single `/path` is a path inside the session's working directory",
+        "2.1.278+ in `-p` and vs code sessions, 2.1.281+ in agent sdk and desktop sessions",
+    ),
+}
+
+
+def _superseded_2026_12_20(relative: str, needle: str) -> bool:
+    entries = SUPERSEDED_2026_12_20.get(relative, ())
     return " ".join(needle.split()).lower() in {" ".join(e.split()).lower() for e in entries}
 
 
@@ -390,6 +409,7 @@ def test_this_syncs_facts_are_present(relative, needles):  # awaits lane B
         for n in needles
         if n.lower() not in text
         and not _superseded_2026_12_13(relative, n)
+        and not _superseded_2026_12_20(relative, n)
         and n not in SUPERSEDED_2026_12_05.get(relative, ())
     ]
     assert missing == [], f"{relative}: missing {missing}"
@@ -535,6 +555,7 @@ def test_lane_facts_are_present(relative, needles):
         for n in needles
         if n.lower() not in text
         and not _superseded_2026_12_13(relative, n)
+        and not _superseded_2026_12_20(relative, n)
         and n not in SUPERSEDED_2026_12_05.get(relative, ())
     ]
     assert missing == [], f"{relative}: missing {missing}"

@@ -51,7 +51,8 @@ env:
 
 Two lists, both derived from the SDK's own field list:
 
-* **`OPTION_NAMES`** — all 50 `ClaudeAgentOptions` fields. A name outside this
+* **`OPTION_NAMES`** — all 52 `ClaudeAgentOptions` fields (claude-agent-sdk 0.2.200;
+  0.2.194 added `wait_for_background_agents` and `ask_when_auto_mode_cannot_check`). A name outside this
   list is `EVC003`, an error, and it is caught *before* a session starts. A
   typo like `modle:` would otherwise be a silent no-op discovered after paying
   for the run.
@@ -61,9 +62,14 @@ Two lists, both derived from the SDK's own field list:
 Runner-owned, and why: `cwd` and `enable_file_checkpointing` (the runner gives
 each run a fresh directory), `hooks` and `can_use_tool` (the runner's capture
 and fault hooks live there), `mcp_servers` (mocks replace servers by name
-instead), `stderr`/`debug_stderr`, and the whole session-resumption family
+instead), `stderr`/`debug_stderr`, the whole session-resumption family
 (`resume`, `fork_session`, `continue_conversation`, `session_id`, …) because a
-case that resumes someone else's session is not reproducible.
+case that resumes someone else's session is not reproducible, and
+`wait_for_background_agents` (from runner 0.2.14), because it makes
+`receive_response()` yield several results for one prompt, and the runner
+matches one result to each prompt's uuid. `ask_when_auto_mode_cannot_check` may
+be set but has no effect in the runner: it only reroutes calls to
+`can_use_tool`, which the runner owns.
 
 Deprecated, warned when set: `max_thinking_tokens` (use `thinking`), and
 `allowed_tools` containing `"Skill"` (use `skills`).
@@ -125,3 +131,4 @@ still loads with `setting_sources=[]`);
 https://www.anthropic.com/research/finding-logic-bugs ("Finding logic bugs without general-purpose
 bug oracles", 2026-12-02, blind and informed variants of one item; security research, no Agent SDK
 mention). Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
+Re-read 2026-12-20 against claude-agent-sdk 0.2.200 / Claude Code 2.1.353 docs (52 options from 0.2.194).

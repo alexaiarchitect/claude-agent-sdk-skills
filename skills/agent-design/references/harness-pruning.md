@@ -58,6 +58,16 @@ If work looks shallow after a cut, raise `effort` before you write a new
 instruction. If the agent stops too early, name the kinds of stop you do not
 want, and keep the stops that wait for an approval.
 
+Instruction files (CLAUDE.md, skills, `system_prompt`) gather three more kinds of
+dead weight, listed in *Rethinking Claude Code best practices* (2026-12-16,
+article #76): a description of the code, which the agent reads anyway and which
+goes stale; the fix for a mistake an older model made, which may not recur; and
+anything a tool can check, such as formatting, which a linter or a `PostToolUse`
+hook does every time. Keep what the code cannot show, such as the exact test
+command. Give each rule you keep its reason, because the reason also tells the
+model where the rule does not apply. A "never" that must hold every time moves to
+a deny rule, a hook or CI ([unattended-runs.md](unattended-runs.md)).
+
 ## What to keep
 
 - **Hard limits as backstops.** `max_turns`, `max_budget_usd` and a timeout in
@@ -170,5 +180,7 @@ as a candidate for step 3, and reject any that touches "What to keep".
   session routine; the procedure applies to both.
 - `/agent-sdk:agent-review` (`review-checklist.md`) asks these questions in a
   review, without a lint id: source cannot show whether a model needs a rule.
+- [unattended-runs.md](unattended-runs.md) covers what replaces a person once
+  the agent runs alone: rules, the sandbox, checks it must pass.
 
-Sources: https://claude.dev/blog/unhobbling-agent-harnesses/ ("Unhobbling agent harnesses", 2026-12-08, the anti-patterns, what to keep, measuring before and after, the problem-report tool, the audit commands and two figures from the author's toy support-desk benchmark; Claude API and Claude Code, no Agent SDK mention); https://claude.com/resources/articles/improving-skill-creator-test-measure-and-refine-agent-skills ("Improving skill-creator: Test, measure, and refine Agent Skills", 2026-03-03, skills that add a capability against skills that record a preference; no Agent SDK mention); https://www.anthropic.com/research/harness-design-long-running-apps ("Harness design for long-running apps", 2026-03-24, one component at a time, the evaluator moved to the end); https://code.claude.com/docs/en/agent-sdk/python (read 2026-12-08, `task_budget`, `effort`, `AgentDefinition`, hook inputs); https://code.claude.com/docs/en/agent-sdk/hooks (read 2026-12-08, `additionalContext`, when `UserPromptSubmit` runs); https://code.claude.com/docs/en/agent-sdk/permissions (read 2026-12-08, what `dontAsk` denies); https://code.claude.com/docs/en/skills (read 2026-12-08, the `/claude-api` subcommands and their minimum versions); `claude-agent-sdk` 0.2.190 `types.py` (`TaskBudget`, `AgentDefinition`, `PostToolUseHookInput`); https://www.anthropic.com/research/multi-agent-governance ("The political economy of multi-agent governance", 2026-12-09, agents adding rules far oftener than removing them; Anthropic research, no Agent SDK mention). Written 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs.
+Sources: https://claude.dev/blog/unhobbling-agent-harnesses/ ("Unhobbling agent harnesses", 2026-12-08, the anti-patterns, what to keep, measuring before and after, the problem-report tool, the audit commands and two figures from the author's toy support-desk benchmark; Claude API and Claude Code, no Agent SDK mention); https://claude.com/resources/articles/improving-skill-creator-test-measure-and-refine-agent-skills ("Improving skill-creator: Test, measure, and refine Agent Skills", 2026-03-03, skills that add a capability against skills that record a preference; no Agent SDK mention); https://claude.dev/blog/rethinking-claude-code-best-practices/ ("Rethinking Claude Code best practices", 2026-12-16, instruction-file content to remove, a reason for each kept rule, hard rules moved out of prose; written for interactive Claude Code, no Agent SDK mention); https://www.anthropic.com/research/harness-design-long-running-apps ("Harness design for long-running apps", 2026-03-24, one component at a time, the evaluator moved to the end); https://code.claude.com/docs/en/agent-sdk/python (read 2026-12-08, `task_budget`, `effort`, `AgentDefinition`, hook inputs); https://code.claude.com/docs/en/agent-sdk/hooks (read 2026-12-08, `additionalContext`, when `UserPromptSubmit` runs); https://code.claude.com/docs/en/agent-sdk/permissions (read 2026-12-08, what `dontAsk` denies); https://code.claude.com/docs/en/skills (read 2026-12-08, the `/claude-api` subcommands and their minimum versions); `claude-agent-sdk` 0.2.190 `types.py` (`TaskBudget`, `AgentDefinition`, `PostToolUseHookInput`); https://www.anthropic.com/research/multi-agent-governance ("The political economy of multi-agent governance", 2026-12-09, agents adding rules far oftener than removing them; Anthropic research, no Agent SDK mention). Written 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs.

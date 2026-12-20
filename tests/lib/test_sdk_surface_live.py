@@ -66,6 +66,16 @@ every cited line from 313 on moved (map in :data:`PREVIOUS_PIN_SHIFT`; `ClaudeAg
 `types.py:2615`, `client_app` `types.py:3108`). Options (50, same names and order), modes,
 events, union members, the 21 `ResultMessage` fields and the four `HookMatcher` fields are
 unchanged; exports 159 -> 167 (the eight sandbox types). The fallback venv is now 0.2.190.
+Re-run 2026-12-20 against 0.2.200 (bundled CLI 2.1.353) in `../tmp/venvs/casdk-venv-0.2.200`:
+0.2.194 shipped `wait_for_background_agents` (the 33rd option, `types.py:2882`, after
+`verbatim_prompts`) and `ask_when_auto_mode_cannot_check` (the 52nd and last, `types.py:3142`),
+`ToolPermissionContext.auto_mode_unchecked` (`types.py:292`); 0.2.195 (PyPI only, no tag)
+added the `SDKControlSetPermissionModeResponse` export (`set_permission_mode()` returns it);
+0.2.198 retyped `UserMessage.tool_use_result`; the other releases bumped the bundled CLI. `types.py` is 3,274 lines; `_configure_can_use_tool` moved out of it, so every cited line
+from 292 on moved (map in :data:`PREVIOUS_PIN_SHIFT`; `ClaudeAgentOptions` `types.py:2601-3142`,
+`client_app` `types.py:3126`). Options 50 -> 52, exports 167 -> 168; modes, events, union
+members, the 21 `ResultMessage` fields and the four `HookMatcher` fields are unchanged. The
+fallback venv is now 0.2.193.
 (History: the 2026-10-17 run against 0.2.168 / CLI
 2.1.301 and the 2026-10-11 run against 0.2.165 / CLI 2.1.294 matched the checks
 that existed then.)
@@ -92,29 +102,33 @@ from agent_sdk_skills import (
 
 #: The release and bundled CLI this sync measured. Literal on purpose: a pin
 #: moved without re-reading the wheel fails here, not just in the equality below.
-MEASURED_SDK = "0.2.193"
-MEASURED_CLI = "2.1.346"
+MEASURED_SDK = "0.2.200"
+MEASURED_CLI = "2.1.353"
 
 #: The previous pin, whose venv `tests/conftest.py` keeps as a fallback, and how its
-#: `types.py` differs, in 0.2.193 coordinates (measured 2026-12-13 with difflib over the
-#: two installed files): up to 312 the same; 314-1151 one later on 0.2.193 (a docstring
-#: line under `PermissionResultDeny.message`); 1343-1362 168 later (the new sandbox
-#: types); 1426-2982 185 later (the `SandboxSettings` keys); 3008 on 205 later (the
-#: rewritten `sandbox` docstring). Lines between those ranges are new or edited text with
-#: no 0.2.190 counterpart. version -> [(first, last, shift)].
+#: `types.py` differs, in 0.2.200 coordinates (measured 2026-12-20 with difflib over the
+#: two installed files): up to 291 the same; 300-1622 eight later on 0.2.200
+#: (`ToolPermissionContext.auto_mode_unchecked`); 1627-2006 eleven later (the
+#: `UserMessage.tool_use_result` retype); 2013-2579 twelve later (the `ResultMessage` uuid
+#: docstring); 2580-2610 fourteen earlier and 2612-2881 fifteen earlier (`_configure_can_use_tool`
+#: moved to `_internal/permissions.py`, the `tools` docstring shortened); 2915-3141 eighteen
+#: later (`wait_for_background_agents`). Lines between those ranges are new or edited text
+#: with no 0.2.193 counterpart; nothing past 3141 is cited. version -> [(first, last, shift)].
 PREVIOUS_PIN_SHIFT = {
-    "0.2.190": [
-        (1, 312, 0),
-        (314, 1151, -1),
-        (1343, 1362, -168),
-        (1426, 2982, -185),
-        (3008, 10**6, -205),
+    "0.2.193": [
+        (1, 291, 0),
+        (300, 1622, -8),
+        (1627, 2006, -11),
+        (2013, 2579, -12),
+        (2580, 2610, 14),
+        (2612, 2881, 15),
+        (2915, 3141, -18),
     ],
 }
 
 
 def line_on(version: str, line_no: int) -> int:
-    """Where a 0.2.193 `types.py` line sits on the installed release."""
+    """Where a 0.2.200 `types.py` line sits on the installed release."""
     ranges = PREVIOUS_PIN_SHIFT.get(version)
     if ranges is None:
         return line_no
@@ -124,9 +138,10 @@ def line_on(version: str, line_no: int) -> int:
     raise AssertionError(f"types.py:{line_no} of {MEASURED_SDK} has no line on {version}")
 
 
-#: Where each symbol the plugin cites by line number sits in the 0.2.193 `types.py`
-#: (3230 lines, measured 2026-12-13; the map against 0.2.190 is :data:`PREVIOUS_PIN_SHIFT`).
-#: Before that, the 0.2.190 `types.py` (3025 lines, measured 2026-12-05: one docstring line
+#: Where each symbol the plugin cites by line number sits in the 0.2.200 `types.py`
+#: (3274 lines, measured 2026-12-20; the map against 0.2.193 is :data:`PREVIOUS_PIN_SHIFT`).
+#: Before that, the 0.2.193 `types.py` (3230 lines, measured 2026-12-13: up to 312 as on
+#: 0.2.190, 314-1151 +1, 1343-1362 +168, 1426-2982 +185, 3008 on +205). Before that, the 0.2.190 `types.py` (3025 lines, measured 2026-12-05: one docstring line
 #: added at 2568-2569, so lines from 2569 on moved by one against 0.2.189). Before that, the 0.2.189 `types.py`
 #: (identical to 0.2.187's, re-checked 2026-11-28; 3024 lines; 0.2.184 rewrote `PermissionUpdate.to_dict()` and added docstrings,
 #: 38 lines against 0.2.183's 2986: up to 142 stay, 143-161 +2, 162-163 +5, 165-166
@@ -147,39 +162,46 @@ def line_on(version: str, line_no: int) -> int:
 TYPES_PY_LINES = {
     "PermissionRuleValue": (138, "class PermissionRuleValue:"),
     "PermissionUpdate": (148, "class PermissionUpdate:"),
-    "PermissionResultAllow": (296, "class PermissionResultAllow:"),
+    "PermissionResultAllow": (304, "class PermissionResultAllow:"),
     "PermissionMode": (25, "PermissionMode = Literal["),
-    "HookEvent": (325, "HookEvent = ("),
-    "HookSpecificOutput": (769, "HookSpecificOutput = ("),
-    "HookCallback": (869, "HookCallback = Callable["),
-    "HookMatcher": (881, "class HookMatcher:"),
-    "on_failure": (905, 'on_failure: Literal["continue", "block"] | None = None'),
-    "SandboxIgnoreViolations": (1345, "SandboxIgnoreViolations: TypeAlias = dict[str, list[str]]"),
-    "SandboxSettings": (1360, "class SandboxSettings("),
-    "SystemInitData": (1717, "class SystemInitData("),
-    "ModelUsage": (1925, "class ModelUsage("),
-    "AssistantMessage": (1624, "class AssistantMessage:"),
-    "ResultMessage": (1951, "class ResultMessage:"),
-    "result_user_message_uuid": (1990, "user_message_uuid: str | None = None"),
-    "result_user_message_uuids": (2002, "user_message_uuids: list[str] | None = None"),
-    "StreamEvent": (2013, "class StreamEvent:"),
-    "RateLimitType": (2034, "RateLimitType = Literal["),
-    "RateLimitInfo": (2040, "class RateLimitInfo:"),
-    "ClaudeAgentOptions": (2615, "class ClaudeAgentOptions:"),
-    "permission_mode": (2669, "permission_mode:"),
-    "include_hook_events": (2846, "include_hook_events:"),
-    "forward_subagent_text": (2855, "forward_subagent_text:"),
-    "agents": (2939, "agents:"),
-    "setting_sources": (2945, "setting_sources:"),
-    "skills": (2958, "skills:"),
-    "max_thinking_tokens": (3019, "max_thinking_tokens:"),
-    "effort": (3041, "effort:"),
-    "session_store": (3072, "session_store:"),
-    "task_budget": (3099, "task_budget:"),
-    "client_app": (3108, "client_app: str | None = None"),
+    "HookEvent": (333, "HookEvent = ("),
+    "HookSpecificOutput": (777, "HookSpecificOutput = ("),
+    "HookCallback": (877, "HookCallback = Callable["),
+    "HookMatcher": (889, "class HookMatcher:"),
+    "on_failure": (913, 'on_failure: Literal["continue", "block"] | None = None'),
+    "SandboxIgnoreViolations": (1353, "SandboxIgnoreViolations: TypeAlias = dict[str, list[str]]"),
+    "SandboxSettings": (1368, "class SandboxSettings("),
+    "SystemInitData": (1728, "class SystemInitData("),
+    "ModelUsage": (1936, "class ModelUsage("),
+    "AssistantMessage": (1635, "class AssistantMessage:"),
+    "ResultMessage": (1962, "class ResultMessage:"),
+    "result_user_message_uuid": (2001, "user_message_uuid: str | None = None"),
+    "result_user_message_uuids": (2014, "user_message_uuids: list[str] | None = None"),
+    "StreamEvent": (2025, "class StreamEvent:"),
+    "RateLimitType": (2046, "RateLimitType = Literal["),
+    "RateLimitInfo": (2052, "class RateLimitInfo:"),
+    "ClaudeAgentOptions": (2601, "class ClaudeAgentOptions:"),
+    "permission_mode": (2654, "permission_mode:"),
+    "include_hook_events": (2831, "include_hook_events:"),
+    "forward_subagent_text": (2840, "forward_subagent_text:"),
+    "agents": (2957, "agents:"),
+    "setting_sources": (2963, "setting_sources:"),
+    "skills": (2976, "skills:"),
+    "max_thinking_tokens": (3037, "max_thinking_tokens:"),
+    "effort": (3059, "effort:"),
+    "session_store": (3090, "session_store:"),
+    "task_budget": (3117, "task_budget:"),
+    "client_app": (3126, "client_app: str | None = None"),
 }
 
-#: The 21 `ResultMessage` fields, in declaration order (`types.py:1951` of 0.2.193;
+#: Lines that exist only from 0.2.194 on (no counterpart on the 0.2.193 fallback).
+TYPES_PY_LINES_NEW_IN_0_2_194 = {
+    "auto_mode_unchecked": (292, "auto_mode_unchecked: bool = False"),
+    "wait_for_background_agents": (2882, "wait_for_background_agents: bool = False"),
+    "ask_when_auto_mode_cannot_check": (3142, "ask_when_auto_mode_cannot_check: bool = False"),
+}
+
+#: The 21 `ResultMessage` fields, in declaration order (`types.py:1962` of 0.2.200;
 #: 19 through 0.2.182, then `user_message_uuid` and `user_message_uuids`).
 RESULT_MESSAGE_FIELDS = (
     "subtype",
@@ -247,6 +269,10 @@ NEW_IN_0_2_191 = (
     "SandboxSigv4Config",
     "SandboxRipgrepConfig",
 )
+
+#: The one name `__all__` gained after 0.2.193 (167 -> 168), in 0.2.195: what
+#: `set_permission_mode()` returns from then on (`{"mode": ...}`, or `None`).
+NEW_IN_0_2_195 = ("SDKControlSetPermissionModeResponse",)
 
 #: One probe, one subprocess: starting the interpreter is the slow part, and a
 #: single JSON answer keeps the comparison in this file rather than in the probe.
@@ -319,7 +345,13 @@ def test_the_installed_wheel_is_the_release_the_plugin_was_checked_against(surfa
 
 def test_the_option_names_and_their_order_match_the_installed_dataclass(surface):
     live = surface["option_names"]
-    assert len(live) == 50, f"the SDK now has {len(live)} options, the plugin pins 50"
+    if surface["version"] in PREVIOUS_PIN_SHIFT:
+        # 0.2.193 has 50: the pin's 52 minus the two 0.2.194 options
+        new = ("wait_for_background_agents", "ask_when_auto_mode_cannot_check")
+        assert len(live) == 50
+        assert [n for n in OPTION_NAMES if n not in new] == live
+        return
+    assert len(live) == 52, f"the SDK now has {len(live)} options, the plugin pins 52"
     assert list(OPTION_NAMES) == live, (
         "OPTION_NAMES is order-sensitive: it is what EVC003 reports and what the "
         "references cite by line number"
@@ -355,15 +387,17 @@ def test_result_message_has_user_message_uuid_fields(surface):
 
 
 def test_the_export_list_is_the_one_the_stub_mirrors(surface):
-    """167 names on 0.2.193 (the eight sandbox `TypedDict`s of 0.2.191 added); 159 on
+    """168 names on 0.2.200 (`SDKControlSetPermissionModeResponse` added in 0.2.195);
+    167 on 0.2.193 (the eight sandbox `TypedDict`s of 0.2.191 added); 159 on
     0.2.190 (as on 0.2.187, 0.2.183, 0.2.179, 0.2.182, 0.2.168, 0.2.174, 0.2.176 and 0.2.178;
     `on_failure` is a field, not an export); `HookEvent` is not among them (import it
     from `.types`)."""
     live = surface["all"]
+    assert set(NEW_IN_0_2_191) <= set(live)
     if surface["version"] in PREVIOUS_PIN_SHIFT:
-        assert len(live) == 159 and not set(NEW_IN_0_2_191) & set(live)
+        assert len(live) == 167 and not set(NEW_IN_0_2_195) & set(live)
     else:
-        assert len(live) == 167 and set(NEW_IN_0_2_191) <= set(live)
+        assert len(live) == 168 and set(NEW_IN_0_2_195) <= set(live)
     assert len(NEW_IN_0_2_166) == 26 and set(NEW_IN_0_2_166) <= set(live)
     assert "HookEvent" not in live
 
@@ -382,18 +416,16 @@ def test_ignore_violations_maps_a_command_pattern_to_violation_substrings(surfac
 
 
 def test_the_sandbox_keys_are_the_ones_the_linter_accepts(surface):
-    """13 declared keys from 0.2.191 (7 on 0.2.190); `sandbox_problems` must not report them."""
+    """13 declared keys from 0.2.191 (7 on 0.2.190; 13 on the 0.2.193 fallback and on 0.2.200);
+    `sandbox_problems` must not report them."""
     from agent_sdk_skills.options_ast import SANDBOX_DECLARED_KEYS
 
-    live = surface["sandbox_keys"]
-    if surface["version"] in PREVIOUS_PIN_SHIFT:
-        assert len(live) == 7 and set(live) <= set(SANDBOX_DECLARED_KEYS)
-    else:
-        assert list(SANDBOX_DECLARED_KEYS) == live
+    assert list(SANDBOX_DECLARED_KEYS) == surface["sandbox_keys"]
 
 
 def test_system_init_data_declares_capabilities_and_fast_mode(surface):
-    """Declared, not counted: 25 capability strings on CLI 2.1.337, 23 on 2.1.332, 22 on 2.1.330 (20 on 2.1.326, 19 on 2.1.325, 15 on 2.1.319
+    """Declared, not counted: 27 capability strings on CLI 2.1.346 (see the 2026-12-20 init
+    capture in `.dev/measured/2026-12-20/live/` for 2.1.353), 25 on CLI 2.1.337, 23 on 2.1.332, 22 on 2.1.330 (20 on 2.1.326, 19 on 2.1.325, 15 on 2.1.319
     and 2.1.321, 14 on 2.1.316
     and 2.1.318, 13 on 2.1.310, 11 on 2.1.301) is a CLI fact measured live, not something the wheel says.
     Neither are the `ultrathink_available` (2.1.316) and `ultrathink_typed_raises`
@@ -410,7 +442,7 @@ def test_system_init_data_declares_capabilities_and_fast_mode(surface):
 #: 2.1.319 (0.2.179) the same (2026-11-08); 2.1.325 (0.2.182) the same (2026-11-14);
 #: 2.1.326 (0.2.183) the same (2026-11-17); 2.1.330 (0.2.187) the same (2026-11-21);
 #: 2.1.332 (0.2.189) the same (2026-11-28); 2.1.337 (0.2.190) the same (2026-12-05);
-#: 2.1.346 (0.2.193) the same (2026-12-13).
+#: 2.1.346 (0.2.193) the same (2026-12-13); 2.1.353 (0.2.200) the same (2026-12-20).
 HOOK_MATCHER_FIELDS = ("matcher", "hooks", "timeout", "on_failure")
 
 
@@ -433,24 +465,39 @@ def test_every_cited_types_py_line_is_where_the_plugin_says(surface, symbol):
     )
 
 
-def test_claude_agent_options_ends_at_client_app(surface):
-    """The references cite the dataclass as `types.py:2615-3108` (2430 to 2903 on
+@pytest.mark.parametrize("symbol", sorted(TYPES_PY_LINES_NEW_IN_0_2_194))
+def test_every_cited_0_2_194_line_is_where_the_plugin_says(surface, symbol):
+    if surface["version"] in PREVIOUS_PIN_SHIFT:
+        pytest.skip(f"{symbol} arrived in 0.2.194; the fallback venv is {surface['version']}")
+    line_no, starts = TYPES_PY_LINES_NEW_IN_0_2_194[symbol]
+    lines = Path(surface["types_path"]).read_text(encoding="utf-8").splitlines()
+    assert lines[line_no - 1].strip().startswith(starts), lines[line_no - 1]
+
+
+def test_claude_agent_options_ends_at_its_last_field(surface):
+    """The references cite the dataclass as `types.py:2601-3142` on 0.2.200, whose last
+    field is `ask_when_auto_mode_cannot_check` (0.2.194), right after `client_app`
+    (`:3126`); on 0.2.193 it was `types.py:2615-3108`, ending at `client_app` (2430 to 2903 on
     0.2.190, 2430 to 2902 on 0.2.187-0.2.189, 2392 to 2864 on
     0.2.183, `:2339-2799` on 0.2.178-0.2.180, lines 2341 to 2813 on 0.2.181-0.2.182,
-    `:2326-2786` before 0.2.177): `client_app` (0.2.181) is the last field, right after
-    `task_budget` (`:3099`)."""
+    `:2326-2786` before 0.2.177; `client_app` arrived in 0.2.181, right after `task_budget`,
+    `:3117`)."""
     lines = Path(surface["types_path"]).read_text(encoding="utf-8").splitlines()
-    task_budget = line_on(surface["version"], 3099)
-    client_app = line_on(surface["version"], 3108)
+    task_budget = line_on(surface["version"], 3117)
+    client_app = line_on(surface["version"], 3126)
     assert lines[task_budget - 1].strip().startswith("task_budget:")
     assert lines[client_app - 1].strip().startswith("client_app:")
+    last = client_app
+    if surface["version"] not in PREVIOUS_PIN_SHIFT:
+        last = 3142
+        assert lines[last - 1].strip().startswith("ask_when_auto_mode_cannot_check:")
     after = []
-    for line in lines[client_app:]:
+    for line in lines[last:]:
         if line and not line[0].isspace():
             break  # the next top-level statement ends the class
         if re.match(r"^    [a-z_]+: ", line):
             after.append(line.strip())
-    assert after == [], f"fields after client_app: {after[:3]}"
+    assert after == [], f"fields after the last cited field: {after[:3]}"
 
 
 def test_the_stub_exports_what_0_2_166_added():
@@ -468,6 +515,7 @@ def test_the_stub_exports_what_0_2_166_added():
     assert proc.returncode == 0, proc.stderr
     names, version, cli = json.loads(proc.stdout)
     assert set(NEW_IN_0_2_166) <= set(names)
+    assert set(NEW_IN_0_2_195) <= set(names)
     assert (version, cli) == (SDK_TARGET, CLI_BUNDLED_WITH_TARGET)
 
 

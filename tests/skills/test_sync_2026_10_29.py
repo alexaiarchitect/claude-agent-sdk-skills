@@ -41,6 +41,7 @@ LATER_REREAD_NOTES = (
     "re-read 2026-11-28 against claude-agent-sdk 0.2.189 / claude code 2.1.332 docs",
     "re-read 2026-12-01 against claude-agent-sdk 0.2.189 / claude code 2.1.334 docs",
     "re-read 2026-12-13 against claude-agent-sdk 0.2.193 / claude code 2.1.346 docs",
+    "re-read 2026-12-20 against claude-agent-sdk 0.2.200 / claude code 2.1.353 docs",
 )
 
 
@@ -67,6 +68,27 @@ SUPERSEDED_2026_12_13: dict[str, tuple[str, ...]] = {
 
 def _superseded_2026_12_13(relative: str, needle: str) -> bool:
     entries = SUPERSEDED_2026_12_13.get(relative, ())
+    return " ".join(needle.split()).lower() in {" ".join(e.split()).lower() for e in entries}
+
+
+#: Needles the 2026-12-20 sync superseded (release 0.2.14: claude-agent-sdk 0.2.200 / Claude
+#: Code 2.1.353). The references at the 250-line cap were compressed for the new facts and the
+#: auto-mode, deferred-call, capability-history and concurrency text was rewritten;
+#: `test_sync_2026_12_20.py` pins the new wording. Compared flattened and lower-cased.
+SUPERSEDED_2026_12_20: dict[str, tuple[str, ...]] = {
+    "skills/agent-harness/references/hooks-catalog.md": (
+        "before 2.1.210",
+        "$claude_effort",
+    ),
+    "skills/agent-harness/references/permission-model.md": (
+        "0.4 % false-positive rate",
+        "claude code doesn't stop the run",
+    ),
+}
+
+
+def _superseded_2026_12_20(relative: str, needle: str) -> bool:
+    entries = SUPERSEDED_2026_12_20.get(relative, ())
     return " ".join(needle.split()).lower() in {" ".join(e.split()).lower() for e in entries}
 
 
@@ -205,7 +227,8 @@ REMOVED_ENV_VARS = (
     "CLAUDE_AFK_COUNTDOWN_MS",
     "CLAUDE_AFK_TIMEOUT_MS",
     "CLAUDE_CODE_DISABLE_ADMIN_ENV_UNION",
-    "CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY",
+    # `CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY` left out since 2026-12-20: Claude Code 2.1.348
+    # brought it back and the env-vars page lists it again.
     "CLAUDE_CODE_TEAM_TEARDOWN_PARK_TIMEOUT_MS",
     "CLAUDE_CODE_USE_NATIVE_FILE_SEARCH",
     "CLAUDE_DISABLE_ADOPT",
@@ -631,7 +654,12 @@ LANE_B_ABSENT = (
 def test_lane_b_facts_are_present(relative, needles):
     text = _flat((PLUGIN_ROOT / relative).read_text(encoding="utf-8"))
     missing = [
-        n for n in needles if n.lower() not in text and not _superseded_2026_12_13(relative, n)
+        n
+        for n in needles
+        if n.lower() not in text
+        and not _superseded_2026_12_13(relative, n)
+        and not _superseded_2026_12_20(relative, n)
+        and not _superseded_2026_12_20(relative, n)
     ]
     assert missing == [], f"{relative}: missing {missing}"
 

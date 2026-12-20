@@ -90,7 +90,10 @@ flags, a session whose `permission_mode` is unset starts in **`auto`** on
 Claude Code **2.1.285–2.1.301** (in `default` from 2.1.302), where broad allow
 rules are dropped; the agent should
 pass `permission_mode="dontAsk"`, and the runner forces it when the options do
-not.
+not. From Claude Code 2.1.347 (bundled with claude-agent-sdk 0.2.194+), a read-only
+Bash command that uses shell syntax (measured on 2.1.353: `$(…)` and `${…}`, not a plain `$HOME`) is no longer approved on its own
+in Agent SDK apps and the GitHub Action: it needs a `Bash` allow rule or `can_use_tool`,
+so under `dontAsk` it is denied (changelog, measured 2026-12-20; the permissions page does not say so yet).
 
 A step that calls `claude -p` itself (a smoke test beside the suite) gives
 `--allowedTools` and `--tools` one comma-joined value each: from Claude Code
@@ -167,6 +170,13 @@ bypass-permissions mode.
 Read that as one tool refusing a configuration it cannot vouch for, not as Claude Code or
 SDK behaviour in general; an SDK agent you run on PRs needs its own equivalent checks.
 
+Whatever a session did on the way, this workflow runs the same checks on every PR it
+opens, which is why it, not the session, is the gate (*Rethinking Claude Code best
+practices*, 2026-12-16, article #76). The agent can edit the files that decide what
+passes, so give them owners whose review a branch rule requires: the workflows, the
+eval cases and graders, `.claude/`. A required job that a condition can skip counts as
+passed, so require it by name and do not put it behind an `if:`.
+
 ## When the repository is itself a plugin
 
 A plugin repository's CI often runs `claude plugin validate --strict` and `claude plugin
@@ -177,7 +187,7 @@ and `--strict` passes); and `plugin eval` now loads
 a plugin that managed settings require, or fails the case with an error, where it used
 to score the case without it — so a runner carrying managed settings can turn a green
 case red. Pin the CLI version the job installs and move the pin on purpose (this
-plugin's own CI moved to 2.1.337 on 2026-12-05 and to 2.1.346 on 2026-12-13).
+plugin's own CI moved to 2.1.337 on 2026-12-05, to 2.1.346 on 2026-12-13 and to 2.1.353 on 2026-12-20).
 
 ## Regenerating
 
@@ -213,3 +223,9 @@ and `bin/`, `plugin eval` loading managed-required plugins, the tool-list launch
 Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
 <https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.346, read 2026-12-13, `bin/` files a note under `validate`).
 Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs.
+<https://claude.dev/blog/rethinking-claude-code-best-practices/> ("Rethinking Claude Code best practices", 2026-12-16,
+CI that checks every PR alike, owners for the files that decide what passes, a skipped required job counting as passed;
+written for interactive Claude Code, no Agent SDK mention).
+<https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md> (2.1.347, read 2026-12-20, read-only Bash with shell
+syntax needs a rule in Agent SDK apps and the GitHub Action).
+Re-read 2026-12-20 against claude-agent-sdk 0.2.200 / Claude Code 2.1.353 docs.

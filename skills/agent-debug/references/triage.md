@@ -61,7 +61,8 @@ measure of success is pass@1 going up, not one green run.
 | a `success` result with `is_error: true` (and `-p` exit 1) in an `auto` run | harness / permissions (CLI 2.1.337) | auto mode's check could not run for an action; behind a gateway, have it pass the server's check through; otherwise run `dontAsk` with explicit allow rules, or set `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1` (a `dontAsk` denial leaves `is_error` false, measured 2026-12-05) |
 | `<hook name> hook failed`, `Could not compact`, `Nothing reads the output any more`, `Not logged in · Run /status for details` | the layer the message names | see "messages Claude Code prints" in `failure-shapes.md` (docs 2026-12-05) |
 | a sandboxed `aws`, `gcloud` or SSH-signed commit says you aren't logged in, or a `-p` run exits 1 when a skill's prompt can't be built | permissions / harness (CLI 2.1.341 / 2.1.346) | allow the credential path with `sandbox.filesystem.allowRead`; fix the skill's shell line; see "messages Claude Code prints" and "Exit codes and timing" in `failure-shapes.md` |
-| `anyio.ClosedResourceError` after `disconnect()` inside a `receive_response()` loop | harness (SDK 0.2.193) | leave the loop first; on `main`, unreleased as of 2026-12-13, the loop ends instead (`failure-shapes.md`, "transport stops") |
+| `anyio.ClosedResourceError` after `disconnect()` inside a `receive_response()` loop | harness (SDK 0.2.193 and earlier) | leave the loop first, or upgrade: from 0.2.194 the loop ends and unread messages are dropped (`failure-shapes.md`, "transport stops") |
+| a `success` result with `is_error: true` whose `result` is an error text (a refused sign-in, a rate limit), or no result at all | credentials / quota, not the agent | read `is_error` before `result`; the text names the cause (agent-loop and headless pages, 2026-12-20; `failure-shapes.md`) |
 
 ## Step 4 — close the loop
 
@@ -90,3 +91,4 @@ Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.
 Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
 Re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs.
 Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs.
+Re-read 2026-12-20 against claude-agent-sdk 0.2.200 / Claude Code 2.1.353 docs (the `disconnect()` fix released in 0.2.194, a `success` result that is an error).

@@ -44,6 +44,7 @@ LATER_REREAD_NOTES = (
     "re-read 2026-11-28 against claude-agent-sdk 0.2.189 / claude code 2.1.332 docs",
     "re-read 2026-12-01 against claude-agent-sdk 0.2.189 / claude code 2.1.334 docs",
     "re-read 2026-12-13 against claude-agent-sdk 0.2.193 / claude code 2.1.346 docs",
+    "re-read 2026-12-20 against claude-agent-sdk 0.2.200 / claude code 2.1.353 docs",
 )
 
 
@@ -60,6 +61,32 @@ SUPERSEDED_2026_12_13: dict[str, tuple[str, ...]] = {
 
 def _superseded_2026_12_13(relative: str, needle: str) -> bool:
     entries = SUPERSEDED_2026_12_13.get(relative, ())
+    return " ".join(needle.split()).lower() in {" ".join(e.split()).lower() for e in entries}
+
+
+#: Needles the 2026-12-20 sync superseded (release 0.2.14: claude-agent-sdk 0.2.200 / Claude
+#: Code 2.1.353). The references at the 250-line cap were compressed for the new facts and the
+#: auto-mode, deferred-call, capability-history and concurrency text was rewritten;
+#: `test_sync_2026_12_20.py` pins the new wording. Compared flattened and lower-cased.
+SUPERSEDED_2026_12_20: dict[str, tuple[str, ...]] = {
+    "skills/agent-harness/references/permission-model.md": (
+        "/add-dir",
+        "`enterworktree`/`exitworktree` are removed",
+        "a cloud session might not apply it",
+        "no longer supplies auto-mode rules or saved permission consents",
+        "entered by `claude -p --resume` or `--continue`",
+    ),
+    "skills/agent-harness/references/hooks-catalog.md": (
+        "also run on the monitor tool's shell commands (2.1.314)",
+        "they can block or ask, not approve or rewrite them",
+        "`monitor(tail *)`",
+    ),
+    "skills/agent-sdk/references/environment.md": ("ask_user_question_unanswered_v1",),
+}
+
+
+def _superseded_2026_12_20(relative: str, needle: str) -> bool:
+    entries = SUPERSEDED_2026_12_20.get(relative, ())
     return " ".join(needle.split()).lower() in {" ".join(e.split()).lower() for e in entries}
 
 
@@ -247,7 +274,12 @@ ABSENT = (  # awaits lanes B/C
 def test_this_syncs_facts_are_present(relative, needles):
     text = flat(read(relative))
     missing = [
-        n for n in needles if n.lower() not in text and not _superseded_2026_12_13(relative, n)
+        n
+        for n in needles
+        if n.lower() not in text
+        and not _superseded_2026_12_13(relative, n)
+        and not _superseded_2026_12_20(relative, n)
+        and not _superseded_2026_12_20(relative, n)
     ]
     assert missing == [], f"{relative}: missing {missing}"
 
@@ -571,7 +603,12 @@ LANE_ABSENT = (
 def test_lane_facts_are_present(relative, needles):
     text = flat(read(relative))
     missing = [
-        n for n in needles if n.lower() not in text and not _superseded_2026_12_13(relative, n)
+        n
+        for n in needles
+        if n.lower() not in text
+        and not _superseded_2026_12_13(relative, n)
+        and not _superseded_2026_12_20(relative, n)
+        and not _superseded_2026_12_20(relative, n)
     ]
     assert missing == [], f"{relative}: missing {missing}"
 

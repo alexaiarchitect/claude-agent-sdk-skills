@@ -51,7 +51,7 @@ has no SDK is skipped rather than chosen and then failed on.
 | `ModuleNotFoundError` | the project is not on `sys.path` (run from the project root), or a dependency is missing from the interpreter that has the SDK. Install the project's requirements into the same environment |
 | `ImportError` | a name moved. Several did when `claude_code_sdk` became `claude_agent_sdk`. Note `MessageParseError` is **not** exported from the package root: it lives in `claude_agent_sdk._errors`, so code importing it from the root raises `AttributeError`/`ImportError` |
 | `AttributeError` | the module imports but exposes no builder. Define `build_options()`, or pass `--entry module:function` |
-| `TypeError` | `ClaudeAgentOptions` rejected a keyword: a typo, or a field from a newer SDK than the one installed. Compare against the 50 in [options-reference.md](options-reference.md) |
+| `TypeError` | `ClaudeAgentOptions` rejected a keyword: a typo, or a field from a newer SDK than the one installed. Compare against the 52 in [options-reference.md](options-reference.md) |
 | `ValueError` | a value was rejected at construction. Since 0.2.129 the `skills` option rejects parentheses, commas, wildcards, a leading `/` and surrounding whitespace |
 | `FileNotFoundError` | the builder read a file relative to the working directory that is not there — a prompt loaded from disk, a catalog fixture |
 | `CLINotFoundError` | no `claude` binary. Most installs bundle one at `claude_agent_sdk/_bundled/claude`; a source checkout may not. Install Claude Code or pass `cli_path` |
@@ -115,9 +115,9 @@ Sources:
 <https://code.claude.com/docs/en/agent-sdk/migration-guide>,
 <https://code.claude.com/docs/en/agent-sdk/troubleshooting>,
 <https://code.claude.com/docs/en/agent-sdk/skills>;
-`claude-agent-sdk` 0.2.193 `_internal/transport/subprocess_cli.py` (CLI discovery order; the
+`claude-agent-sdk` 0.2.200 `_internal/transport/subprocess_cli.py` (CLI discovery order; the
 `claude --version` probe was removed in 0.2.182 — the CLI version now comes from the `init` message), `_errors.py:129` (`MessageParseError`),
-`types.py:2958` (`skills`); this plugin's `lib/agent_sdk_skills/env.py`
+`types.py:2976` (`skills`); this plugin's `lib/agent_sdk_skills/env.py`
 (`resolve_runner`) and `lib/agent_sdk_skills/sdk_subprocess.py` (`run_probe`).
 The two-CLI-versions-on-one-host observation was measured by this plugin on
 2026-09-30, on 2026-10-11 (0.2.165 bundles 2.1.294; PATH `claude` 2.1.285) and

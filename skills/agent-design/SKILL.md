@@ -165,6 +165,7 @@ finding is a question for the evals to settle, not a defect to fix blindly.
 | Initializer and coding sessions, feature list, progress file, generator/evaluator, stepping in, the session log | [long-running-harness.md](references/long-running-harness.md) |
 | What to remove after a model upgrade or when cost grows: double-check lines, per-step review, forced delegation, boosters, small budgets; what to keep; how to test a cut | [harness-pruning.md](references/harness-pruning.md) |
 | Memory notes, the memory hierarchy, salience, consolidation ("dreaming"), inherited auto memory against an app-designed memory folder | [memory-design.md](references/memory-design.md) |
+| Runs nobody watches: who takes over steering, approving, saying no, checking and starting work; deny rules before the classifier, the sandbox's limits, a `Stop` check with a try cap, loop kinds and their stop rules | [unattended-runs.md](references/unattended-runs.md) |
 
 ## Scripts
 

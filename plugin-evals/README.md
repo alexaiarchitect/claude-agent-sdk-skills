@@ -79,6 +79,11 @@ uses an `ANTHROPIC_API_KEY` you declined instead of the claude.ai login. The `pl
 mocks by default, that real servers need `--allow-real-servers` (or `--mocks off`) plus a grant by name, and that mocked cases
 fail on a machine with a `managed-mcp.json` file.
 
+On 2026-12-20 the local `claude` is **2.1.349**; claude-agent-sdk 0.2.200 bundles **2.1.353**, npm `latest` is 2.1.353 and
+`stable` 2.1.352; cases were not re-run. The `plugin-evals` page (2026-12-20): `--allow-tools` grants tools beyond the read-only set
+to every case; a `name@inline` target runs a folder loaded with `--plugin-dir` (2.1.349+); `--trust-plugin` skips the first-run
+trust prompt, and without it a run that cannot ask (no terminal, or `--json`) exits 1, so CI jobs pass it.
+
 **Run from a folder whose ancestors can all be examined (measured 2026-10-24).**
 On 2.1.310 `--scaffold` stats every ancestor of the suite first and refuses the
 whole suite if one fails: `✗ /Users/alex/Documents: Documents could not be

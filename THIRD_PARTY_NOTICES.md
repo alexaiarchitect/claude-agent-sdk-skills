@@ -16,7 +16,11 @@ exact tree it came from.
     Licensed under the MIT License
     https://github.com/anthropics/claude-agent-sdk-python
 
-Snapshot: `fbab8c5` (`main` on 2026-12-13; unreleased past 0.2.193: `ae0240b` `ask_when_auto_mode_cannot_check`, `cbb3dae`
+Snapshot: `a1ee244` (`v0.2.200`, 2026-12-18, CLI 2.1.353; `v0.2.194` = `4f18525` (2026-12-15, CLI 2.1.347) released `ae0240b`
+`ask_when_auto_mode_cannot_check`, `cbb3dae` `wait_for_background_agents` and `fbab8c5`; 0.2.195 (PyPI only, no git tag, CLI 2.1.348;
+its wheel compared file by file on 2026-12-20, equal to `09f7eee`) released `33f3d43` (#1648), `ad9a695` (#1633) and `a627e7d` (#1634);
+`v0.2.196` = `2ce3157` released `c3ed7cf` (#1632); `v0.2.198` = `8433741` released `9f55f01` (#1663); `v0.2.197`, `v0.2.199` and
+`v0.2.200` bump the bundled CLI only; every `types.py` line from 292 on was renumbered). Previously `fbab8c5` (`main` on 2026-12-13; unreleased past 0.2.193: `ae0240b` `ask_when_auto_mode_cannot_check`, `cbb3dae`
 `wait_for_background_agents`, `fbab8c5` `disconnect()` ending a running message loop). The pinned **0.2.193** (PyPI 2026-12-11, no git
 tag; its code is `v0.2.192` = `a9cb124`, 2026-12-11, plus the version files at `99a8a0f`) bundles CLI 2.1.346; `v0.2.191` = `72107ab`
 (2026-12-10, CLI 2.1.341) released `57b4e4b`, `6a1d71e`, the `sandbox` merge (`8411d8e`), the blank-deny message (`767883a`) and the
@@ -53,7 +57,8 @@ https://github.com/anthropics/claude-agent-sdk-python/releases/tag/v0.2.182; pre
 `27858cbba9ecee26a06a90b8d39d3b5596121d11` on 2026-10-29,
 `0e89b298e771259378a6cd3734e00d323dff5703` on 2026-10-24, `f93e29cc` after
 `v0.2.168`, `b6e9d12f` and `bbf09e3c`, which was `v0.2.162`). Behaviour was
-measured against the installed `claude-agent-sdk` **0.2.193 wheel (bundled CLI 2.1.346)** on 2026-12-13 (the local CLI was
+measured against the installed `claude-agent-sdk` **0.2.200 wheel (bundled CLI 2.1.353)** on 2026-12-20 (the local CLI was 2.1.349;
+the API key answered 401 that day, so only checks that make no model request ran), the 0.2.193 wheel (bundled CLI 2.1.346) on 2026-12-13 (the local CLI was
 2.1.346 too), the 0.2.190 wheel (bundled CLI 2.1.337) on 2026-12-05 (the local CLI was
 2.1.337 too) and again on 2026-12-08 (the local CLI was 2.1.339), the 0.2.189 wheel (bundled CLI 2.1.332) on 2026-11-28 (the local
 CLI was 2.1.332 too) and again on 2026-12-01 (the local CLI was 2.1.334; 2.1.333 and 2.1.334 were run directly or
@@ -78,7 +83,8 @@ transcript shape of the SDK's `tests/test_sessions.py::_parallel_tool_turn`
     Proprietary license; see LICENSE.md in that repository
     https://github.com/anthropics/claude-code
 
-Snapshot: `2c55fe5` (`main` on 2026-12-13; tag `v2.1.346` = `893f3dd`, with `v2.1.340`, `v2.1.341` and `v2.1.345` and no
+Snapshot: `2e0468c` (`main` on 2026-12-19; tag `v2.1.353` = `fbe9d92`, tags `v2.1.347`–`v2.1.353`; its CHANGELOG read for
+2.1.347–2.1.353 and paraphrased, 2.1.350 and 2.1.351 carrying no detail; nothing under its `mods/` was read or copied); previously `2c55fe5` (`main` on 2026-12-13; tag `v2.1.346` = `893f3dd`, with `v2.1.340`, `v2.1.341` and `v2.1.345` and no
 2.1.342–2.1.344; its CHANGELOG read for 2.1.340–2.1.346 and paraphrased); previously `ca994f5` (`main` on 2026-12-08; tag
 `v2.1.339` = `ce0c995`, no 2.1.338; its CHANGELOG read for 2.1.339 and paraphrased); previously `1546571` (`main` on 2026-12-05; tag `v2.1.337` = `b7726e0`, tag `v2.1.336` = `d0f20d0`, tag `v2.1.335` =
 `82f1e00`, and `main` moved after the last tag by `mods/` commits only; its CHANGELOG read for 2.1.335–2.1.337 and
@@ -213,7 +219,10 @@ and `delivery.mode` on the monitoring page), and on **2026-12-13** at Claude Cod
 most only by a new `agent:` front-matter block, and five added: `sandbox-setup`, `sandbox-reference`, `sandbox-troubleshooting` and
 `sandbox-admin-config`, split from `sandboxing`, and `eval-builder`; among the content changes the `Interrupt` hook event, hook
 approvals in auto mode, auto mode checking sandboxed Bash, hidden sandbox credentials, async tools on the platform pages and
-"start with Opus" on the cost pages);
+"start with Opus" on the cost pages), and on **2026-12-20** at Claude Code **2.1.353** (65 pages changed, none added; among the
+content changes untrusted working directories on the SDK secure-deployment page, the auto-mode billing timeline to 2027-02-16, the
+advisor deprecation, several results per call on the cost-tracking page, a `success` result that is an API error, the SDK resume of a
+deferred call, and the Python page's `ask_when_auto_mode_cannot_check` row);
 every reference names the pages it distills and carries the re-read date in its
 `Sources:` footer. The TypeScript SDK repository, whose contents are under
 Anthropic's commercial terms, was consulted for its documentation only and
@@ -224,11 +233,11 @@ nothing from it is included.
 Anthropic's published engineering and product articles supply the design
 rationale in this plugin's references; current mechanics are always cited from
 the documentation above. They come from three hosts: `anthropic.com` (`/research`, `/news`),
-`claude.com`, and, for articles 26–29, 31–43, 45, 46, 50, 61 and 63, Anthropic's developer blog at `claude.dev`
+`claude.com`, and, for articles 26–29, 31–43, 45, 46, 50, 61, 63 and 76, Anthropic's developer blog at `claude.dev`
 (`https://claude.dev/blog/<slug>/`, canonical URLs with the trailing slash).
 Articles 1–14 were read on 2026-10-29 and articles
 15–23 on 2026-11-02, and articles 24–25 on 2026-11-04, and articles 26–29 on
-2026-11-05, and articles 30–41 on 2026-11-08, and articles 42–44 on 2026-11-10 and 2026-11-14, and article 45 on 2026-11-17, and article 46 on 2026-11-21, and articles 47–51 on 2026-11-28, and article 52 on 2026-12-01, and articles 53–60 on 2026-12-05, and articles 61–69 on 2026-12-08, and articles 70–75 on 2026-12-13, each at the canonical URL below
+2026-11-05, and articles 30–41 on 2026-11-08, and articles 42–44 on 2026-11-10 and 2026-11-14, and article 45 on 2026-11-17, and article 46 on 2026-11-21, and articles 47–51 on 2026-11-28, and article 52 on 2026-12-01, and articles 53–60 on 2026-12-05, and articles 61–69 on 2026-12-08, and articles 70–75 on 2026-12-13, and articles 76–82 on 2026-12-20, each at the canonical URL below
 (the older engineering-blog paths under `anthropic.com` now redirect to
 `anthropic.com/research/<slug>`). The references **paraphrase** them, with at
 most a short attributed quote; no article text is reproduced at length, and the
@@ -248,7 +257,7 @@ articles remain Anthropic's.
 | 10 | "How we built our multi-agent research system" | https://www.anthropic.com/research/multi-agent-research-system | 2025-06-13 | `agent-harness/references/subagent-design.md`, `agent-deploy/references/hosting-options.md`, `eval-criteria/references/judge-options.md`, `agent-design` |
 | 11 | "Scaling Managed Agents with stable interfaces" | https://www.anthropic.com/research/managed-agents | 2026-04-08 | `agent-deploy/references/hosting-options.md`, `agent-design` |
 | 12 | "How we built Claude Code auto mode" | https://www.anthropic.com/research/claude-code-auto-mode | 2026-03-25 | `agent-harness/references/permission-model.md` |
-| 13 | "Making Claude Code safer with sandboxing" | https://www.anthropic.com/research/claude-code-sandboxing | 2025-10-20 | `agent-deploy/references/secure-deployment.md` |
+| 13 | "Making Claude Code safer with sandboxing" | https://www.anthropic.com/research/claude-code-sandboxing | 2025-10-20 | `agent-deploy/references/secure-deployment.md`, `agent-design/references/unattended-runs.md` |
 | 14 | "Infrastructure noise in agentic coding evals" | https://www.anthropic.com/research/infrastructure-noise | 2026-02-05 | `eval-run/references/running-in-ci.md`, `eval-run/references/cost-estimation.md`, `eval-analyze/references/reliability.md` |
 | 15 | "Make long-running agents faster with message threads" (a Messages API feature; the article does not mention the Agent SDK) | https://claude.com/resources/articles/message-threads | 2026-11-02 | `agent-harness/references/context-and-settings.md`, `agent-deploy/references/cost-controls.md`, `agent-sdk/references/glossary.md`, `agent-design` |
 | 16 | "How AI agents shape experts' judgment calls" | https://www.anthropic.com/research/agents-judgment-calls | 2026-10-27 | `eval-simulation/references/personas.md`, `eval-criteria/references/judge-options.md`, `eval-criteria/references/rubric-authoring.md`, `agent-create/references/eval-ready-architecture.md`, `agent-sdk/references/glossary.md`, `agent-design` |
@@ -311,6 +320,13 @@ articles remain Anthropic's.
 | 73 | "Steering Claude Code: when to use CLAUDE.md, skills, hooks, and subagents" (Michael Segner; which channel carries which instruction by load time, compaction and authority; written for interactive Claude Code, the option mapping is this plugin's; no Agent SDK mention) | https://claude.com/resources/articles/steering-claude-code-skills-hooks-rules-subagents-and-more | 2026-06-18 | `agent-harness/references/context-and-settings.md`, `agent-design/references/context-engineering.md` |
 | 74 | "The advisor strategy: Give Sonnet an intelligence boost with Opus" (no author named; a Claude Platform beta, cited for a cheaper executor consulting a stronger advisor and its separate billing; benchmark figures are for 4.6-era models and customer quotes are not cited; the Python Agent SDK has no option for it) | https://claude.com/resources/articles/the-advisor-strategy | 2026-04-09 | `agent-review/references/model-policy.md`, `agent-deploy/references/cost-controls.md`, `agent-design/references/subagent-decisions.md` |
 | 75 | "Trustworthy agents in practice" (no author named; Anthropic's framework applied to products, cited for defences at the model, harness, tools and environment with no single layer a guarantee, plan approval as oversight of the strategy, and calibrating when an agent hands a decision back; no figures; no Agent SDK mention) | https://www.anthropic.com/research/trustworthy-agents | 2026-04-09 | `agent-deploy/references/secure-deployment.md`, `agent-harness/references/permission-model.md`, `agent-design/references/long-running-harness.md` |
+| 76 | "Rethinking Claude Code best practices" (Lydia Hallie; a Claude Code playbook for long unattended sessions, cited for who takes over steering, approving, saying no, checking and starting work, the instructions to remove, deny rules before the classifier, the sandbox as no security boundary, a `Stop` check that exits 2, and CI that checks every change alike; its ready-made prompts and study figures are not cited; written for interactive Claude Code, no Agent SDK mention) | https://claude.dev/blog/rethinking-claude-code-best-practices/ | 2026-12-16 | `agent-design/references/unattended-runs.md`, `agent-design/references/harness-pruning.md`, `eval-ci/references/workflows.md`, `agent-harness/references/permission-model.md`, `agent-deploy/references/secure-deployment.md`, `agent-harness/references/hooks-catalog.md` |
+| 77 | "How six teams evaluate new models" (no author named; customer stories, cited for method only: tasks from real work, an effort sweep with each new model, weighted criteria with traps for unsupported claims, misses and false alarms counted together, retiring tasks every model passes; no company figures or percentages cited; no Agent SDK mention) | https://claude.com/resources/articles/how-teams-evaluate-new-models | 2026-12-17 | `eval-ci/references/maturity.md`, `eval-criteria/references/rubric-authoring.md`, `eval-create/references/managing-cases.md`, `agent-review/references/model-policy.md` |
+| 78 | "The path to an AI-native SDLC: where and how to start" (no author named; cited for method only: one speed target paired with one quality target, changes sorted into risk tiers before review is reduced, a new automated gate started in shadow mode, cases taken from corrections in saved sessions, a policy written as a skill first; customer and Anthropic figures not cited; no Agent SDK mention) | https://claude.com/resources/articles/the-path-to-an-ai-native-sdlc-where-and-how-to-start | 2026-12-17 | `eval-ci/references/maturity.md`, `eval-create/references/managing-cases.md`, `agent-design/references/unattended-runs.md` |
+| 79 | "How and when to use subagents in Claude Code" (no author named; cited for the signals that delegation pays, about ten files to read or three independent pieces, a fresh-context review, and a `description` that states when to delegate; written for interactive Claude Code, no Agent SDK mention) | https://claude.com/resources/articles/subagents-in-claude-code | 2026-04-07 | `agent-design/references/subagent-decisions.md`, `agent-harness/references/subagent-design.md` |
+| 80 | "Claude Code power user customization: How to configure hooks" (no author named; cited for the three jobs of a hook and the event that fits each; its eight-event list and `Stop` output predate the current hooks page and are not followed; no Agent SDK mention) | https://claude.com/resources/articles/how-to-configure-hooks | 2025-12-11 | `agent-harness/references/hooks-catalog.md`, `agent-design/references/unattended-runs.md` |
+| 81 | "Loop engineering: Getting started with loops" (Delba de Oliveira and Michael Segner; cited for four loop kinds by trigger, stop condition and usage control; `/goal`, `/loop` and `/schedule` are interactive Claude Code commands, the SDK mapping is this plugin's; no Agent SDK mention) | https://claude.com/resources/articles/getting-started-with-loops | 2026-06-30 | `agent-design/references/unattended-runs.md`, `agent-design/references/agent-loop.md` |
+| 82 | "Building agents with Agent Skills" (no author named; cited for the three tiers of progressive disclosure with the article's rough token costs, scripts in a skill that return only their output, and skills beside MCP servers; adoption figures not cited; overlaps articles 5 and 35) | https://claude.com/resources/articles/building-agents-with-skills-equipping-agents-for-specialized-work | 2026-01-22 | `agent-design/references/context-engineering.md`, `agent-design/references/tool-design.md`, `agent-harness/references/context-and-settings.md` |
 
 Two articles cited before this set: "How we contain Claude across products"
 (https://www.anthropic.com/research/how-we-contain-claude, 2026-05-25), cited by

@@ -36,6 +36,7 @@ NEW_NOTE = "re-read 2026-12-08 against claude-agent-sdk 0.2.190 / claude code 2.
 #: Footers a later sync may write instead of this one's.
 LATER_REREAD_NOTES = (
     "re-read 2026-12-13 against claude-agent-sdk 0.2.193 / claude code 2.1.346 docs",
+    "re-read 2026-12-20 against claude-agent-sdk 0.2.200 / claude code 2.1.353 docs",
 )
 
 
@@ -93,6 +94,26 @@ def _superseded_2026_12_13(relative: str, needle: str) -> bool:
     return " ".join(needle.split()).lower() in {" ".join(e.split()).lower() for e in entries}
 
 
+#: Needles the 2026-12-20 sync superseded (release 0.2.14: claude-agent-sdk 0.2.200 / Claude
+#: Code 2.1.353; 0.2.194 added two options, so 52); `test_sync_2026_12_20.py` pins the new
+#: wording. Compared flattened and lower-cased.
+SUPERSEDED_2026_12_20: dict[str, tuple[str, ...]] = {
+    "skills/agent-review/SKILL.md": ("| All 50 options, grouped",),
+    "skills/eval-criteria/references/grader-catalog.md": ("Nothing in the 50 options",),
+    "skills/agent-harness/references/permission-model.md": (
+        "**Auto mode's check is moving to the server (docs 2026-12-08, changelog 2.1.339).**",
+        "`CLAUDE_CODE_AUTO_MODE_SERVER=0` only stops Claude Code asking the server",
+        "forwards the `anthropic-beta` header and the `safeguards` field",
+    ),
+    "skills/agent-sdk/references/environment.md": ("**2.1.339 sends 27**",),
+}
+
+
+def _superseded_2026_12_20(relative: str, needle: str) -> bool:
+    entries = SUPERSEDED_2026_12_20.get(relative, ())
+    return " ".join(needle.split()).lower() in {" ".join(e.split()).lower() for e in entries}
+
+
 def flat(text: str) -> str:
     return " ".join(text.split()).lower()
 
@@ -132,16 +153,17 @@ def _runner():
 def test_the_sdk_pins_did_not_move():
     import agent_sdk_skills as plugin
 
-    assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.193", "2.1.346")
+    assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.200", "2.1.353")
     assert plugin.SDK_MIN_SUPPORTED == "0.2.140"
-    assert len(plugin.OPTION_NAMES) == 50 and len(plugin.PYTHON_HOOK_EVENTS) == 10
+    # 50 options at this sync; 52 from 0.2.194 (moved forward 2026-12-20).
+    assert len(plugin.OPTION_NAMES) == 52 and len(plugin.PYTHON_HOOK_EVENTS) == 10
 
 
 def test_the_docs_were_read_at_2_1_339():
     import agent_sdk_skills as plugin
 
-    assert plugin.DOCS_READ_AT_CLI == _runner().DOCS_READ_AT_CLI == "2.1.346"
-    assert 'claude-code-version: "2.1.346"' in read(".github/workflows/ci.yml")
+    assert plugin.DOCS_READ_AT_CLI == _runner().DOCS_READ_AT_CLI == "2.1.353"
+    assert 'claude-code-version: "2.1.353"' in read(".github/workflows/ci.yml")
     for relative in ("lib/agent_sdk_skills/__init__.py", "runner/agent_sdk_evals/__init__.py"):
         text = code_flat(relative)
         assert "docs re-read 2026-12-08 (31 of 91 pages changed, 0 new), cli 2.1.339" in text
@@ -152,16 +174,16 @@ def test_the_docs_were_read_at_2_1_339():
 def test_the_release_is_0_2_11_everywhere():
     import agent_sdk_skills as plugin
 
-    assert plugin.__version__ == plugin.RUNNER_VERSION == _runner().RUNNER_VERSION == "0.2.13"
+    assert plugin.__version__ == plugin.RUNNER_VERSION == _runner().RUNNER_VERSION == "0.2.14"
     for relative in (
         "runner/agent_sdk_evals/VERSION",
         "tests/fixtures/agents/ci_ready/evals/runner/agent_sdk_evals/VERSION",
     ):
-        assert read(relative).strip() == "0.2.13", relative
-    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.13"
-    assert 'version = "0.2.13"' in read("pyproject.toml")
-    assert 'return "0.2.13"' in read("tests/fixtures/bin/fake_sdk.py")
-    assert "`0.2.13` for the other side" in flat(
+        assert read(relative).strip() == "0.2.14", relative
+    assert json.loads(read(".claude-plugin/plugin.json"))["version"] == "0.2.14"
+    assert 'version = "0.2.14"' in read("pyproject.toml")
+    assert 'return "0.2.14"' in read("tests/fixtures/bin/fake_sdk.py")
+    assert "`0.2.14` for the other side" in flat(
         read("plugin-evals/runner-stale/graders/criteria.md")
     )
 
@@ -170,9 +192,9 @@ def test_the_aggregates_carry_the_release_and_the_unmoved_pins():
     for aggregate in (PLUGIN_ROOT / "tests" / "fixtures" / "results").glob("*/aggregate.json"):
         payload = json.loads(aggregate.read_text(encoding="utf-8"))
         assert (payload["runner_version"], payload["sdk_version"], payload["cli_version"]) == (
-            "0.2.13",
-            "0.2.193",
-            "2.1.346",
+            "0.2.14",
+            "0.2.200",
+            "2.1.353",
         ), aggregate
 
 
@@ -417,7 +439,9 @@ def test_no_customer_name_from_the_auto_mode_article():
 
 def test_there_are_68_references_within_the_size_cap():
     references = sorted(SKILLS.glob("*/references/*.md"))
-    assert len(references) == 68
+    # 68 at this sync; moved forward on 2026-12-20: `agent-design/references/unattended-runs.md`
+    # makes 69.
+    assert len(references) == 69
     sizes = {p.name: len(p.read_text(encoding="utf-8").splitlines()) for p in references}
     assert {n: s for n, s in sizes.items() if not 25 <= s <= 250} == {}
 
@@ -426,7 +450,9 @@ def test_the_new_reference_is_routed_and_mapped():
     assert "harness-pruning.md" in read("skills/agent-design/SKILL.md")
     for name in ("capability-map", "glossary"):
         assert "harness-pruning.md" in read(f"skills/agent-sdk/references/{name}.md"), name
-    assert "68 in all" in read("skills/agent-sdk/references/capability-map.md")
+    # "68 in all" at this sync; the count follows the references (69 from 2026-12-20).
+    count = len(list(SKILLS.glob("*/references/*.md")))
+    assert f"{count} in all" in read("skills/agent-sdk/references/capability-map.md")
 
 
 # -- 5. needles -----------------------------------------------------------------------
@@ -840,7 +866,11 @@ def test_the_re_read_files_carry_the_new_note(relative):
 def test_this_syncs_facts_are_present(relative, needles):
     text = flat(read(relative))
     missing = [
-        n for n in needles if flat(n) not in text and not _superseded_2026_12_13(relative, n)
+        n
+        for n in needles
+        if flat(n) not in text
+        and not _superseded_2026_12_13(relative, n)
+        and not _superseded_2026_12_20(relative, n)
     ]
     assert missing == [], f"{relative}: missing {missing}"
 

@@ -64,6 +64,7 @@ LATER_REREAD_NOTES = (
     "re-read 2026-11-28 against claude-agent-sdk 0.2.189 / claude code 2.1.332 docs",
     "re-read 2026-12-01 against claude-agent-sdk 0.2.189 / claude code 2.1.334 docs",
     "re-read 2026-12-13 against claude-agent-sdk 0.2.193 / claude code 2.1.346 docs",
+    "re-read 2026-12-20 against claude-agent-sdk 0.2.200 / claude code 2.1.353 docs",
 )
 
 
@@ -121,8 +122,9 @@ def test_opt013_fires_when_permission_mode_is_never_passed():
     # `types.py:2380` from 0.2.165 to 0.2.176; `:2393` from 0.2.178 (0.2.177 added
     # 13 lines above it, renumbered 2026-11-04); `:2395` from 0.2.182 (client_app, 2026-11-14);
     # `:2446` from 0.2.183 (user_message_uuid fields, 2026-11-17); `:2484` from 0.2.184
-    # (PermissionUpdate wire fix, 2026-11-21); `:2669` from 0.2.191 (sandbox keys, 2026-12-13).
-    assert "types.py:2669" in finding["source"], "cite the field it read"
+    # (PermissionUpdate wire fix, 2026-11-21); `:2669` from 0.2.191 (sandbox keys, 2026-12-13);
+    # `:2654` from 0.2.194 (`_configure_can_use_tool` left `types.py`, 2026-12-20).
+    assert "types.py:2654" in finding["source"], "cite the field it read"
     assert "permission-modes" in finding["source"], "and the page for the auto default"
 
 
@@ -433,7 +435,7 @@ def test_check_env_reports_the_versions_the_plugin_was_checked_against(
     decides it) and `fake_sdk` for the interpreter, whose reported version this
     test moves past the pin.
     """
-    monkeypatch.setenv("FAKE_SDK_VERSION", "0.2.200")
+    monkeypatch.setenv("FAKE_SDK_VERSION", "0.2.201")
     result = run_script(
         CHECK_ENV,
         isolated_agent("good"),
@@ -453,7 +455,7 @@ def test_check_env_reports_the_versions_the_plugin_was_checked_against(
 def test_check_env_prose_names_the_pin_and_the_env003_note(
     run_script, isolated_agent, fake_sdk, monkeypatch
 ):
-    monkeypatch.setenv("FAKE_SDK_VERSION", "0.2.200")
+    monkeypatch.setenv("FAKE_SDK_VERSION", "0.2.201")
     result = run_script(
         CHECK_ENV, isolated_agent("good"), "--no-cli", env={"CLAUDE_CODE_OAUTH_TOKEN": "tok"}
     )
@@ -462,7 +464,7 @@ def test_check_env_prose_names_the_pin_and_the_env003_note(
         f"- checked against: claude-agent-sdk {SDK_TARGET} "
         f"(bundled Claude Code {CLI_BUNDLED_WITH_TARGET})" in result.stdout
     )
-    assert "- ENV003:" in result.stdout and "0.2.200 is newer" in result.stdout
+    assert "- ENV003:" in result.stdout and "0.2.201 is newer" in result.stdout
     assert result.stdout.strip().endswith("ready")
 
 

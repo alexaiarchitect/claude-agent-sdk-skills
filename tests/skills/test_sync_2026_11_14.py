@@ -56,6 +56,21 @@ def _superseded_2026_12_13(relative: str, needle: str) -> bool:
     return " ".join(needle.split()).lower() in {" ".join(e.split()).lower() for e in entries}
 
 
+#: Needles the 2026-12-20 sync superseded (release 0.2.14: claude-agent-sdk 0.2.200 / Claude
+#: Code 2.1.353). The references at the 250-line cap were compressed for the new facts and the
+#: auto-mode, deferred-call, capability-history and concurrency text was rewritten;
+#: `test_sync_2026_12_20.py` pins the new wording. Compared flattened and lower-cased.
+SUPERSEDED_2026_12_20: dict[str, tuple[str, ...]] = {
+    "skills/agent-harness/references/permission-model.md": ("written **without a specifier**",),
+    "skills/agent-sdk/references/environment.md": ("2.1.325 sends 19 `capabilities`",),
+}
+
+
+def _superseded_2026_12_20(relative: str, needle: str) -> bool:
+    entries = SUPERSEDED_2026_12_20.get(relative, ())
+    return " ".join(needle.split()).lower() in {" ".join(e.split()).lower() for e in entries}
+
+
 def flat(text: str) -> str:
     return " ".join(text.split()).lower()
 
@@ -86,10 +101,10 @@ def test_the_pins_moved_to_0_2_182_and_2_1_325():
     import agent_sdk_skills as plugin
 
     # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
-    assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.193", "2.1.346")
-    assert plugin.DOCS_READ_AT_CLI == "2.1.346"
+    assert (plugin.SDK_TARGET, plugin.CLI_BUNDLED_WITH_TARGET) == ("0.2.200", "2.1.353")
+    assert plugin.DOCS_READ_AT_CLI == "2.1.353"
     assert plugin.SDK_MIN_SUPPORTED == "0.2.140", "the minimum does not move with the pin"
-    assert 'DOCS_READ_AT_CLI = "2.1.346"' in read("runner/agent_sdk_evals/__init__.py")
+    assert 'DOCS_READ_AT_CLI = "2.1.353"' in read("runner/agent_sdk_evals/__init__.py")
 
 
 def test_the_docs_re_read_is_dated_next_to_the_constant():
@@ -104,7 +119,8 @@ def test_the_library_records_the_types_py_shift():
     # `types.py:2813` at this sync; the citation follows the wheel (`:2864` on 0.2.183, 2026-11-17;
     # `:2902` on 0.2.187, 2026-11-21).
     # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
-    assert "`client_app` option (`types.py:3108` on 0.2.193" in text and "50th field" in text
+    # Moved forward on 2026-12-20 (0.2.200: `client_app` at 3126).
+    assert "`client_app` option (`types.py:3126` on 0.2.200" in text and "50th field" in text
     assert "2808 on by 21" in text and "checked 2026-11-14" in text
 
 
@@ -198,10 +214,13 @@ def test_the_option_list_has_fifty_entries_ending_in_client_app():
     import agent_sdk_skills as plugin
     from agent_sdk_evals import OPTION_NAMES as runner_names
 
-    assert len(plugin.OPTION_NAMES) == 50 and plugin.OPTION_NAMES[-1] == "client_app"
+    # 50 entries ending in `client_app` at this sync; moved forward on 2026-12-20: 0.2.194
+    # added `wait_for_background_agents` and `ask_when_auto_mode_cannot_check` (the last),
+    # so `client_app` is the 51st of 52.
+    assert len(plugin.OPTION_NAMES) == 52 and plugin.OPTION_NAMES[-2] == "client_app"
     assert tuple(runner_names) == tuple(plugin.OPTION_NAMES)
     assert "client_app" in plugin.OVERRIDABLE_OPTIONS, "a case may set its own app label"
-    assert "50 fields" in read("lib/agent_sdk_skills/evalcase.py")
+    assert "52 fields" in read("lib/agent_sdk_skills/evalcase.py")
 
 
 def test_no_tracked_file_cites_a_pre_shift_types_py_line():
@@ -237,7 +256,8 @@ def test_the_option_table_cites_the_new_class_line_and_client_app():  # lane B
     # `types.py:2341`/`:2813` at this sync; `:2392`/`:2864` from 0.2.183 (2026-11-17);
     # `:2430`/`:2902` from 0.2.184 (2026-11-21).
     # Moved forward on 2026-12-08 (docs at 2.1.339, release 0.2.11; the pins stay 0.2.190 / 2.1.337).
-    assert "types.py:2615" in text and "types.py:3108" in text
+    # Moved forward on 2026-12-20 (0.2.200: the class at 2601-3142, `client_app` at 3126).
+    assert "types.py:2601" in text and "types.py:2601-3142" in text
     assert "`client_app`" in text
 
 
@@ -545,7 +565,12 @@ LANE_ABSENT: tuple[tuple[str, tuple[str, ...]], ...] = (
 def test_lane_facts_are_present(relative, needles):
     text = flat(read(relative))
     missing = [
-        n for n in needles if n.lower() not in text and not _superseded_2026_12_13(relative, n)
+        n
+        for n in needles
+        if n.lower() not in text
+        and not _superseded_2026_12_13(relative, n)
+        and not _superseded_2026_12_20(relative, n)
+        and not _superseded_2026_12_20(relative, n)
     ]
     assert missing == [], f"{relative}: missing {missing}"
 

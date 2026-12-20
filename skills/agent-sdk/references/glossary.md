@@ -74,7 +74,8 @@ What a word means in this plugin. Where the SDK uses the same word, the SDK's me
   pass the value before the run stops, so they need headroom rather than exactness.
 - **`fork_session()`** — the module-level function that copies a transcript into a new session (optionally up to one
   message). Distinct from the `fork_session: bool` option, which forks on resume; a fork keeps no file checkpoints
-  from before it.
+  from before it. From 0.2.195 it keeps messages holding U+2028, U+2029 or U+0085, and from 0.2.198 a fork of a compacted
+  session keeps what the compaction kept; earlier forks are not repaired.
 - **Mod** — a TypeScript plugin class Claude Code gained in 2.1.292, whose `tool.check` handler answers after the
   permission rules and hooks. Out of scope for these skills except as the seventh step of the permission model.
 - **Unset permission mode** — not the same as `"default"`. The CLI resolves it, and on CLI 2.1.285–2.1.301 a headless
@@ -161,7 +162,7 @@ What a word means in this plugin. Where the SDK uses the same word, the SDK's me
 - **PreSkillShellCommand** — a Claude Code hook event (2.1.332) that runs before a skill's injected `` !`cmd` `` shell
   line and can only block it; defined in settings files or plugins, **not** a Python `HookEvent`
   (`agent-harness/references/hooks-catalog.md`).
-- **MCP skill** — a skill a server ships beside its tools, named `<server>:<skill>` (public beta, Claude Code 2.1.331+);
+- **MCP skill** — a skill a server ships beside its tools, named `<server>:<skill>` (Claude Code 2.1.331+, generally available from 2.1.353);
   not supported in the Agent SDK or `claude -p` (`agent-harness/references/mcp-patterns.md`).
 - **Web-fetch subagent** — Claude Code's built-in `web-fetch` helper: when the helper is enabled (a flag, not a CLI
   version), the main conversation has no `WebFetch` tool and reads pages through it (`agent-harness/references/subagent-design.md`).
@@ -189,6 +190,14 @@ What a word means in this plugin. Where the SDK uses the same word, the SDK's me
   before the hooks were registered; 0.2.191 fixed that for the bundled CLI (`agent-harness/references/hooks-catalog.md`).
 - **Canary string (honeytoken)** — a random string planted where an agent has no business looking, with a hook that halts the
   run when one appears in a tool result (adapted; `agent-deploy/references/secure-deployment.md`).
+- **Mode switch (`set_permission_mode()`)** — changing the permission mode mid-session on a `ClaudeSDKClient`. From 0.2.195 it
+  returns the mode in effect (`{"mode": ...}`, or `None`), which can differ from the one asked for, and raises when Claude Code
+  refuses the mode (`agent-harness/references/permission-model.md`).
+- **Background-agent wait (`wait_for_background_agents`)** — the 0.2.194 option that keeps `receive_response()` reading until Claude
+  Code is idle, so one call can yield several results; keep the last nonzero `total_cost_usd` (`agent-harness/references/subagent-design.md`).
+- **Unchecked-call question (`ask_when_auto_mode_cannot_check`)** — the 0.2.194 option that sends calls auto mode cannot check to
+  `can_use_tool` (`ToolPermissionContext.auto_mode_unchecked`) instead of denying them; only when a person answers.
+- **Conversation reset** — a `ConversationResetMessage` (after `/clear`): the next `ResultMessage` carries the new `session_id`.
 
 
 Sources: this plugin; SDK terms from `https://code.claude.com/docs/en/agent-sdk/python` (`fork_session`, `costBasis`, `ResultMessage.is_error`),
@@ -235,3 +244,4 @@ Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.
 Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
 Re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs.
 Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs.
+Re-read 2026-12-20 against claude-agent-sdk 0.2.200 / Claude Code 2.1.353 docs (the 0.2.194–0.2.198 SDK source and CHANGELOG for the new terms).

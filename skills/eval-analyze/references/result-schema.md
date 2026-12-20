@@ -60,7 +60,11 @@ a hard cap on `num_turns` (a cap of 1 measured two turns); assert on
 `is_error` and `stop_reason`: on `subtype: success`, `is_error: true` with
 `stop_reason` `refusal` (the model declined) or `tool_deferred_unavailable` (a
 deferred tool gone on resume) is not an API error, so read `stop_reason` first,
-then `terminal_reason`, then `subtype`.
+then `terminal_reason`, then `subtype`. With any other `stop_reason`, a
+`success` result with `is_error: true` is an API failure (a refused sign-in, a
+rate limit): `result` holds the error text, possibly empty (agent-loop and
+headless pages, 2026-12-20), and the runner grades on `is_error`. A crash can
+end a run with no `result` event at all.
 
 ---
 
@@ -69,4 +73,8 @@ Sources: this plugin's `.dev/CONTRACTS.md` §5–§7 and
 `https://code.claude.com/docs/en/agent-sdk/python` (`ResultMessage`,
 `is_error` and the `stop_reason`-first order; re-read 2026-10-24 against
 claude-agent-sdk 0.2.174 / Claude Code 2.1.310 docs) and
-`https://code.claude.com/docs/en/agent-sdk/cost-tracking`.
+`https://code.claude.com/docs/en/agent-sdk/cost-tracking`;
+`https://code.claude.com/docs/en/agent-sdk/agent-loop` and
+`https://code.claude.com/docs/en/headless` (read 2026-12-20, a `success` result
+that is an error). Re-read 2026-12-20 against claude-agent-sdk 0.2.200 / Claude
+Code 2.1.353 docs.

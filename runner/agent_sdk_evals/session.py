@@ -13,7 +13,7 @@ it (:func:`send_and_drain`):
 
 `receive_response()` stops after the *next* `ResultMessage`, which need not be
 the one for this prompt; `receive_messages()` never terminates, so it is not
-used here. claude-agent-sdk 0.2.183+ (`types.py:1990-2009` on 0.2.193, `ResultMessage`):
+used here. claude-agent-sdk 0.2.183+ (`types.py:2001-2021` on 0.2.200, `ResultMessage`):
 `user_message_uuid` is the "``uuid`` of the user message that started this turn
 (the last one, if several were merged to start it). On an injected turn, the
 last user message taken in while it was running", and it "Covers only messages
@@ -40,10 +40,15 @@ arrive after it and open a further turn, so a reader should pick results out by
 type. Runner 0.2.8 changes no code for this. `receive_response()` returns at the
 first `ResultMessage`, the uuid match decides whether that result is ours, and a
 turn opened afterwards is either drained as foreign (at most `MAX_FOREIGN_RESULTS`)
-or left unread when the client closes. claude-agent-sdk `main` adds an opt-in
+or left unread when the client closes. claude-agent-sdk 0.2.194 adds an opt-in
 `wait_for_background_agents` that makes `receive_response()` keep reading until
-Claude Code reports idle (`cbb3dae`, unreleased on `main` as of 2026-12-13; it does
-not wait for background Bash); until a release ships it, this drain loop is the answer.
+Claude Code reports idle, yielding every later turn's `ResultMessage` too (it does
+not wait for background Bash). Runner 0.2.14 keeps this drain loop and makes the
+option runner-owned, so a case cannot turn it on: one `receive_response()` would then
+hold several results, and the loop matches one result to each prompt's uuid. The
+cost-tracking docs (read 2026-12-20) say why that matters for cost: with several
+results per call, `total_cost_usd` and `model_usage` are running totals (keep the
+last nonzero value, never sum them) while `usage.output_tokens` is per turn.
 
 Claude Code 2.1.333 (changelog, 2026-11-30; read 2026-12-01, not bundled with the
 pinned 0.2.189) adds two things a run could meet once a later SDK bundles it, and

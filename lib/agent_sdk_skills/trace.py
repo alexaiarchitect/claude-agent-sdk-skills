@@ -51,7 +51,9 @@ One gap is carried openly: the session-side tool-result key (`toolUseResult`) wa
 **not measured** — the measured session had no tool call. The loader reads it if
 present and the fixtures do not claim its shape. The SDK-side analogue *is*
 measured: `UserMessage.tool_use_result` for `Read` was
-`{"type": "text", "file": {...}}`.
+`{"type": "text", "file": {...}}`. claude-agent-sdk 0.2.198 types it `Any`: a list for
+an MCP tool, a string for a failed or denied call; the loader and the runner's capture
+keep any shape (a dict or list as JSON, a string as text).
 """
 
 from __future__ import annotations

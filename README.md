@@ -1,8 +1,8 @@
 # `agent-sdk` — Claude Code skills for Claude Agent SDK agents and evaluations
 
 Fourteen skills for building, reviewing and evaluating agents written with the
-Claude Agent SDK (Python). Release 0.2.13, checked against claude-agent-sdk 0.2.193 with its bundled Claude Code 2.1.346;
-documentation read at Claude Code 2.1.346 (2026-12-13).
+Claude Agent SDK (Python). Release 0.2.14, checked against claude-agent-sdk 0.2.200 with its bundled Claude Code 2.1.353;
+documentation read at Claude Code 2.1.353 (2026-12-20).
 
 The premise: an agent's system prompt is a promise written in prose, and **eval
 cases are the only form of that promise a machine can check**. The SDK ships no
@@ -122,7 +122,15 @@ every `types.py` citation past line 312 is renumbered. SDK 0.2.191 fixes the def
 block and declares 13 sandbox keys, which the linter now accepts. The references cover the 2.1.340–2.1.346 changes (auto mode
 checks sandboxed Bash and ignores approvals from skill, command and agent hooks, `acceptEdits` asks before every `mv`, sandboxed
 commands no longer read saved logins), document the `Interrupt` hook from its docs page (TypeScript SDK callback, not Python),
-label `main`-only SDK options as unreleased, and cite six more Anthropic articles.
+label `main`-only SDK options as unreleased (all three shipped in 0.2.194), and cite six more Anthropic articles.
+Release 0.2.14 moves the pins to claude-agent-sdk 0.2.200 and its bundled Claude Code 2.1.353 (docs re-read at 2.1.353), so
+every `types.py` citation from line 292 is renumbered. The option list has 52 names: `ask_when_auto_mode_cannot_check` and
+`wait_for_background_agents`, which the runner owns because it makes one `receive_response()` yield several results.
+`set_permission_mode()` returns the mode in effect (measured), and `@tool` inputs marked `NotRequired` are optional from 0.2.198.
+The references cover the 2.1.347–2.1.353 changes: read-only Bash with shell syntax needs permission in SDK apps, a set
+`CLAUDE_CONFIG_DIR` stops `~/.claude` instructions loading, a `success` result can be an API error, auto mode's own check ends
+on 2027-02-16, and the advisor is deprecated. `agent-design` gains `unattended-runs.md` (what takes over steering, approving,
+checking and starting work when nobody watches), and seven more Anthropic articles are cited (82).
 
 **The runner copy can go stale.** It is copied into your project's
 `evals/runner/` with a `VERSION` and a manifest, so CI needs nothing from the
@@ -200,7 +208,7 @@ SDK behaviour is cited from `anthropics/claude-agent-sdk-python` (MIT) and the
 documentation at `code.claude.com`; the evaluation practices draw on Anthropic's
 engineering writing and the `skill-creator` grader design. The design guidance
 (`/agent-sdk:agent-design` and the cross-links in the other skills) is grounded
-in 75 published Anthropic articles, paraphrased and cited with their dates — see
+in 82 published Anthropic articles, paraphrased and cited with their dates — see
 [Cited Anthropic articles](THIRD_PARTY_NOTICES.md#cited-anthropic-articles). See
 `THIRD_PARTY_NOTICES.md` for every snapshot consulted. Fixtures use an original
 library-reservations domain; nothing from a non-redistributable source is

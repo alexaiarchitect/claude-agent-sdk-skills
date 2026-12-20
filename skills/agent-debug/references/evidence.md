@@ -10,11 +10,11 @@
 | `user` | the prompt of each turn, and from runner 0.2.6 the `uuid` it was sent with |
 | `assistant_text` | what the agent said, and `model` (the model that answered) |
 | `tool_use` | `tool`, `input`, `parent_tool_use_id` (set inside a subagent), `synthetic` (`StructuredOutput`) |
-| `tool_result` | `is_error` (truthy on error, `null` on success), `content` (truncated), `tool_use_result` |
+| `tool_result` | `is_error` (truthy on error, `null` on success), `content` (truncated), `tool_use_result` (any JSON: a dict, a list from an MCP tool, or a string for a failed or denied call; typed `Any` from claude-agent-sdk 0.2.198) |
 | `hook` | `event`, `phase`, `decision`, `fault_id` when a fault was injected |
 | `rate_limit` | `status`, `windows` (five-hour and seven-day utilization), `resets_at` |
 | `system` | any other system message, as `subtype` and `data` — including a failed hook callback (`subtype: informational`, `data.tag: hook_callback_failed`) |
-| `result` | `subtype`, `is_error`, `terminal_reason`, `stop_reason`, `num_turns`, `total_cost_usd`, `cost_delta_usd`, `usage`, `permission_denials`, `structured_output`, and from runner 0.2.6 `user_message_uuid`/`user_message_uuids` (claude-agent-sdk 0.2.183+; equal to the `user` event's `uuid` when the result answers that prompt; from runner 0.2.7 the `.result.json` `result` block carries them too, only when present). Read `stop_reason` before `is_error`: on `subtype: success`, `refusal` (the model declined) and `tool_deferred_unavailable` (a deferred tool gone on resume) set `is_error` without being API errors |
+| `result` | `subtype`, `is_error`, `terminal_reason`, `stop_reason`, `num_turns`, `total_cost_usd`, `cost_delta_usd`, `usage`, `permission_denials`, `structured_output`, and from runner 0.2.6 `user_message_uuid`/`user_message_uuids` (claude-agent-sdk 0.2.183+; equal to the `user` event's `uuid` when the result answers that prompt; from runner 0.2.7 the `.result.json` `result` block carries them too, only when present). Read `stop_reason` before `is_error`: on `subtype: success`, `refusal` (the model declined) and `tool_deferred_unavailable` (a deferred tool gone on resume) set `is_error` without being API errors. A `success` result can also be an API failure (a refused sign-in, a rate limit): `is_error` is true and `result` holds the error text, possibly empty (agent-loop and headless pages, 2026-12-20); a crash can leave no `result` event at all |
 
 Useful reads:
 
@@ -64,8 +64,9 @@ Two differences matter:
 bundled with the SDK the runner used; both are reported. Before **2.1.311**,
 `claude -p` and SDK sessions could save transcript messages **out of order** or
 keep messages that were taken back; a session file written by an older CLI
-(the 0.2.174 wheel bundled 2.1.310; the pinned 0.2.193 bundles 2.1.346) can therefore disagree with the live
-message stream. Before 2.1.341 a resumed `-p` session could also miss earlier messages (changelog 2.1.341). Prefer the runner's trace, which records the stream as it came,
+(the 0.2.174 wheel bundled 2.1.310; the pinned 0.2.200 bundles 2.1.353) can therefore disagree with the live
+message stream. Before 2.1.341 a resumed `-p` session could also miss earlier messages, and before 2.1.352 a resumed headless or SDK
+session could lose earlier conversation after an empty message (changelog 2.1.341, 2.1.352). Prefer the runner's trace, which records the stream as it came,
 and order a session file by its `parentUuid` graph, never by line position.
 
 ## When the CLI never started
@@ -151,3 +152,4 @@ Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs (
 Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
 Re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs (changelog and measured `init`).
 Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs (the 2.1.341 resume fix from the changelog).
+Re-read 2026-12-20 against claude-agent-sdk 0.2.200 / Claude Code 2.1.353 docs (a `success` result that is an error, `tool_use_result` typed `Any`, the 2.1.352 resume fix).

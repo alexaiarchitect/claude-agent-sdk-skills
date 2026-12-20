@@ -58,11 +58,11 @@ def test_the_environment_block_reports_what_the_plugin_was_checked_against(
 def test_an_sdk_newer_than_the_target_is_info_never_an_error(agent_dir, fake_sdk, monkeypatch):
     """0.2.166+ is expected to work; what is not known is whether the pins still hold."""
     monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "tok")
-    monkeypatch.setenv("FAKE_SDK_VERSION", "0.2.200")
+    monkeypatch.setenv("FAKE_SDK_VERSION", "0.2.201")
     report = discover(agent_dir("good"), probe_runner=True, ask_cli=False)
     assert report.discovered["environment"]["sdk_newer_than_checked"] is True
     finding = next(f for f in report.findings if f.id == "ENV003")
     assert finding.severity == "info"
-    assert SDK_TARGET in finding.message and "0.2.200" in finding.message
+    assert SDK_TARGET in finding.message and "0.2.201" in finding.message
     assert "sync checker" in finding.message
     assert not [f for f in report.findings if f.id == "ENV002"], "newer is not older"

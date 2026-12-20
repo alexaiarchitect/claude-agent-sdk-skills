@@ -163,7 +163,16 @@ refuses to resume a session that a different account or API key started (2.1.341
 auto mode (2.1.341). With the Bash sandbox on, sandboxed commands no longer see saved SSH or cloud logins (2.1.341;
 `agent-deploy/references/secure-deployment.md`). An `auto` run
 behind a gateway that drops the server's check needs allow rules, because nobody can answer the prompt (docs
-2026-12-08); the runner's `dontAsk` already works that way.
+2026-12-08); the runner's `dontAsk` already works that way. **2.1.347–2.1.353 for a CI job** (bundled with 0.2.200; changelog
+paraphrased): a read-only Bash command containing shell syntax (`$(…)`, `${…}`, measured 2026-12-20) is no longer approved on its own in SDK apps
+and the GitHub Action (`can_use_tool` or a `Bash` allow rule must approve it), and `Bash(rm *)`-style rules no longer cover the command run through `xargs` (`agent-harness/references/permission-model.md`);
+`CLAUDE_CODE_RESTORE_CONFIG_FROM_BACKUP=1` lets `-p` restore a damaged `~/.claude.json` instead of exiting 1 (2.1.348); `-p` stops before
+continuing a Claude plan's session on a Console API key (`--fork-session` or `--allow-account-switch`, 2.1.348); `!` shell lines in skills
+are left for Claude when arguments are piped (2.1.348); the retry event carries `usage_limit` while it waits on a usage limit with `CLAUDE_CODE_RETRY_WATCHDOG` set (headless page, 2.1.348+); resumed sessions no longer lose
+earlier conversation after an empty message, and `-p` results no longer hold only the last part of the answer (2.1.352). **One call can
+yield several results** when background work runs past the final turn: `-p --output-format json` gains `earlier_results` (2.1.353), keep
+the last nonzero `total_cost_usd`, and a stderr line starting `Background tasks still running` means the 10-minute wait cap was hit
+(cost-tracking and headless pages, 2026-12-20; `agent-deploy/references/cost-controls.md`).
 
 Two docs points of 2026-11-17 for parallel jobs. Two `claude -p` runs (or SDK clients) that resume **the same
 session at once** write to one transcript and can lose messages: a matrix that resumes a shared session gives each
@@ -219,3 +228,4 @@ Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs (
 Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
 Re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs (the 2.1.339 changelog section, `permission-modes`).
 Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs (the 2.1.340–2.1.346 changelog sections, as paraphrased above).
+Re-read 2026-12-20 against claude-agent-sdk 0.2.200 / Claude Code 2.1.353 docs (the 2.1.347–2.1.353 changelog sections, `agent-sdk/cost-tracking`, `headless`).

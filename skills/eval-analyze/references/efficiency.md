@@ -11,7 +11,7 @@ fails a case unless a `budget` grader says so.
 | turns | `result.num_turns` | a `max_turns` option is not a hard cap; assert on `terminal_reason` instead |
 | input / output tokens | `result.usage.input_tokens`, `output_tokens` | main loop only; subagent tokens are in `model_usage` |
 | cache read | `result.usage.cache_read_input_tokens` | high cache reads with low input tokens is the healthy shape |
-| cost USD | `result.total_cost_usd` | a session running total; per-turn deltas are in the trace |
+| cost USD | `result.total_cost_usd` | a session running total; per-turn deltas are in the trace; when one call yields several results, the last nonzero value (cost-tracking, 2026-12-20) |
 | duration | `result.duration_ms` | wall clock, noisy |
 
 ## Cache-read share
@@ -88,3 +88,4 @@ prefix matching, no mid-session tool or model changes, hit rate monitored like
 uptime; Claude Code and Messages API practice, the cache-read share is our
 metric); `https://code.claude.com/docs/en/agent-sdk/modifying-system-prompts`
 (read 2026-11-08, the auto-memory location in the preset). Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs. Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs (`https://code.claude.com/docs/en/agent-sdk/python`, `model_usage` coverage; the 2.1.345 changelog, automatic model switching).
+Re-read 2026-12-20 against claude-agent-sdk 0.2.200 / Claude Code 2.1.353 docs (https://code.claude.com/docs/en/agent-sdk/cost-tracking, several results for one call).

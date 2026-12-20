@@ -91,6 +91,39 @@ prepare it (2026-12-07, article #62); the SDK details are ours.
 The bar decides whether you launch. It does not stop you from improving the
 agent later.
 
+## When a new model arrives
+
+Public benchmarks near saturation say little about your own work. *How six teams
+evaluate new models* (2026-12-17, article #77) draws four habits from customer
+practice; cited here for the method only, in this plugin's terms:
+
+1. **Cases from real work**, graded to the standard your own people are held to,
+   with reference answers and rubrics from someone who does the work
+   (`/agent-sdk:eval-create`, `/agent-sdk:eval-criteria`).
+2. **Sweep `effort` again.** Run the suite at each level on the new model and
+   keep the lowest one that meets the bar; a new model at a lower setting can
+   match an older one at a higher setting (`agent-review` skill, `model-policy.md`).
+3. **Score more than pass or fail**: cost, turns, time and the spread across
+   repeated runs next to the pass rate (`/agent-sdk:eval-analyze`).
+4. **Maintain the eval.** Read how the model handles the hardest cases, retire
+   cases every model now passes and add harder ones (`managing-cases.md` in
+   `eval-create`).
+
+## Reducing review on evidence
+
+*The path to an AI-native SDLC: where and how to start* (2026-12-17, article #78)
+adds four rules for a team that wants fewer human approvals (method only):
+
+- **Two targets, not one.** Pair a speed number (time from ticket to deploy)
+  with a quality number (the revert rate), so speed is not bought with quality.
+- **Risk tiers first.** Sort recent changes into exploratory, routine and
+  critical, with reasons, before lightening review on any of them; the tier
+  tells a reviewer how closely to look.
+- **Shadow mode for every new gate.** An automated reviewer or approval rule is
+  graded on the eval set, then run on live changes without acting, and its
+  output compared with the team's decisions (step 3 above).
+- **Re-run the eval set** whenever a rule, a skill or the model changes.
+
 ## What the level does not say
 
 It says nothing about **coverage**. A project can reach L5 with two cases that
@@ -106,4 +139,10 @@ the script reads); this plugin's `lib/agent_sdk_skills/results.py`
 (`detect_layout`, which finds the cases, workflows and pytest gate);
 <https://claude.com/resources/articles/how-anthropics-engineers-turn-ideas-into-ai-agents>
 ("How Anthropic's engineers turn ideas into AI agents", 2026-12-07, acceptance criteria agreed before the build and then
-locked, shadow mode, a rollback trigger, one owner, review reduced on evidence; no figures).
+locked, shadow mode, a rollback trigger, one owner, review reduced on evidence; no figures);
+<https://claude.com/resources/articles/how-teams-evaluate-new-models> ("How six teams evaluate new models", 2026-12-17,
+tasks from real work, an effort sweep with each new model, scoring cost and variance, retiring saturated tasks; customer
+stories, method only, no figures); <https://claude.com/resources/articles/the-path-to-an-ai-native-sdlc-where-and-how-to-start>
+("The path to an AI-native SDLC: where and how to start", 2026-12-17, a speed target paired with a quality target, three
+risk tiers before review is reduced, shadow mode for a new gate, re-running the eval set after a change; method only, no
+figures).

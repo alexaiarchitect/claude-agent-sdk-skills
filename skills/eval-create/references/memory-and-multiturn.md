@@ -7,7 +7,7 @@ is no state store in the SDK, no key-value bag on the client, no field on
 asserts has to be visible in the trace, in a file, or in the final text.
 
 That constraint is why there is no `session_state` grader. It was considered
-and dropped: none of the 50 options and none of the seven message types carries
+and dropped: none of the 52 options and none of the seven message types carries
 agent state.
 
 ## Two ways to write one
@@ -136,3 +136,4 @@ Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
 Re-read 2026-11-21 against claude-agent-sdk 0.2.187 / Claude Code 2.1.330 docs.
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.
+Re-read 2026-12-20 against claude-agent-sdk 0.2.200 / Claude Code 2.1.353 docs (52 options from 0.2.194).

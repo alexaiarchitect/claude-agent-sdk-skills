@@ -125,7 +125,7 @@ are at `${CLAUDE_SKILL_DIR}/../<skill>/scripts/`.
 |---|---|
 | Every finding id: severity, trigger, why, source; questions to ask by hand about structure a newer model may not need | [review-checklist.md](references/review-checklist.md) |
 | The model policy, and the measured cost of not pinning | [model-policy.md](references/model-policy.md) |
-| All 50 options, grouped, with which are overridable and which are deprecated | [options-reference.md](references/options-reference.md) |
+| All 52 options, grouped, with which are overridable and which are deprecated | [options-reference.md](references/options-reference.md) |
 | Decoding a failed load, and which interpreter ran it | [load-check.md](references/load-check.md) |
 
 The finding-id bands and the report format live in the router skill:

@@ -3,6 +3,30 @@
 The runner is versioned separately from the plugin that ships it; `VERSION` is
 what a project's copy carries and what the plugin's staleness check compares.
 
+## 0.2.14 — 2026-12-20
+
+- **Pins:** `claude-agent-sdk` 0.2.200 with its bundled Claude Code 2.1.353 (minimum supported
+  SDK still 0.2.140); documentation re-read at 2.1.353. `types.py` grew from 3,230 to 3,274 lines
+  (0.2.194-0.2.198), so every line citation from 292 on moved (`ClaudeAgentOptions`
+  `types.py:2601-3142`, `client_app` `types.py:3126`).
+- **52 option names.** 0.2.194 added `wait_for_background_agents` (after `verbatim_prompts`)
+  and `ask_when_auto_mode_cannot_check` (last); `OPTION_NAMES` lists both in declaration order.
+  Exports 167 -> 168 (`SDKControlSetPermissionModeResponse`, 0.2.195); modes, hook events and the
+  21 `ResultMessage` fields are unchanged.
+- **`wait_for_background_agents` is runner-owned** (`EVC004` if a case sets it): it makes
+  `receive_response()` yield several results for one prompt, and the session loop matches one
+  result to each prompt's uuid. `ask_when_auto_mode_cannot_check` may be set but changes nothing
+  here, because the runner owns `can_use_tool`.
+- **No behaviour change in the session loop.** The runner already grades a `success` result with
+  `is_error: true` as an error, and its capture keeps a `tool_use_result` of any shape (typed `Any`
+  from 0.2.198).
+- The test fix in `ce05c75` (the renumber-artifacts test skips when the git-ignored `.dev/`
+  folder is absent) ships in this release.
+- Measured on 0.2.200 / 2.1.353 (2026-12-20): `tests/runner/test_live.py` passed on an API key;
+  `init` has 33 capabilities and echoes the prompt uuid; a rejected key ends as `subtype: "success"`
+  with `is_error: true`; `wait_for_background_agents=True` gave two results from one
+  `receive_response()`.
+
 ## 0.2.13 — 2026-12-13
 
 - **Pins:** `claude-agent-sdk` 0.2.193 with its bundled Claude Code 2.1.346 (minimum supported

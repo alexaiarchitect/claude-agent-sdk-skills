@@ -18,8 +18,10 @@ on 2026-11-21, whose `types.py` (0.2.184's `PermissionUpdate` wire fix) adds 38 
 on 2026-11-28, whose `types.py` is byte-identical to 0.2.187, and to 0.2.190 / 2.1.337 on 2026-12-05,
 whose `types.py` adds one docstring line to `ClaudeAgentOptions.settings` and no field, and to 0.2.193 / 2.1.346
 on 2026-12-13, whose `types.py` declares the sandbox keys of 0.2.191 (eight new exported `TypedDict`s) and moves
-every line past 312; the stub mirrors a subset of the wheel's 167 exports); `ClaudeAgentOptions` carries all 50 fields in declaration
-order, so a test can compare the runner's pinned option list against
+every line past 312, and to 0.2.200 / 2.1.353 on 2026-12-20, whose `types.py` adds `wait_for_background_agents`
+and `ask_when_auto_mode_cannot_check` (0.2.194), `ToolPermissionContext.auto_mode_unchecked` and the
+`SDKControlSetPermissionModeResponse` export (0.2.195); the stub mirrors a subset of the wheel's 168 exports);
+`ClaudeAgentOptions` carries all 52 fields in declaration order, so a test can compare the runner's pinned option list against
 `__dataclass_fields__` exactly as the runner does at run time.
 
 `query()` and `ClaudeSDKClient` replay a scripted list of messages instead of
@@ -52,8 +54,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, AsyncIterator, Awaitable, Callable, Generic, Literal, TypedDict, TypeVar
 
-__version__ = "0.2.193"
-__cli_version__ = "2.1.346"
+__version__ = "0.2.200"
+__cli_version__ = "2.1.353"
 
 T = TypeVar("T")
 
@@ -561,7 +563,7 @@ Message = (UserMessage, AssistantMessage, SystemMessage, ResultMessage, StreamEv
 
 @dataclass
 class ClaudeAgentOptions:
-    """All 50 fields, in the installed wheel's declaration order."""
+    """All 52 fields, in the installed wheel's declaration order."""
 
     tools: list[str] | str | None = None
     allowed_tools: list[str] = field(default_factory=list)
@@ -595,6 +597,7 @@ class ClaudeAgentOptions:
     include_hook_events: bool = False
     forward_subagent_text: bool = False
     verbatim_prompts: bool = False
+    wait_for_background_agents: bool = False
     fork_session: bool = False
     resume_session_at: str | None = None
     resume_drops_turn: str | None = None
@@ -613,6 +616,7 @@ class ClaudeAgentOptions:
     load_timeout_ms: int = 60000
     task_budget: Any = None
     client_app: str | None = None
+    ask_when_auto_mode_cannot_check: bool = False
 
 
 @dataclass
@@ -623,7 +627,7 @@ class AgentDefinition:
     model: str | None = None
 
 
-# -- permission results and updates (`types.py:138-310` of 0.2.193) ----------
+# -- permission results and updates (`types.py:138-318` of 0.2.200) ----------
 # 0.2.184 (`8ed58af`) changed `PermissionUpdate.to_dict()`: `ruleContent` is left
 # out when `rule_content` is None (0.2.183 and earlier sent `null`, which Claude
 # Code rejects with every other update in the response), `destination` defaults
@@ -698,6 +702,30 @@ class PermissionUpdate:
 
 
 @dataclass
+class ToolPermissionContext:
+    """What `can_use_tool` receives besides the tool name and input (0.2.200 field order).
+    `auto_mode_unchecked` (0.2.194) is set when auto mode's check did not run for the call
+    and `ask_when_auto_mode_cannot_check` sent it here instead of refusing it."""
+
+    signal: Any = None
+    suggestions: list[Any] = field(default_factory=list)
+    tool_use_id: str | None = None
+    agent_id: str | None = None
+    blocked_path: str | None = None
+    decision_reason: str | None = None
+    title: str | None = None
+    display_name: str | None = None
+    description: str | None = None
+    auto_mode_unchecked: bool = False
+
+
+class SDKControlSetPermissionModeResponse(TypedDict):
+    """What `ClaudeSDKClient.set_permission_mode()` returns (0.2.195+)."""
+
+    mode: str
+
+
+@dataclass
 class PermissionResultAllow:
     behavior: Literal["allow"] = "allow"
     updated_input: dict[str, Any] | None = None
@@ -715,7 +743,7 @@ class PermissionResultDeny:
 class HookMatcher:
     """No `probability` field: per-tool probability lives inside the callback.
 
-    `on_failure` arrived in 0.2.177 (`types.py:905` of 0.2.193); the stub stores it
+    `on_failure` arrived in 0.2.177 (`types.py:913` of 0.2.200); the stub stores it
     and ignores it, since it replays scripted messages instead of running hooks."""
 
     matcher: str | None = None
@@ -991,10 +1019,13 @@ class ClaudeSDKClient:
     async def interrupt(self) -> None:
         self._require()
 
-    async def set_permission_mode(self, mode: str) -> None:
+    async def set_permission_mode(self, mode: str) -> SDKControlSetPermissionModeResponse | None:
+        """0.2.195+: the mode now in effect (`{"mode": ...}`), as the bundled 2.1.353
+        answered when measured 2026-12-20; the stub never refuses a mode."""
         self._require()
         if self.options is not None:
             self.options.permission_mode = mode
+        return {"mode": mode}
 
     async def set_model(self, model: str | None = None) -> None:
         self._require()
@@ -1066,4 +1097,6 @@ __all__ = [
     "SandboxTlsTerminateConfig", "SandboxFilesystemConfig", "SandboxCredentialsConfig",
     "SandboxCredentialFileEntry", "SandboxCredentialEnvVarEntry", "SandboxAwsPair",
     "SandboxSigv4Config", "SandboxRipgrepConfig",
+    # 0.2.194/0.2.195
+    "ToolPermissionContext", "SDKControlSetPermissionModeResponse",
 ]

@@ -2,9 +2,8 @@
 
 ## Everything follows from one fact
 
-`query()` does not call an API. It spawns a separate `claude` CLI process and
-talks to it over stdio. That subprocess owns a shell, a working directory, and
-a JSONL transcript on local disk.
+`query()` does not call an API. It spawns a separate `claude` CLI process and talks to it over stdio. That subprocess owns a shell, a
+working directory, and a JSONL transcript on local disk.
 
 ```
 client → your app → (stdio) → claude CLI subprocess → HTTPS → api.anthropic.com
@@ -44,14 +43,12 @@ Consequences, all of which shape the deployment:
 | **Hybrid** | per burst, hydrating from a store | project managers, deep research, support agents that resume across hours | a `SessionStore` — **required**, not optional: shutting down without one loses the transcript |
 | **Multi-agent** | one container, several agents | fan-out work | subagent depth and concurrency caps, and a spend cap |
 
-Ephemeral is the default answer. Reach for long-running only when the latency
-of a cold start is the problem, because everything else about it — pinning,
-eviction, memory growth — is harder.
+Ephemeral is the default answer. Reach for long-running only when the latency of a cold start is the problem, because everything else about
+it — pinning, eviction, memory growth — is harder.
 
 ## Patterns from Anthropic's own agent infrastructure
 
-These write-ups describe how Anthropic hosts agents; they are design rationale,
-and the SDK mechanics that implement them are in the docs.
+These write-ups describe how Anthropic hosts agents; they are design rationale, and the SDK mechanics that implement them are in the docs.
 
 - **Decouple the brain from the hands** (Managed Agents, 2026-04-08). Keep three things apart: the
   **session**, a durable, append-only event log that lives outside the context window; the
@@ -103,75 +100,64 @@ and the SDK mechanics that implement them are in the docs.
 | Scaling | `agents per host = (host RAM − overhead) / per-session RAM ceiling`. Measure the ceiling by running a representative session to your target length and recording peak RSS |
 | Network out | HTTPS to `api.anthropic.com`, or your provider's regional endpoint; plus whatever your MCP servers need. In production, route it through an egress proxy that allowlists domains, injects credentials and logs |
 | Network in | an HTTP or WebSocket port on your application, behind a gateway that authenticates. The agent should receive pre-authenticated requests and never validate user tokens itself |
-| Updates | the bundled CLI is pinned to the SDK package version, so updating the SDK is how you update the CLI. Take patch releases continuously; read the changelog before a minor |
+| Updates | the bundled CLI is pinned to the SDK package version, so updating the SDK is how you update the CLI. **Patch releases can include breaking changes** (hosting page, 2026-12-20): read the SDK and Claude Code changelogs before each update. Example: 0.2.194 bundles 2.1.347, where read-only Bash with shell syntax starts needing your permission and a set `CLAUDE_CONFIG_DIR` stops `~/.claude` instructions loading |
 
 ## Cost, in proportion
 
-Token cost typically dominates container cost by an order of magnitude or more: a minimally
-provisioned container runs roughly $0.05/hour, while one long agent session can spend dollars.
-Optimise the ceilings and the isolation before you optimise the instance type.
+Token cost typically dominates container cost by an order of magnitude or more: a minimally provisioned container runs roughly $0.05/hour,
+while one long agent session can spend dollars. Optimise the ceilings and the isolation before you optimise the instance type.
 
-Two figures to date rather than quote. `max_budget_usd` is a **soft** cap: the running estimate can pass
-the value before the query stops, so the instance budget needs headroom above it. And the cache-read
-price depends on which CLI the image carries: the list price for a Sonnet 5.5 cache read is
-**$0.10/Mtok**, which CLI 2.1.301 and 2.1.310 charged (measured 2026-10-17 and 2026-10-24), while the
-2.1.294 bundled with 0.2.165 charged **$0.20/Mtok** (2026-10-11). Pin the SDK version in the image and
-record it beside any cost figure.
+Two figures to date rather than quote. `max_budget_usd` is a **soft** cap: the running estimate can pass the value before the query stops,
+so the instance budget needs headroom above it. And the cache-read price depends on which CLI the image carries: the list price for a Sonnet
+5.5 cache read is **$0.10/Mtok**, which CLI 2.1.301 and 2.1.310 charged (measured 2026-10-17 and 2026-10-24), while the 2.1.294 bundled with
+0.2.165 charged **$0.20/Mtok** (2026-10-11). Pin the SDK version in the image and record it beside any cost figure.
 
-A host that embeds Claude Code and routes the model provider itself sets
-`CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST`: Claude Code then ignores the provider, endpoint and credential
-variables in settings files and the model-selection keys in managed settings. Large requests are
-gzip-compressed from 2.1.300 (`CLAUDE_CODE_GZIP_REQUEST_BODIES=0` for a proxy that cannot decompress).
-Compaction fixes worth a CLI floor when a `SessionStore` resumes sessions across containers: 2.1.300
-(resume after compaction lost messages), 2.1.304 and 2.1.310 (less memory and a sooner first request on large compacted sessions), 2.1.311 (a standard-context request past 200K tokens compacts and continues).
+A host that embeds Claude Code and routes the model provider itself sets `CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST`: Claude Code then ignores
+the provider, endpoint and credential variables in settings files and the model-selection keys in managed settings. Large requests are
+gzip-compressed from 2.1.300 (`CLAUDE_CODE_GZIP_REQUEST_BODIES=0` for a proxy that cannot decompress). Compaction fixes worth a CLI floor
+when a `SessionStore` resumes sessions across containers: 2.1.300 (resume after compaction lost messages), 2.1.304 and 2.1.310 (less memory
+and a sooner first request on large compacted sessions), 2.1.311 (a standard-context request past 200K tokens compacts and continues).
 
-**Bedrock, Vertex, Foundry (from the changelog).** From 2.1.311 Claude Code there loads model settings from a signed file on
-downloads.claude.ai (`CLAUDE_CODE_MODEL_CATALOG=off` for an image without that egress); from 2.1.312 a model name it does not
-recognise gets the shorter system prompt (`CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT=0` keeps the full one; 2.1.330 extends that to
-unknown names containing "sonnet" or "haiku"). **2.1.327–2.1.330** (paraphrased): auto mode reaches Opus 4.6 and Sonnet 4.6 on
-Bedrock, Agent Platform, Foundry and the Claude apps gateway (2.1.328); `CLAUDE_STREAM_IDLE_TIMEOUT_MS` now extends the
-five-minute connection cap behind gateways, custom base URLs and cloud providers; **an Agent SDK session on a third-party
-provider, or with telemetry or feature flags off, ends the turn when it is closed with a question still open** (2.1.328);
-`claude -p` on Agent Platform honours a `fastMode` setting and bills it (2.1.330). **2.1.331–2.1.333:** Code Mode reaches
-terminal sessions on Bedrock, Agent Platform, Foundry and Claude Platform on AWS; the `sonnet`/`opus` aliases moved per provider
-(`../../agent-review/references/model-policy.md`); Bedrock subagents fall back to the model's own profile; a gateway's 429 for a
-reached spend limit carries `error.details.error_code: spend_limit_reached`, a timed-out `awsAuthRefresh`/`gcpAuthRefresh` no
-longer counts as a sign-in, and `awsCredentialExport` gives up after 10 minutes. **2.1.335–2.1.337** (bundled with the pinned
-0.2.190): `--model default` in a headless run on Bedrock (Mantle) no longer fails when the newest Opus isn't enabled; after
-compaction on a third-party provider Claude still knows which MCP tools it had loaded; subagent progress summaries on Mantle and
-Claude Platform on AWS cost far fewer tokens. **2.1.339**: after a server error cuts off a reply on Vertex or Foundry, `claude -p`
-and subagents pause between retries and use the whole retry limit. **2.1.340–2.1.346** (bundled with 0.2.193): `customHeadersHelper`
-(2.1.341, settings) runs a command that adds headers to model requests, for a gateway that needs a short-lived token (refreshed every
-`CLAUDE_CODE_CUSTOM_HEADERS_HELPER_TTL_MS`, five minutes by default); a resumed session behind an `ANTHROPIC_BASE_URL` gateway keeps
-its model id (2.1.345); gateway requests carry `cc_entrypoint` in `metadata.user_id` (`CLAUDE_CODE_ATTRIBUTION_HEADER=0` omits it);
-a command `timeout` over 10 minutes is no longer cut short in `-p` and SDK runs (2.1.346). **Release notes:** Sonnet 4.5 is retired
-everywhere except Amazon Bedrock (`bedrock-runtime`), where the `sonnet` alias still resolves to it; Claude Managed Agents is in
-beta on Amazon Bedrock (2026-12-01); a Terraform provider is in beta (2026-12-03); and Claude Enterprise **inference hooks**
-gained file checks in beta (2026-12-04) — the server-side layer Anthropic's honeytokens post builds on, which an SDK host can
-only approximate with its own hooks (`secure-deployment.md`); Managed Agents can call an OAuth-protected MCP server under their
-own identity with **workload authorization grants** (beta on request, 2026-12-08). **2026-12-09:** Managed Agents custom tools take a
-permission policy (`auto`, the server checks each call; `always_ask`), a self-hosted agent can be paused, and a session created with
-`async_tools: {"type": "enabled"}` (beta) keeps working and answering while its tool calls run; it stays `running` meanwhile, so
-runtime is billed even while a call waits on you. The Agent SDK has no such switch (`../../agent-design/references/tool-design.md`). An Enterprise Admin Console OTLP endpoint
-overrides the host's OpenTelemetry variables (`observability-otel.md`).
+**Bedrock, Vertex, Foundry and gateways (from the changelog).** From 2.1.311 Claude Code there loads model settings from a signed file on
+downloads.claude.ai (`CLAUDE_CODE_MODEL_CATALOG=off` for an image without that egress); a model name it does not recognise gets the shorter
+system prompt (`CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT=0` keeps the full one). **2.1.327–2.1.339:** `CLAUDE_STREAM_IDLE_TIMEOUT_MS` extends the
+five-minute connection cap behind gateways, custom base URLs and cloud providers; **an SDK session on a third-party provider, or with
+telemetry or feature flags off, ends the turn when it is closed with a question still open** (2.1.328); a gateway's
+429 for a reached spend limit carries `error.details.error_code: spend_limit_reached`; `awsCredentialExport` gives up after 10 minutes;
+after a server error on Vertex or Foundry `claude -p` uses the whole retry limit (2.1.339). **2.1.340–2.1.346:** `customHeadersHelper`
+(settings) adds headers for a gateway that needs a short-lived token (`CLAUDE_CODE_CUSTOM_HEADERS_HELPER_TTL_MS`, five minutes); gateway
+requests carry `cc_entrypoint` in `metadata.user_id` (`CLAUDE_CODE_ATTRIBUTION_HEADER=0` omits it); a command `timeout` over 10 minutes is
+no longer cut short (2.1.346). **2.1.347–2.1.353:** gateway requests carry one more beta header (2.1.347; a proxy that refuses it with a 403
+broke every message until 2.1.348); with `ANTHROPIC_AUTH_TOKEN` and a custom base URL, `x-api-key` is now set only by `ANTHROPIC_API_KEY`,
+`apiKeyHelper` or a custom header (2.1.353: set one if the proxy answers 401); a turn whose model the gateway refuses moves to the previous
+model, and `Switched to <fallback> because <model> is not available` can happen without a configured chain
+(`CLAUDE_CODE_DISABLE_MODEL_ACCESS_FALLBACK=1` fails instead; `../../agent-review/references/model-policy.md`); Opus 4.1 retirement
+warnings. **Platform (2026-12-18):** the API's TLS certificates move to P-384 keys and TLS 1.3 will be required: a gateway or proxy on TLS
+1.2 without P-384 should enable TLS 1.3 now, and pinned certificates need checking. **Release notes:** Sonnet 4.5 is retired everywhere
+except Amazon Bedrock (`bedrock-runtime`), where the `sonnet` alias still resolves to it; Claude Managed Agents is in beta on Amazon Bedrock
+(2026-12-01); a Terraform provider is in beta (2026-12-03); and Claude Enterprise **inference hooks** gained file checks in beta
+(2026-12-04) — the server-side layer Anthropic's honeytokens post builds on, which an SDK host can only approximate with its own hooks
+(`secure-deployment.md`); Managed Agents can call an OAuth-protected MCP server under their own identity with **workload authorization
+grants** (beta on request, 2026-12-08). **2026-12-09:** Managed Agents custom tools take a permission policy (`auto`, the server checks each
+call; `always_ask`), a self-hosted agent can be paused, and a session created with `async_tools: {"type": "enabled"}` (beta) keeps working
+and answering while its tool calls run; it stays `running` meanwhile, so runtime is billed even while a call waits on you. The Agent SDK has
+no such switch (`../../agent-design/references/tool-design.md`). An Enterprise Admin Console OTLP endpoint overrides the host's
+OpenTelemetry variables (`observability-otel.md`).
 
-**Claude Models on Google Cloud (Anthropic managed)** — a new provider page, read 2026-11-17 — is the Claude API run by
-Anthropic and reached through your Google Cloud project, distinct from Google Cloud's Agent Platform. It needs Claude Code
-2.1.307+ (any current SDK's bundled CLI), Application Default Credentials or `GOOGLE_APPLICATION_CREDENTIALS` with the
-`roles/claude.user` role, and in the SDK's `env`: `CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD=1`,
-`ANTHROPIC_GOOGLE_CLOUD_PROJECT`, `ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID` (`wrkspc_…`), optionally
+**Claude Models on Google Cloud (Anthropic managed)** — a new provider page, read 2026-11-17 — is the Claude API run by Anthropic and
+reached through your Google Cloud project, distinct from Google Cloud's Agent Platform. It needs Claude Code 2.1.307+ (any current SDK's
+bundled CLI), Application Default Credentials or `GOOGLE_APPLICATION_CREDENTIALS` with the `roles/claude.user` role, and in the SDK's `env`:
+`CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD=1`, `ANTHROPIC_GOOGLE_CLOUD_PROJECT`, `ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID` (`wrkspc_…`), optionally
 `ANTHROPIC_GOOGLE_CLOUD_LOCATION` (default `global`), `ANTHROPIC_GOOGLE_CLOUD_BASE_URL` for a gateway and
-`CLAUDE_CODE_SKIP_ANTHROPIC_GOOGLE_CLOUD_AUTH=1` when the gateway attaches credentials. Defaults are Opus 5.5, Sonnet 5.5 and
-Haiku 4.5 (pin `model` anyway); fast mode, Remote Control, cloud sessions, claude.ai connectors and server-managed settings
-are unavailable; `allowedProviders` names it `"anthropicGoogleCloud"`.
+`CLAUDE_CODE_SKIP_ANTHROPIC_GOOGLE_CLOUD_AUTH=1` when the gateway attaches credentials. Defaults are Opus 5.5, Sonnet 5.5 and Haiku 4.5 (pin
+`model` anyway); fast mode, Remote Control, cloud sessions, claude.ai connectors and server-managed settings are unavailable;
+`allowedProviders` names it `"anthropicGoogleCloud"`.
 
-**When agents are the main clients of your repository.** Anthropic's source-control team reports
-that agents and jobs became nearly all of its monorepo's clients (merges grew more than tenfold in
-four months) and drew three lessons that carry over to any fleet of coding agents: a merge queue
-behind a **global lock** does not scale, so invest in post-merge and pre-deploy automated testing
-instead; expose every source-control query an agent needs (history, blame, file at a revision) as an
-**API**, so a job often needs no checkout at all; and expect many short, always-online clients
-rather than a few long-lived ones. Its system is internal; the lessons are what to borrow.
+**When agents are the main clients of your repository.** Anthropic's source-control team reports that agents and jobs became nearly all of
+its monorepo's clients (merges grew more than tenfold in four months) and drew three lessons that carry over to any fleet of coding agents:
+a merge queue behind a **global lock** does not scale, so invest in post-merge and pre-deploy automated testing instead; expose every
+source-control query an agent needs (history, blame, file at a revision) as an **API**, so a job often needs no checkout at all; and expect
+many short, always-online clients rather than a few long-lived ones. Its system is internal; the lessons are what to borrow.
 
 ## Known limitations worth planning around
 
@@ -209,22 +195,25 @@ rather than a few long-lived ones. Its system is internal; the lessons are what 
   `claude auth login` exits 1 when it can't save the login. Another reason a hosted agent runs on an API key.
 - **A store resume keeps the OS login** (0.2.191+): the SDK sets `CLAUDE_SECURESTORAGE_CONFIG_DIR` unless you did, so the
   resumed CLI still finds a macOS keychain sign-in; the redacted `.credentials.json` copy stays for older CLIs (`c80cb8b`).
+- **A cancelled close used to leave Claude Code running.** Up to 0.2.195 a raw asyncio cancellation of `disconnect()`/`close()`
+  (`asyncio.wait_for`, a cancelled task) got past the SDK's shield and skipped stopping the CLI; from 0.2.196 (#1632) it is stopped
+  anyway, the cancellation can take about 10 seconds, and a second cancel stops it at once (not measured here).
 - `SessionStore` mirror writes are best-effort: when a batch cannot be
   delivered the SDK drops it, emits a `{"type": "system", "subtype":
   "mirror_error"}` message and continues. Alert on those if durability matters.
 
 ## Where to start
 
-The hosting cookbook has deployable code for local Docker, Modal and Kubernetes. Choose a session
-pattern here, a deployment target there, and run `deploy_check.py` before you build the image.
+The hosting cookbook has deployable code for local Docker, Modal and Kubernetes. Choose a session pattern here, a deployment target there,
+and run `deploy_check.py` before you build the image.
 
 ---
 
 Sources: <https://code.claude.com/docs/en/agent-sdk/hosting> (the subprocess model, state on local disk, the four session patterns, provisioning, resources, network, scaling, cost, known
 limitations), <https://code.claude.com/docs/en/agent-sdk/session-storage> (SessionStore, dual-write, `mirror_error`), <https://code.claude.com/docs/en/agent-sdk/sessions>,
 <https://code.claude.com/docs/en/agent-sdk/quickstart> (the install note about the bundled binary), <https://code.claude.com/docs/en/agent-sdk/python#bash> (the background-command limit),
-<https://code.claude.com/docs/en/permission-modes>, <https://platform.claude.com/docs/en/about-claude/models/overview> (cache-read percentages); `claude-agent-sdk` 0.2.193
-`_internal/transport/subprocess_cli.py:452` (`_find_cli`, CLI discovery), `types.py:2740` (`cwd`), `:3072` (`session_store`), `:2700` (`max_budget_usd`), `:2669` (`permission_mode`);
+<https://code.claude.com/docs/en/permission-modes>, <https://platform.claude.com/docs/en/about-claude/models/overview> (cache-read percentages); `claude-agent-sdk` 0.2.200
+`_internal/transport/subprocess_cli.py:501` (`_find_cli`, CLI discovery), `types.py:2725` (`cwd`), `:3090` (`session_store`), `:2685` (`max_budget_usd`), `:2654` (`permission_mode`);
 <https://code.claude.com/docs/en/claude-models-on-google-cloud-anthropic-managed> (read 2026-11-17), <https://code.claude.com/docs/en/model-config> (that provider's defaults), the
 `settings-reference` page (`allowedProviders`); <https://code.claude.com/docs/en/env-vars> (`CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST`), <https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md>
 (2.1.300–2.1.346 as dated above); <https://code.claude.com/docs/en/settings-reference> and <https://code.claude.com/docs/en/env-vars> (2026-12-13, `customHeadersHelper` and its TTL);
@@ -246,4 +235,6 @@ experiments); <https://code.claude.com/docs/en/agent-sdk/claude-code-features> (
 network levels, a hostname-logging egress proxy). The $0.20/Mtok cache-read price of the bundled CLI 2.1.294 was measured by this plugin on 2026-10-11, the $0.10/Mtok of 2.1.301 on 2026-10-17 and of
 2.1.310 on 2026-10-24. <https://platform.claude.com/docs/en/release-notes/overview> (2026-12-08: workload authorization grants; 2026-12-05: the 2026-12-03 Terraform provider and 2026-12-04
 inference-hook file checks; 2026-12-01: Managed Agents on Bedrock, the 2026-11-30 Sonnet 4.5 retirement; 2026-11-12: self-hosted Managed Agents, Dreams on Fable 5.2).
-Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs.
+Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs. Re-read 2026-12-20 against claude-agent-sdk 0.2.200 / Claude Code 2.1.353 docs
+(<https://code.claude.com/docs/en/agent-sdk/hosting> 2026-12-20, patch releases can break; the 2.1.347–2.1.353 changelog; <https://github.com/anthropics/claude-agent-sdk-python/commit/c3ed7cf>
+(cancelled close, v0.2.196, read 2026-12-20); the platform release notes, 2026-12-18, P-384 and TLS 1.3).

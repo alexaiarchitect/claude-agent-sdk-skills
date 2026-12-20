@@ -68,6 +68,23 @@ failure nobody can act on.
   (`no_tool` naming a tool the agent does not have, a `regex` matching
   anything). `validate_cases.py` finds these as `EVC020` and `EVC060`.
 
+## When every model passes
+
+A case that every model you try now passes no longer separates them. Customer
+teams in *How six teams evaluate new models* (2026-12-17, article #77) treat the
+eval as something to maintain: read how a new model handles the hardest cases,
+retire the saturated ones and write harder ones in the same area. Here
+"retire" means moving the case to `regression`, not deleting it (above).
+
+## Where new cases come from
+
+Corrections are the best source. *The path to an AI-native SDLC: where and how
+to start* (2026-12-17, article #78) points the agent at saved session
+transcripts and has it list the tasks people gave, where they corrected it, and
+the model, settings and cost involved; each correction is a candidate case. Add
+incidents, reverts and bugs that review missed. `/agent-sdk:agent-debug` imports
+a saved session as a case.
+
 ## Compare runs on the same version of the suite
 
 A score moves when the agent changes, and also when the cases change.
@@ -105,4 +122,9 @@ Sources: `lib/agent_sdk_skills/evalcase.py` (`iter_cases`, `case_summary`,
 `.dev/CONTRACTS.md` §1 (the `name` key and how results are keyed);
 <https://claude.com/resources/articles/how-anthropics-engineers-turn-ideas-into-ai-agents>
 ("How Anthropic's engineers turn ideas into AI agents", 2026-12-07, a versioned and locked set, correcting wrong
-cases before comparing, a held-out set checked before each release; no figures).
+cases before comparing, a held-out set checked before each release; no figures);
+<https://claude.com/resources/articles/how-teams-evaluate-new-models> ("How six teams evaluate new models", 2026-12-17,
+retiring tasks every model passes and writing harder ones; customer stories, method only, no figures);
+<https://claude.com/resources/articles/the-path-to-an-ai-native-sdlc-where-and-how-to-start> ("The path to an AI-native
+SDLC: where and how to start", 2026-12-17, corrections found in saved transcripts, incidents and reverts as cases; method
+only, no figures).

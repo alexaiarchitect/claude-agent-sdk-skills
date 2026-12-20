@@ -125,14 +125,13 @@ for yours.
 
 ## Every component is an assumption
 
-The same article's principle: "every component in a harness encodes an
-assumption about what the model can't do on its own." Those assumptions go
-stale as models improve. When the article's author moved to a newer model, he
-removed the sprint structure (the model decomposed work itself), kept the
-planner (without it the generator under-scoped), and ran the evaluator once at
-the end. That is the default here: one evaluation of finished work, and none at
-all when the model does the task reliably alone. Evaluate earlier stages only if
-your evals show that errors there survive to the end.
+The same article's principle: "every component in a harness encodes an assumption about
+what the model can't do on its own." Those assumptions go stale as models improve. When
+the article's author moved to a newer model, he removed the sprint structure (the model
+decomposed work itself), kept the planner (without it the generator under-scoped), and ran
+the evaluator once at the end. That is the default here: one evaluation of finished work,
+and none at all when the model does the task reliably alone. Evaluate earlier stages only
+if your evals show that errors there survive to the end.
 
 So:
 
@@ -149,9 +148,9 @@ anxiety") are dated; current model facts come from the platform models overview.
 
 ## Oversight means being able to step in
 
-Nobody can approve every action of a run that lasts for hours. *Measuring AI agent
-autonomy in practice* (2026-02-18, article #69) found that experienced Claude Code
-users approve more automatically and also interrupt more often; oversight, it argues,
+Nobody can approve every action of a run that lasts for hours ([unattended-runs.md](unattended-runs.md)
+maps what takes over each job). *Measuring AI agent autonomy in practice* (2026-02-18, article #69) found that
+experienced Claude Code users approve more automatically and also interrupt more often; oversight, it argues,
 is "being in a position to intervene when it matters". In an SDK agent:
 
 - **Make the run visible** (the message stream, OpenTelemetry) and **stoppable**:
@@ -224,7 +223,7 @@ exited stops its background commands, monitors and scheduled wakeups unless a su
 still running, so a worker can't use a monitor as its timer; keep timers in the app's own
 store. `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` in `env` opts out. Background shell commands
 have their own default limit, which `BASH_DEFAULT_BACKGROUND_TIMEOUT_MS` in `env` lengthens
-(changelog 2.1.336; not on the env-vars page as of 2026-12-13). The CLI may write `keep_alive`
+(changelog 2.1.336; not on the env-vars page as of 2026-12-20). The CLI may write `keep_alive`
 lines into stream-json output: the Python SDK drops unknown types, but code reading a raw
 stream or a saved trace should skip them. Compaction no longer re-attaches uploaded files
 and saved tool results; Claude reads them again when it needs them.

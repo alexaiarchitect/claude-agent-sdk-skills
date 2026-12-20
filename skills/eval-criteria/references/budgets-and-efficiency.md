@@ -45,7 +45,12 @@ table. Two consequences:
 
 * **It is a session running total.** In a multi-turn case the runner records
   `cost_delta` per turn; the grader reads the case total, which is the last
-  `total_cost_usd` of the session.
+  `total_cost_usd` of the session. One call can also yield several results when
+  background work outlives the final turn: `total_cost_usd` and `model_usage`
+  stay running totals (keep the last nonzero value, never sum them), while
+  `usage.output_tokens` covers one turn and is summed across results. If Claude
+  Code stopped background subagents at its wait cap, the last result can leave
+  out what they spent (cost-tracking page, 2026-12-20).
 * **On a subscription nothing is billed.** The figure is an API-equivalent
   estimate; what the run actually spends is plan usage. Reports label the
   basis, and a budget grader still works — it is comparing runs against each
@@ -148,3 +153,4 @@ https://claude.com/resources/articles/building-always-on-agents ("Building alway
 volume tuned with evals, start quiet; Anthropic's architecture guidance, no Agent SDK mention).
 Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.
+Re-read 2026-12-20 against claude-agent-sdk 0.2.200 / Claude Code 2.1.353 docs (https://code.claude.com/docs/en/agent-sdk/cost-tracking, several results for one call).

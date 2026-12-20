@@ -93,58 +93,41 @@ python3 ${CLAUDE_SKILL_DIR}/scripts/check_env.py <project-dir>
 
 reports the credential and its source, the cost basis, the interpreter and SDK version, and the model with its policy grade, and
 exits 1 with the blockers listed when a run would fail. It also prints which versions the plugin was checked against —
-`claude-agent-sdk` **0.2.193** with its bundled Claude Code **2.1.346** — and raises **`ENV003`** at info level when the installed
+`claude-agent-sdk` **0.2.200** with its bundled Claude Code **2.1.353** — and raises **`ENV003`** at info level when the installed
 SDK is *newer* than that target. `ENV003` is never an error: a newer SDK is expected to work, and the note exists so a surprising
 behaviour can be attributed to the version gap instead of to the agent. The minimum supported SDK stays 0.2.140. The documentation
-behind this plugin's references was read at Claude Code **2.1.346** (docs re-read 2026-12-13: 90 of 91 pages changed, most only by a
-new `agent:` front-matter block, and five are new: `sandbox-setup`, `sandbox-reference`, `sandbox-troubleshooting`,
-`sandbox-admin-config`, `eval-builder`; before that 2.1.339 on 2026-12-08 and 2.1.337 on 2026-12-05). Read and bundled agree again,
-so a 2.1.340–2.1.346 behaviour named in these references reaches an SDK agent on 0.2.193. **0.2.191** (2026-12-10, CLI 2.1.341),
-**0.2.192** (2026-12-11, 2.1.345) and **0.2.193** (PyPI 2026-12-11, no git tag, 0.2.192's code, bundles 2.1.346): a resume with the
-bundled CLI passes `--await-initialize`, and an empty prompt stream keeps stdin open while a run is under way, so a resumed deferred
-call reaches your hooks (`57b4e4b`; with `cli_path` pass the flag yourself; `agent-harness/references/hooks-catalog.md`); with
-`session_store` set, `continue_conversation` no longer sends `--continue` (`6a1d71e`); a blank `PermissionResultDeny` message goes
-out as a sentence naming the tool; the `sandbox` option merges into `settings` key by key instead of replacing its block, and
-`SandboxSettings` declares 13 keys (eight new exported `TypedDict`s, 159 → 167 exports; `agent-deploy/references/secure-deployment.md`);
-a store resume keeps the OS credential store login (`CLAUDE_SECURESTORAGE_CONFIG_DIR`). `types.py` grew 205 lines (3,025 → 3,230), so
-every citation past line 312 moved. Unreleased on `main` as of 2026-12-13 (`fbab8c5`, 52 options): `ask_when_auto_mode_cannot_check`
-(`agent-harness/references/permission-model.md`), `wait_for_background_agents` (`agent-harness/references/subagent-design.md`), and
-`disconnect()` ending a running `receive_response()` loop where 0.2.193 raises on the next read. TypeScript-only, not followed here:
-`settingsDelivery`, the `/core` exports, `applyFlagSettings()`. **0.2.190** (2026-12-04, bundled 2.1.337) sends most valued options
-as one `--flag=value` argument, while `--settings` and plain-valued `extra_args` stay two arguments (argv measured 2026-12-05).
-0.2.177 is the first SDK API change since 0.2.166 (`HookMatcher.on_failure`); **0.2.181 and 0.2.182** add the `client_app` option
-(the 50th field, `types.py:3108` in 0.2.193; `agent-review/references/options-reference.md`), read the CLI version from its `init`
-message and make settings that cannot be loaded raise `CLIConnectionError`; **0.2.183** (2026-11-16) adds `user_message_uuid` and
-`user_message_uuids` to `AssistantMessage`, `ResultMessage` (21 fields) and `StreamEvent`
-(`agent-harness/references/context-and-settings.md`). **0.2.184** (2026-11-18, bundles 2.1.327) ships the `PermissionUpdate` wire
-fix (`8ed58af`): 0.2.183 and earlier sent a whole-tool rule as `"ruleContent": null`, which Claude Code rejected; 0.2.184 omits
-`ruleContent` when `rule_content` is None, sends `destination` as `"session"` when unset, raises `ValueError` on a missing
-`rules`/`behavior`/`mode`/`directories` or an unknown `type`, and sends an allow's updates all or none
-(`agent-harness/references/permission-model.md`); `types.py` grew by 38 lines (2,986 → 3,024), so every line citation moved again.
-**0.2.185–0.2.187** (2026-11-19 to 2026-11-20) only bump the bundled CLI to 2.1.328, 2.1.329 and 2.1.330. **0.2.188 and 0.2.189**
-(2026-11-23 and 2026-11-25) do the same for 2.1.331 and 2.1.332: `types.py`, `_internal/query.py`, `client.py` and `__init__.py` are
-byte-identical to 0.2.187, so no citation moved. No release since 0.2.178 has a changelog entry (see the GitHub release pages). The
-TypeScript SDK 0.3.332's `setPermissionMode()` now resolves `{ mode }` and 0.3.333 sends MCP servers in the initialize request by
-default; Python's `set_permission_mode()` still returns `None`. The **Ultra** plan appears in every docs list of subscription plans.
+behind this plugin's references was read at Claude Code **2.1.353** (docs re-read 2026-12-20: 65 pages changed, none new; before
+that 2.1.346 on 2026-12-13 and 2.1.339 on 2026-12-08). Read and bundled agree, so a 2.1.347–2.1.353 behaviour named in these
+references reaches an SDK agent on 0.2.200. **0.2.194** (2026-12-15, CLI 2.1.347) adds `wait_for_background_agents` and
+`ask_when_auto_mode_cannot_check` (52 options; `agent-review/references/options-reference.md`) with
+`ToolPermissionContext.auto_mode_unchecked`, and `disconnect()` inside a `receive_response()` loop ends the loop (unread messages
+are dropped) where 0.2.193 raised on the next read. **0.2.195** (PyPI only, no git tag, CLI 2.1.348; wheel compared 2026-12-20):
+`set_permission_mode()` returns the mode in effect (`{"mode": ...}`, or `None`; `agent-harness/references/permission-model.md`),
+`fork_session()` keeps messages holding U+2028, U+2029 or U+0085, and five docstrings are corrected. **0.2.196** (CLI 2.1.349): the CLI
+is stopped even when `disconnect()`/`close()` is cancelled (`agent-deploy/references/hosting-options.md`). **0.2.198** (CLI 2.1.351):
+`NotRequired`/`Required` tool inputs are honoured under `from __future__ import annotations`
+(`agent-harness/references/mcp-patterns.md`), `UserMessage.tool_use_result` is typed `Any`, and a fork of a compacted session keeps
+what the compaction kept. 0.2.197, 0.2.199 and 0.2.200 only bump the CLI (2.1.350, 2.1.352, 2.1.353). `types.py` grew 44 lines
+(3,230 → 3,274), so every citation from line 292 on moved; exports 167 → 168. Only 0.2.194 has a CHANGELOG entry.
+**0.2.191–0.2.193** (2026-12-10/11, CLI 2.1.341–2.1.346): a bundled-CLI resume passes `--await-initialize` (`57b4e4b`); with
+`session_store` set `continue_conversation` no longer sends `--continue`; a blank `PermissionResultDeny` message becomes a sentence;
+the `sandbox` option merges into `settings` key by key and declares 13 keys (`agent-deploy/references/secure-deployment.md`); a store
+resume keeps the OS credential store login. **0.2.190** sends most valued options as one `--flag=value` argument (argv measured
+2026-12-05). Earlier: 0.2.177 `HookMatcher.on_failure`; 0.2.181/0.2.182 `client_app` (the 50th field, `types.py:3126` in 0.2.200),
+the CLI version from `init`, fail-closed settings; 0.2.183 the `user_message_uuid(s)` fields
+(`agent-harness/references/context-and-settings.md`); 0.2.184 the `PermissionUpdate` wire fix (`8ed58af`;
+`agent-harness/references/permission-model.md`). TypeScript only, not followed here: `settingsDelivery`, the `/core` exports,
+`applyFlagSettings()`, MCP servers in the initialize request, `readRegistryPolicy`, the `peer` origin's `body`/`senderTaskId`.
+The **Ultra** plan appears in every docs list of subscription plans.
 
 A `claude -p` (or SDK) child that cannot start fails loudly: from 2.1.314 `-p` prints the error and exits 1 (it used to
 exit 0), and this plugin measured on 2026-11-02 six bad flags or configs that each exited 1 on 2.1.310 and 2.1.316, the
-SDK raising `ProcessError` (`exit_code=1`). **`init` capabilities** (read them all with `.get()`, require none): 14 on
-2.1.316/2.1.318 (adding `ask_user_question_unanswered_v1`); 2.1.319 sends 15 `capabilities`, adding
-`mcp_call_check_permissions_v1` (undocumented; recorded, never required), as does 2.1.321; 2.1.325 sends 19
-`capabilities` (four undocumented ones added; `original_cwd`/`additional_directories` dropped); **2.1.326 and 2.1.327
-send 20** (adding `silent_resend_files_v1`; 29 keys, 30 with `user_message_uuids` after a uuid-stamped first prompt);
-**2.1.330 sends 22** (adding `get_usage_detached_v1` and `withdrawn_tools_v1`) and a new undeclared
-`served_by_anthropic: true` key (31 keys with a uuid prompt), the uuid still echoed and the `-p` JSON still 26 keys
-(measured 2026-11-21); **2.1.332 sends 23** (adding `mcp_call_soft_error_result_v1`) and a new undeclared
-`sandbox_enabled: false` (32 keys with a uuid prompt), the uuid still echoed and the `-p` JSON still 26 keys (measured
-2026-11-28); **2.1.333 sends 23** and adds an undocumented ISO `written_at` key to `init` and `result` (33 `init` keys
-with a uuid prompt), **2.1.334 sends 24** (adding the undocumented `lifecycle_idle_v1`), the uuid echoed on 2.1.333
-(measured 2026-12-01); **2.1.337 sends 25** (`comment_images_v1` and `file_attachments_keep_existing_v1` added,
-`silent_resend_files_v1` gone), 33 `init` keys through the SDK and 32 from `-p`, `written_at` on `init` and `result`, no
-`keep_alive` line, the uuid echoed (measured 2026-12-05); **2.1.339 sends 27** (`rewind_replaces_restart_v1` and
-`draft_activity_no_model_request_v1` added, both undocumented), still 32 keys from `-p` (measured 2026-12-08); **2.1.346 sends the
-same 27**, 33 `init` keys through the SDK (measured 2026-12-13). The
+SDK raising `ProcessError` (`exit_code=1`). **`init` capabilities** (read them all with `.get()`, require none):
+13 on 2.1.310, 14 on 2.1.316/2.1.318, 15 on 2.1.319/2.1.321, 19 on 2.1.325, 20 on 2.1.326/2.1.327, 22 on 2.1.330, 23 on
+2.1.332/2.1.333, 24 on 2.1.334, 25 on 2.1.337, 27 on 2.1.339 and 2.1.346, **33 on 2.1.353** (six undocumented ones added, none
+removed; measured 2026-12-20). Undeclared keys come and go (`served_by_anthropic` from 2.1.330, `sandbox_enabled` from 2.1.332, an
+ISO `written_at` on `init` and `result` from 2.1.333; `original_cwd` and `additional_directories` were absent in the 2026-12-20
+capture), and the prompt uuid is echoed on every version since 2.1.326. The
 `tools`, `agents` and `plugins` lists are flag-gated, not versioned: on the same 2.1.332 binary `WebFetch`,
 `McpTaskCheck` and the `web-fetch` agent changed between 2026-11-28 and 2026-12-01
 (`agent-harness/references/subagent-design.md`), so never pin them. From 2.1.317 `claude -p` exits 1 when a full disk
@@ -200,7 +183,7 @@ the claude.ai Project usage is reported under, beating the `attributionProject` 
 on a direct Claude API connection), `CLAUDE_CODE_DISABLE_POWERSHELL_PARSER_OVERLAP=1` (changelog 2.1.333). Not new, but
 newly used: `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` (default 8) now also stops an `asyncRewake` hook that keeps exiting 2, and
 `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` now also keeps an SDK session's background work alive after its host is gone
-(changelog 2.1.333). `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` defaults to "at least 20"; on native-1M models
+(changelog 2.1.333). On native-1M models
 `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` now makes the default window 1M (the new 400K `auto` window, 2.1.334:
 `agent-harness/references/context-and-settings.md`). From 2.1.333 `--allowedTools`/`--tools` must be one comma-joined
 value (Python already joins) and stream-json output may carry `keep_alive` lines, which 0.2.189 skips (changelog).
@@ -221,6 +204,16 @@ From 2.1.339 (changelog) a number with a unit is read as written (`64k` is 64000
 ignored, so the default applies: pass plain milliseconds or token counts in `env`, which mean the same on every version.
 `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1` (changelog 2.1.339) silences the question shown when a session continues on
 another account.
+
+**New on 2026-12-20** (env-vars page read 2026-12-20 unless marked changelog): `CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY` (2.1.348+;
+how many tool calls of one reply run at once, no cap when unset), `CLAUDE_CODE_RESTORE_CONFIG_FROM_BACKUP=1` (2.1.348; `-p`
+restores a damaged `~/.claude.json` from a backup instead of exiting 1), `CLAUDE_CODE_ENABLE_DEPRECATED_ADVISOR=1` (2.1.353; the
+advisor turns off in January 2027, `agent-review/references/model-policy.md`), `CLAUDE_CODE_DISABLE_MODEL_ACCESS_FALLBACK=1` (fail
+instead of switching to a model Claude Code picks; 2.1.285+, the page's wording widened). Numeric variables now accept `2e3` and `64_000`. From 2027-02-16
+`CLAUDE_CODE_AUTO_MODE_SERVER=0` no longer opts out outside cloud sessions (`agent-harness/references/permission-model.md`). With
+`CLAUDE_CONFIG_DIR` set, `~/.claude` instructions no longer load (changelog 2.1.347; measured 2026-12-20 on 2.1.353). Concurrency: the
+changelog for 2.1.349 raises the `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` default from 20 to 64 (32 on a machine with at most 4 GB of memory),
+while the env-vars and subagents pages still say "at least 20" (both read 2026-12-20).
 
 ---
 
@@ -245,6 +238,8 @@ read 2026-12-01; <https://code.claude.com/docs/en/env-vars> ("Environment variab
 0.3.335–0.3.337, <https://github.com/anthropics/claude-agent-sdk-python/releases/tag/v0.2.190> and the v0.2.189...v0.2.190 compare (the `settings` docstring, the `--flag=value` transport), sdk `main`
 `6a1d71e`; the 2.1.337 init, uuid echo and transport argv measured 2026-12-05; npm dist-tags and PyPI read 2026-12-05; <https://code.claude.com/docs/en/env-vars> ("Environment variables", 2026-12-08,
 the variables above), the 2.1.339 changelog section, sdk `main` `57b4e4b`, the 2.1.339 init from `claude -p` measured 2026-12-08; the 2.1.340–2.1.346 changelog sections,
-<https://github.com/anthropics/claude-agent-sdk-python/compare/v0.2.190...v0.2.192> and PyPI 0.2.193 (2026-12-11), sdk `main` `fbab8c5` (unreleased commits `ae0240b`, `cbb3dae`); the 2.1.346 init and
-offline transport argv measured 2026-12-13.
-Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs.
+<https://github.com/anthropics/claude-agent-sdk-python/compare/v0.2.190...v0.2.192> and PyPI 0.2.193 (2026-12-11), sdk `main` `fbab8c5` (then-unreleased commits `ae0240b`, `cbb3dae`; released in 0.2.194); the 2.1.346 init and
+offline transport argv measured 2026-12-13; <https://github.com/anthropics/claude-agent-sdk-python/compare/v0.2.192...v0.2.200> (read 2026-12-20, the
+releases above; the untagged 0.2.195 wheel from PyPI compared file by file), <https://code.claude.com/docs/en/env-vars> ("Environment variables", 2026-12-20, the variables above), the
+2.1.347–2.1.353 changelog sections; the 2.1.353 init measured 2026-12-20.
+Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs. Re-read 2026-12-20 against claude-agent-sdk 0.2.200 / Claude Code 2.1.353 docs.

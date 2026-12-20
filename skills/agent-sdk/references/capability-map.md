@@ -112,6 +112,7 @@ Plugin 0.2.10 follows SDK 0.2.190 (bundled CLI 2.1.337, docs read at 2.1.337): `
 Plugin 0.2.11 still follows SDK 0.2.190 (bundled CLI 2.1.337) with the docs re-read at Claude Code 2.1.339: auto mode's built-in check is documented as ending, the deferred-call resume bug of 0.2.190 is measured with its `await-initialize` workaround, `agent-design` gains `harness-pruning.md` (seven references there, 68 in all), and nine more Anthropic articles are cited.
 Plugin 0.2.12 passes a case's `env` to the agent's CLI process as well as to the `scaffold_script`; pins and docs are those of 0.2.11.
 Plugin 0.2.13 follows SDK 0.2.193 (bundled CLI 2.1.346, docs read at 2.1.346): `types.py` citations past line 312 moved, the deferred-call resume is fixed for the bundled CLI (the `await-initialize` workaround is for `cli_path` users), the linter accepts the 13 declared `sandbox` keys, `main`-only options are labelled unreleased, and six more Anthropic articles are cited (75).
+Plugin 0.2.14 follows SDK 0.2.200 (bundled CLI 2.1.353, docs read at 2.1.353): `types.py` citations from line 292 moved, the two 0.2.194 options are released (52 options; `wait_for_background_agents` is runner-owned), `set_permission_mode()` returns the mode in effect, auto mode's 2027-02-16 timeline and the advisor deprecation are documented, `agent-design` gains `unattended-runs.md` (eight references there, 69 in all), and seven more Anthropic articles are cited (82).
 Re-read 2026-11-08 against claude-agent-sdk 0.2.179 / Claude Code 2.1.319 docs.
 Re-read 2026-11-14 against claude-agent-sdk 0.2.182 / Claude Code 2.1.325 docs.
 Re-read 2026-11-17 against claude-agent-sdk 0.2.183 / Claude Code 2.1.326 docs.
@@ -121,3 +122,4 @@ Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.
 Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
 Re-read 2026-12-08 against claude-agent-sdk 0.2.190 / Claude Code 2.1.339 docs.
 Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs.
+Re-read 2026-12-20 against claude-agent-sdk 0.2.200 / Claude Code 2.1.353 docs.

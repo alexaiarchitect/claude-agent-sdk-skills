@@ -97,8 +97,8 @@ HOOK_COMMON_KEYS = (
     "hookSpecificOutput",
 )
 
-#: `SandboxSettings` keys the SDK declares (`types.py:1360` of claude-agent-sdk
-#: 0.2.193: 13 keys; 0.2.191 declared `failIfUnavailable`, `filesystem`,
+#: `SandboxSettings` keys the SDK declares (`types.py:1368` of claude-agent-sdk
+#: 0.2.200: 13 keys; 0.2.191 declared `failIfUnavailable`, `filesystem`,
 #: `credentials`, `enableWeakerNetworkIsolation`, `allowAppleEvents` and `ripgrep`,
 #: which 0.2.190 forwarded undeclared), and the keys `settings-reference` documents
 #: that the SDK still forwards without declaring (read 2026-12-13; both are "User or
@@ -129,7 +129,7 @@ def sandbox_problems(sandbox: Any) -> list[str]:
     """What is wrong with a literal `sandbox` dict, as plain sentences.
 
     `ignoreViolations` is `dict[str, list[str]]` from SDK 0.2.166
-    (`SandboxIgnoreViolations`, `types.py:1345` of 0.2.193): a command-pattern
+    (`SandboxIgnoreViolations`, `types.py:1353` of 0.2.200): a command-pattern
     substring (`"*"` for every command) mapped to substrings of the violation
     text. It changes which violations are *reported*, not what the sandbox
     blocks. The earlier `{file, network}` TypedDict shape is gone. Keys the SDK
@@ -456,7 +456,7 @@ class HookRegistration:
     `None` when the call leaves it unset or passes `None`; `on_failure_dynamic`
     is true when the value is not a literal (a name, a call, a `**kwargs` splat),
     so a check cannot tell. The field arrived in claude-agent-sdk 0.2.177
-    (`types.py:905` of 0.2.193; Claude Code 2.1.317+ honours it): with `"block"`
+    (`types.py:913` of 0.2.200; Claude Code 2.1.317+ honours it): with `"block"`
     a callback that raises, returns `None` or returns a value the CLI rejects
     blocks the action; unset or `"continue"`, the failure counts as no decision.
     """

@@ -48,6 +48,7 @@ LATER_REREAD_NOTES = (
     "re-read 2026-11-28 against claude-agent-sdk 0.2.189 / claude code 2.1.332 docs",
     "re-read 2026-12-01 against claude-agent-sdk 0.2.189 / claude code 2.1.334 docs",
     "re-read 2026-12-13 against claude-agent-sdk 0.2.193 / claude code 2.1.346 docs",
+    "re-read 2026-12-20 against claude-agent-sdk 0.2.200 / claude code 2.1.353 docs",
 )
 
 
@@ -197,8 +198,9 @@ def test_opt013_is_version_ranged_and_conditional():
     assert "feature flags" in message, "the auto default needs its condition"
     assert "`default`" in message and "`auto`" in message
     assert (
-        "types.py:2669" in finding["source"]
-    )  # 2380 up to 0.2.176, 2393 to 0.2.180, 2395 to 0.2.182, 2446 on 0.2.183, 2484 to 0.2.190
+        "types.py:2654" in finding["source"]
+    )  # 2380 up to 0.2.176, 2393 to 0.2.180, 2395 to 0.2.182, 2446 on 0.2.183, 2484 to 0.2.190,
+    # 2669 on 0.2.193, 2654 from 0.2.194 (2026-12-20)
     assert "permission-modes" in finding["source"] and "CHANGELOG" in finding["source"]
 
 

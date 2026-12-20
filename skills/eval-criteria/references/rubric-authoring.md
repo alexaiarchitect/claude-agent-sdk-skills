@@ -107,6 +107,25 @@ Without the separator the note leaks into the judge's prompt, and the note
 usually names the other graders — which a judge cannot interpret and a linter
 reads as invented tool names.
 
+## Grade the steps, not only the answer
+
+*How six teams evaluate new models* (2026-12-17, article #77) reports three
+rubric habits from customer evals; the method carries over, the figures are not
+cited:
+
+* **A criterion per step that matters.** A right final number with no visible
+  derivation cannot be trusted. Write one criterion each for the sources chosen,
+  the method applied and the reasoning shown, each a single claim as above. The
+  teams weighted such criteria; here each step is its own grader, so a failure
+  names the step.
+* **Traps for confident claims.** Add a criterion that fails a reply asserting
+  what the evidence does not support, worded so that silence passes: "FAIL if the
+  reply states a fact or figure absent from the provided documents".
+* **Misses and false alarms together.** For an agent that reviews or flags,
+  build cases with known defects and score both sides: counting only catches
+  rewards flagging everything, counting only false alarms rewards saying little.
+  Pair a must-find criterion with a restraint criterion (below) in one case.
+
 ## Samples and voting
 
 A judge verdict is a distribution. One sample on a borderline reply is a
@@ -155,7 +174,10 @@ split); https://code.claude.com/docs/en/agent-sdk/structured-outputs
 <https://www.anthropic.com/research/agents-judgment-calls> ("How AI agents shape
 experts' judgment calls", 2026-10-27, judgment calls with no reference answer,
 deferral measured by varying the lean);
-<https://claude.dev/blog/automating-eval-design-and-hillclimbing/> ("Automating eval
+<https://claude.com/resources/articles/how-teams-evaluate-new-models> ("How six teams
+evaluate new models", 2026-12-17, criteria per step, traps for unsupported confident
+claims, misses and false alarms counted together; customer stories, method only, no
+figures); <https://claude.dev/blog/automating-eval-design-and-hillclimbing/> ("Automating eval
 design and hillclimbing with Claude", 2026-09-28, never paste failing transcript content
 into the prompt; extending it to rubrics is this plugin's rule). Re-read 2026-11-05
 against claude-agent-sdk 0.2.178 / Claude Code 2.1.318 docs.

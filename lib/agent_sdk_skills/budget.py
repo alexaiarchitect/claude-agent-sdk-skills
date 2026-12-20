@@ -73,7 +73,7 @@ from .report import Finding
 from .trace import TraceEvent, result_outcome
 
 _SRC_RESULT = (
-    "claude_agent_sdk types.py:1951 ResultMessage (0.2.193) + measured VERIFIED-FACTS §2.2"
+    "claude_agent_sdk types.py:1962 ResultMessage (0.2.200) + measured VERIFIED-FACTS §2.2"
 )
 _SRC_TURNS = (
     "measured: VERIFIED-FACTS §8.1 — max_turns=1 produced num_turns=2; "

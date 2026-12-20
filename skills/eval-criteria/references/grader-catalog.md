@@ -124,7 +124,7 @@ find:
 
 ## There is no `session_state` grader
 
-It was considered and dropped. Nothing in the 50 options or the seven message
+It was considered and dropped. Nothing in the 52 options or the seven message
 types carries agent state, so there is nothing to read. Assert state through
 its effects instead: `file_exists`, `structured_output`, or `mock_calls`.
 
@@ -243,3 +243,4 @@ Re-read 2026-11-28 against claude-agent-sdk 0.2.189 / Claude Code 2.1.332 docs.
 Re-read 2026-12-01 against claude-agent-sdk 0.2.189 / Claude Code 2.1.334 docs.
 Re-read 2026-12-05 against claude-agent-sdk 0.2.190 / Claude Code 2.1.337 docs.
 Re-read 2026-12-13 against claude-agent-sdk 0.2.193 / Claude Code 2.1.346 docs (`https://code.claude.com/docs/en/agent-sdk/python`, the NotebookEdit `error` key).
+Re-read 2026-12-20 against claude-agent-sdk 0.2.200 / Claude Code 2.1.353 docs (52 options from 0.2.194).
